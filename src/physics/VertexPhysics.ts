@@ -4,7 +4,11 @@ import type { ColliderOptions, PhysicsObjectState, PhysicsWorldOptions, RigidBod
 
 /** Application-facing physics capability layer. Rendering code consumes state snapshots only. */
 export class VertexPhysics {
-  constructor(private readonly adapter: PhysicsAdapter = new RapierPhysicsAdapter()) {}
+   private readonly adapter: PhysicsAdapter;
+
+  constructor(adapter: PhysicsAdapter = new RapierPhysicsAdapter()) {
+    this.adapter = adapter;
+  }
   initialize(options?: PhysicsWorldOptions): Promise<void> { return this.adapter.initialize(options); }
   createRigidBody(options: RigidBodyOptions): void { this.adapter.createRigidBody(options); }
   createCollider(options: ColliderOptions): void { this.adapter.createCollider(options); }
