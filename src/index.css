@@ -1,111 +1,753 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+/* =========================================================
+   VERTEX VIRTUAL LAB
+   Global Styles + Theme System
+   ========================================================= */
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* =========================================================
+   GLOBAL RESET
+   ========================================================= */
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+* {
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+html {
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  background: var(--vertex-bg);
+  color: var(--vertex-text);
+}
+
 body {
+  overflow: hidden;
+
+  background: var(--vertex-bg);
+  color: var(--vertex-text);
+
+  font-family: inherit;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 1px solid var(--vertex-blue);
+  outline-offset: 2px;
+}
+
+input::placeholder {
+  color: var(--vertex-text-subtle);
+}
+
+
+/* =========================================================
+   DARK THEME
+   ========================================================= */
+
+:root {
+  /* Main surfaces */
+  --vertex-bg: #020617;
+  --vertex-surface: #0b101b;
+  --vertex-surface-2: #0d1421;
+  --vertex-surface-3: #111827;
+
+  /* Borders */
+  --vertex-border: #1c2433;
+  --vertex-border-soft: #1e293b;
+
+  /* Text */
+  --vertex-text: #f8fafc;
+  --vertex-text-secondary: #cbd5e1;
+  --vertex-text-muted: #94a3b8;
+  --vertex-text-subtle: #64748b;
+
+  /* Accent */
+  --vertex-blue: #2563eb;
+  --vertex-blue-light: #60a5fa;
+
+  /* Panels */
+  --vertex-panel-bg: #0a101c;
+  --vertex-panel-header: #0c1422;
+
+  /* Inputs */
+  --vertex-input-bg: #0d1421;
+
+  /* Status */
+  --vertex-success: #22c55e;
+  --vertex-warning: #f59e0b;
+  --vertex-danger: #ef4444;
+
+  /* 3D workspace */
+  --vertex-workspace-bg: #020817;
+  --vertex-ground: #162236;
+  --vertex-grid: #315579;
+  --vertex-grid-section: #3b82c4;
+  --vertex-axis: #64748b;
+
+  /* 3D labels */
+  --vertex-measurement-bg: rgba(15, 23, 42, 0.94);
+
+  /* Shadows */
+  --vertex-shadow:
+    0 10px 35px rgba(0, 0, 0, 0.35);
+}
+
+
+/* =========================================================
+   LIGHT THEME
+   ========================================================= */
+
+html[data-theme="light"] {
+  /* Main surfaces */
+  --vertex-bg: #f1f5f9;
+  --vertex-surface: #ffffff;
+  --vertex-surface-2: #f8fafc;
+  --vertex-surface-3: #f1f5f9;
+
+  /* Borders */
+  --vertex-border: #dbe3ee;
+  --vertex-border-soft: #e2e8f0;
+
+  /* Text */
+  --vertex-text: #0f172a;
+  --vertex-text-secondary: #334155;
+  --vertex-text-muted: #64748b;
+  --vertex-text-subtle: #94a3b8;
+
+  /* Accent */
+  --vertex-blue: #2563eb;
+  --vertex-blue-light: #2563eb;
+
+  /* Panels */
+  --vertex-panel-bg: #ffffff;
+  --vertex-panel-header: #f8fafc;
+
+  /* Inputs */
+  --vertex-input-bg: #f8fafc;
+
+  /* 3D workspace */
+  --vertex-workspace-bg: #eef3f8;
+  --vertex-ground: #e2e8f0;
+  --vertex-grid: #b7c4d2;
+  --vertex-grid-section: #708399;
+  --vertex-axis: #64748b;
+
+  /* 3D labels */
+  --vertex-measurement-bg: rgba(255, 255, 255, 0.96);
+
+  /* Shadows */
+  --vertex-shadow:
+    0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+
+/* =========================================================
+   EXPERIMENT PANEL
+   ========================================================= */
+
+.experiment-panel {
+  width: 320px;
+  height: 100%;
+
+  flex-shrink: 0;
+
+  overflow-y: auto;
+
+  box-sizing: border-box;
+
+  background: var(--vertex-panel-bg);
+  border-left: 1px solid var(--vertex-border);
+
+  color: var(--vertex-text);
+
+  scrollbar-width: thin;
+  scrollbar-color:
+    var(--vertex-border-soft)
+    transparent;
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+
+/* =========================================================
+   EXPERIMENT HEADER
+   ========================================================= */
+
+.experiment-header {
+  min-height: 64px;
+
+  padding: 14px 15px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  background: var(--vertex-panel-header);
+
+  border-bottom: 1px solid var(--vertex-border);
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+
+/* =========================================================
+   PANEL SECTIONS
+   ========================================================= */
+
+.panel-section {
+  padding: 15px;
+
+  border-bottom: 1px solid var(--vertex-border-soft);
+
+  transition:
+    border-color 0.2s ease;
+}
+
+.panel-section:last-child {
+  border-bottom: none;
+}
+
+
+/* =========================================================
+   SECTION TITLES
+   ========================================================= */
+
+.section-title {
+  margin-bottom: 12px;
+
+  color: var(--vertex-text-subtle);
+
+  font-size: 8px;
+  font-weight: 800;
+
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+
+/* =========================================================
+   SLIDERS
+   ========================================================= */
+
+.slider-control {
+  margin-bottom: 15px;
+}
+
+.slider-control:last-child {
+  margin-bottom: 0;
+}
+
+.slider-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-bottom: 7px;
+
+  color: var(--vertex-text-muted);
+
+  font-size: 10px;
+}
+
+.slider-label strong {
+  color: var(--vertex-text-secondary);
+
+  font-size: 10px;
+  font-weight: 600;
+
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* =========================================================
+   RANGE INPUT
+   ========================================================= */
+
+.slider-control input[type="range"] {
+  width: 100%;
+  height: 4px;
+
   margin: 0;
+  padding: 0;
+
+  appearance: none;
+  -webkit-appearance: none;
+
+  background: var(--vertex-border-soft);
+
+  border-radius: 999px;
+
+  outline: none;
+
+  cursor: pointer;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+.slider-control input[type="range"]::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+
+  appearance: none;
+  -webkit-appearance: none;
+
+  border: 2px solid var(--vertex-panel-bg);
+  border-radius: 50%;
+
+  background: var(--vertex-blue-light);
+
+  box-shadow:
+    0 0 0 1px var(--vertex-blue);
+
+  cursor: pointer;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+.slider-control input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+
+  border: 2px solid var(--vertex-panel-bg);
+  border-radius: 50%;
+
+  background: var(--vertex-blue-light);
+
+  box-shadow:
+    0 0 0 1px var(--vertex-blue);
+
+  cursor: pointer;
+}
+
+.slider-control input[type="range"]:focus-visible {
+  outline: 1px solid var(--vertex-blue);
+  outline-offset: 4px;
+}
+
+
+/* =========================================================
+   SIMULATION STATUS
+   ========================================================= */
+
+.simulation-status {
+  min-height: 38px;
+
+  padding: 0 11px;
+
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  background: var(--vertex-surface-2);
+
+  border: 1px solid var(--vertex-border-soft);
+
+  border-radius: 7px;
+
+  color: var(--vertex-text-muted);
+
+  font-size: 10px;
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.simulation-time {
+  margin-left: auto;
+
+  color: var(--vertex-text-secondary);
+
+  font-weight: 600;
+
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* =========================================================
+   STATUS DOT
+   ========================================================= */
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+}
+
+
+/* =========================================================
+   MEASUREMENTS
+   ========================================================= */
+
+.measurement-row {
+  min-height: 34px;
+
+  padding: 0 10px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  border-radius: 5px;
+
+  color: var(--vertex-text-muted);
+
+  font-size: 10px;
+
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.measurement-row:hover {
+  background: var(--vertex-surface-2);
+  color: var(--vertex-text-secondary);
+}
+
+.measurement-row strong {
+  color: var(--vertex-text-secondary);
+
+  font-size: 10px;
+  font-weight: 600;
+
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* =========================================================
+   SCROLLBARS
+   ========================================================= */
+
+.experiment-panel::-webkit-scrollbar {
+  width: 5px;
+}
+
+.experiment-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.experiment-panel::-webkit-scrollbar-thumb {
+  background: var(--vertex-border-soft);
+  border-radius: 999px;
+}
+
+.experiment-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--vertex-text-subtle);
+}
+
+
+/* =========================================================
+   LIGHT THEME — EXPERIMENT PANEL CONTRAST
+   ========================================================= */
+
+html[data-theme="light"] .experiment-panel {
+  color: var(--vertex-text);
+}
+
+html[data-theme="light"] .experiment-panel strong {
+  color: var(--vertex-text);
+}
+
+html[data-theme="light"] .experiment-panel .section-title {
+  color: #475569;
+}
+
+html[data-theme="light"] .experiment-panel .slider-label {
+  color: #64748b;
+}
+
+html[data-theme="light"] .experiment-panel .slider-label strong {
+  color: #334155;
+}
+
+html[data-theme="light"] .experiment-panel .measurement-row {
+  color: #64748b;
+}
+
+html[data-theme="light"] .experiment-panel .measurement-row strong {
+  color: #0f172a;
+}
+
+
+/* =========================================================
+   LIGHT THEME — FORM CONTROLS
+   ========================================================= */
+
+html[data-theme="light"] input {
+  color: var(--vertex-text);
+}
+
+html[data-theme="light"] input::placeholder {
+  color: #64748b;
+}
+
+
+/* =========================================================
+   PHYSICS LAB — LIGHT THEME
+   ========================================================= */
+
+html[data-theme="light"] .physics-workspace {
+  background: var(--vertex-workspace-bg) !important;
+}
+
+
+/* Toolbar */
+
+html[data-theme="light"] .physics-toolbar {
+  background: var(--vertex-surface) !important;
+  color: var(--vertex-text) !important;
+  border-bottom-color: var(--vertex-border) !important;
+}
+
+html[data-theme="light"] .physics-toolbar input {
+  color: var(--vertex-text) !important;
+}
+
+html[data-theme="light"] .physics-toolbar input::placeholder {
+  color: var(--vertex-text-subtle) !important;
+}
+
+html[data-theme="light"] .physics-toolbar button {
+  background: var(--vertex-surface-2) !important;
+  color: var(--vertex-text-muted) !important;
+  border-color: var(--vertex-border-soft) !important;
+}
+
+html[data-theme="light"] .physics-toolbar button:hover {
+  background: var(--vertex-surface-3) !important;
+  color: var(--vertex-text-secondary) !important;
+}
+
+html[data-theme="light"]
+.physics-toolbar
+button[title="Run again"] {
+  background: #dcfce7 !important;
+  color: #16a34a !important;
+  border-color: #bbf7d0 !important;
+}
+
+
+/* Main sidebar */
+
+html[data-theme="light"] .physics-sidebar {
+  background: var(--vertex-surface) !important;
+  color: var(--vertex-text) !important;
+  border-right-color: var(--vertex-border) !important;
+}
+
+html[data-theme="light"] .physics-sidebar button {
+  color: var(--vertex-text-muted) !important;
+}
+
+html[data-theme="light"] .physics-sidebar button:hover {
+  background: var(--vertex-surface-3) !important;
+  color: var(--vertex-text-secondary) !important;
+}
+
+html[data-theme="light"] .physics-sidebar strong {
+  color: var(--vertex-text-secondary) !important;
+}
+
+
+/* Elements / Models */
+
+html[data-theme="light"] .physics-elements {
+  background: var(--vertex-surface) !important;
+  color: var(--vertex-text) !important;
+  border-right-color: var(--vertex-border) !important;
+}
+
+html[data-theme="light"] .physics-elements button {
+  background: var(--vertex-surface-3) !important;
+  color: var(--vertex-text-muted) !important;
+  border-color: var(--vertex-border-soft) !important;
+}
+
+html[data-theme="light"] .physics-elements button:hover {
+  background: #e8eef7 !important;
+  color: var(--vertex-text-secondary) !important;
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] .physics-elements button span {
+  color: var(--vertex-blue-light) !important;
+}
+
+
+/* Ask VERTEX */
+
+html[data-theme="light"] .physics-ask {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: #cbd5e1 !important;
+
+  box-shadow:
+    0 10px 35px rgba(15, 23, 42, 0.18) !important;
+}
+
+html[data-theme="light"] .physics-ask input {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .physics-ask input::placeholder {
+  color: #64748b !important;
+}
+
+html[data-theme="light"] .physics-ask span {
+  color: #2563eb !important;
+}
+
+html[data-theme="light"] .physics-ask button {
+  background: #3b82f6 !important;
+  color: white !important;
+}
+
+
+/* =========================================================
+   PHYSICS LAB — LIGHT SCROLLBARS
+   ========================================================= */
+
+html[data-theme="light"] .physics-sidebar::-webkit-scrollbar,
+html[data-theme="light"] .physics-elements::-webkit-scrollbar {
+  width: 5px;
+}
+
+html[data-theme="light"] .physics-sidebar::-webkit-scrollbar-thumb,
+html[data-theme="light"] .physics-elements::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+html[data-theme="light"] .physics-sidebar::-webkit-scrollbar-track,
+html[data-theme="light"] .physics-elements::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+/* =========================================================
+   THEME TRANSITIONS
+   ========================================================= */
+
+html,
+body,
+.experiment-panel,
+.experiment-header,
+.panel-section,
+.simulation-status,
+.measurement-row {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 1100px) {
+  .experiment-panel {
+    width: 290px;
   }
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+@media (max-width: 850px) {
+  .experiment-panel {
+    width: 270px;
   }
 }
-p {
-  margin: 0;
+
+/* =========================================================
+   PHYSICS WORKSPACE OVERLAYS — LIGHT THEME
+   ========================================================= */
+
+.workspace-search {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+.workspace-search input {
+  color: var(--vertex-text) !important;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.workspace-search input::placeholder {
+  color: var(--vertex-text-subtle) !important;
+}
+
+html[data-theme="light"] .workspace-search {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+
+/* Workspace information */
+
+html[data-theme="light"] .workspace-info {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: #cbd5e1 !important;
+  color: #64748b !important;
+  box-shadow:
+    0 4px 15px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .workspace-info strong {
+  color: #334155 !important;
+}
+
+
+/* Camera help */
+
+html[data-theme="light"] .workspace-help {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: #cbd5e1 !important;
+  color: #64748b !important;
+  box-shadow:
+    0 4px 15px rgba(15, 23, 42, 0.08);
 }

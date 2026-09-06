@@ -1,0 +1,136 @@
+import { useEffect, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import type { Mesh } from "three";
+
+import { useUIStore } from "../../stores/uiStore";
+import { createProjectileSimulation } from "../physics/PhysicsSimulation";
+
+export default function Projectile() {
+  const projectileRef = useRef<Mesh>(null);
+
+  const simulationRef = useRef<
+    ReturnType<typeof createProjectileSimulation> | null
+  >(null);
+
+  const accumulatorRef = useRef(0);
+
+  const simulationRunning = useUIStore(
+    (state) => state.simulationRunning
+  );
+
+  const resetKey = useUIStore(
+    (state) => state.resetKey
+  );
+
+  const replayKey = useUIStore(
+    (state) => state.replayKey
+  );
+
+  const config = useUIStore(
+    (state) => state.projectileConfig
+  );
+
+  const completeSimulation = useUIStore(
+    (state) => state.completeSimulation
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const setup = async () => {
+      const simulation = createProjectileSimulation(
+        config.initialVelocity,
+        config.launchAngle,
+        config.initialHeight,
+        config.gravity
+      );
+
+      await simulation.initialize();
+
+      if (cancelled) {
+        simulation.physics.dispose();
+        simulation.clearState();
+        return;
+      }
+
+      simulationRef.current = simulation;
+      accumulatorRef.current = 0;
+
+      const scale = 0.08;
+
+      if (projectileRef.current) {
+        projectileRef.current.position.set(
+          0,
+          0.3 + config.initialHeight * scale,
+          0
+        );
+      }
+    };
+
+    setup();
+
+    return () => {
+      cancelled = true;
+
+      simulationRef.current?.clearState();
+      simulationRef.current?.physics.dispose();
+      simulationRef.current = null;
+    };
+  }, [
+    config.initialVelocity,
+    config.launchAngle,
+    config.initialHeight,
+    config.gravity,
+    resetKey,
+    replayKey,
+  ]);
+
+  useFrame((_, delta) => {
+    const simulation = simulationRef.current;
+    const projectile = projectileRef.current;
+
+    if (!simulation || !projectile) return;
+    if (!simulationRunning) return;
+
+    const fixedTimeStep = 1 / 60;
+    const scale = 0.08;
+
+    accumulatorRef.current += delta;
+
+    while (accumulatorRef.current >= fixedTimeStep) {
+      simulation.update();
+      accumulatorRef.current -= fixedTimeStep;
+    }
+
+    const state = simulation.getState();
+
+    if (!state) return;
+
+    projectile.position.set(
+      state.position.x * scale,
+      0.3 + state.position.y * scale,
+      state.position.z * scale
+    );
+
+    if (
+      state.position.y <= 0 &&
+      state.velocity.y <= 0
+    ) {
+      completeSimulation();
+    }
+  });
+
+  return (
+    <mesh
+      ref={projectileRef}
+      position={[
+        0,
+        0.3 + config.initialHeight * 0.08,
+        0,
+      ]}
+    >
+      <sphereGeometry args={[0.18, 32, 32]} />
+      <meshStandardMaterial color="#3b82f6" />
+    </mesh>
+  );
+}
