@@ -25,6 +25,66 @@ describe('VertexPhysics Day 1 foundation', () => {
     expect(physics.getObjectState('ball')).toMatchObject({ objectId: 'ball', position: { x: 1, y: 3, z: 2 }, simulationTime: 0 });
   });
 
+  it('sets a dynamic body linear velocity through the public API', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'body', type: 'dynamic' });
+    physics.setLinearVelocity('body', { x: 5, y: 0, z: 0 });
+    physics.start(); physics.step(60);
+    const state = physics.getObjectState('body')!;
+    expect(state.position.x).toBeCloseTo(5, 1);
+    expect(state.velocity.x).toBeCloseTo(5, 5);
+  });
+
+  it('applies an impulse and a persistent force to dynamic bodies', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'impulse-body', type: 'dynamic', position: { x: -2, y: 0, z: 0 } });
+    physics.createCollider({ objectId: 'impulse-collider', bodyId: 'impulse-body', shape: 'ball', dimensions: 0.5 });
+    physics.createRigidBody({ objectId: 'force-body', type: 'dynamic', mass: 10, position: { x: 2, y: 0, z: 0 } });
+    physics.createCollider({ objectId: 'force-collider', bodyId: 'force-body', shape: 'ball', dimensions: 0.5 });
+    physics.applyImpulse('impulse-body', { x: 5, y: 0, z: 0 });
+    physics.applyForce('force-body', { x: 100, y: 0, z: 0 });
+    physics.start(); physics.step(1);
+    expect(physics.getObjectState('impulse-body')!.velocity.x).toBeGreaterThan(0);
+    expect(physics.getObjectState('force-body')!.velocity.x).toBeGreaterThan(0);
+  });
+
+  it('uses additional mass to reduce the velocity change from an equal impulse', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'light', type: 'dynamic', mass: 1, position: { x: -2, y: 0, z: 0 } });
+    physics.createCollider({ objectId: 'light-collider', bodyId: 'light', shape: 'ball', dimensions: 0.5 });
+    physics.createRigidBody({ objectId: 'heavy', type: 'dynamic', mass: 10, position: { x: 2, y: 0, z: 0 } });
+    physics.createCollider({ objectId: 'heavy-collider', bodyId: 'heavy', shape: 'ball', dimensions: 0.5 });
+    physics.start(); physics.step(1);
+    physics.applyImpulse('light', { x: 10, y: 0, z: 0 });
+    physics.applyImpulse('heavy', { x: 10, y: 0, z: 0 });
+    expect(physics.getObjectState('light')!.velocity.x).toBeGreaterThan(physics.getObjectState('heavy')!.velocity.x);
+  });
+
+  it('removes a body and its colliders permanently, including across reset', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'body', type: 'dynamic' });
+    physics.createCollider({ objectId: 'body-collider', bodyId: 'body', shape: 'ball', dimensions: 0.5 });
+    physics.removeRigidBody('body');
+    expect(physics.getObjectState('body')).toBeUndefined();
+    physics.reset();
+    expect(physics.getObjectState('body')).toBeUndefined();
+  });
+
+  it('returns snapshots for all currently registered bodies', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'first', type: 'dynamic' });
+    physics.createRigidBody({ objectId: 'second', type: 'static' });
+    expect(physics.getAllObjectStates().map((state) => state.objectId)).toEqual(['first', 'second']);
+  });
+
+  it('rejects duplicate rigid-body and collider IDs', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'body', type: 'dynamic' });
+    expect(() => physics.createRigidBody({ objectId: 'body', type: 'dynamic' })).toThrow('Rigid body already exists: body');
+    physics.createCollider({ objectId: 'collider', bodyId: 'body', shape: 'ball', dimensions: 0.5 });
+    expect(() => physics.createCollider({ objectId: 'collider', bodyId: 'body', shape: 'ball', dimensions: 0.5 })).toThrow('Collider already exists: collider');
+  });
+
   it('moves a dynamic body under actual Rapier gravity with a fixed timestep', async () => {
     const physics = await createSimulation();
     physics.createRigidBody({ objectId: 'block', type: 'dynamic', position: { x: 0, y: 5, z: 0 } });

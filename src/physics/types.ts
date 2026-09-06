@@ -24,6 +24,11 @@ export interface PhysicsObjectState {
 export interface RigidBodyOptions {
   objectId: string;
   type: RigidBodyType;
+  /**
+   * Additional mass in kilograms. Rapier adds this to any mass contributed by
+   * attached colliders, so colliders continue to determine the body's shape.
+   */
+  mass?: number;
   position?: Vector3;
   rotation?: Quaternion;
   velocity?: Vector3;
