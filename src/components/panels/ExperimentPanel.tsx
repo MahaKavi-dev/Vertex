@@ -1,0 +1,345 @@
+import { useUIStore } from "../../stores/uiStore";
+import { getProjectileMeasurements } from "../../three/utils/projectileMeasurements";
+
+export default function ExperimentPanel() {
+  const config = useUIStore(
+    (state) => state.projectileConfig
+  );
+
+  const measurements =
+    getProjectileMeasurements(config);
+
+  const simulationRunning = useUIStore(
+    (state) => state.simulationRunning
+  );
+
+  const simulationTime = useUIStore(
+    (state) => state.simulationTime
+  );
+
+  const setProjectileConfig = useUIStore(
+    (state) => state.setProjectileConfig
+  );
+
+  const updateConfig = (
+    key: keyof typeof config,
+    value: number
+  ) => {
+    setProjectileConfig({
+      ...config,
+      [key]: value,
+    });
+  };
+
+  return (
+    <aside className="experiment-panel">
+      {/* HEADER */}
+      <div className="experiment-header">
+        <div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "7px",
+            }}
+          >
+            <span
+              style={{
+                color: "#60a5fa",
+                fontSize: "15px",
+              }}
+            >
+              ✦
+            </span>
+
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 700,
+                letterSpacing: "0.5px",
+                color: "#f8fafc",
+              }}
+            >
+              VERTEX EXPLAINER
+            </span>
+          </div>
+
+          <div
+            style={{
+              marginTop: "5px",
+              color: "#64748b",
+              fontSize: "9px",
+            }}
+          >
+            Interactive experiment guide
+          </div>
+        </div>
+
+        <div
+          className="status-dot"
+          style={{
+            background: simulationRunning
+              ? "#22c55e"
+              : "#64748b",
+          }}
+        />
+      </div>
+
+      {/* EXPLANATION */}
+      <section className="panel-section">
+        <div className="section-title">
+          EXPLAINER
+        </div>
+          
+        <div
+          style={{
+          marginBottom: "7px",
+          color: "#e2e8f0",
+          fontSize: "13px",
+          fontWeight: 650,
+        }}
+        >
+          Projectile Motion
+          
+        </div>
+        <div
+          style={{
+            color: "#94a3b8",
+            fontSize: "10px",
+            lineHeight: 1.7,
+          }}
+        >
+          Projectile motion describes the movement
+          of an object launched into the air. Its path
+          is influenced by the initial velocity, launch
+          angle, and gravity.
+        </div>
+
+        <div
+          style={{
+            marginTop: "10px",
+            padding: "9px 10px",
+            borderRadius: "6px",
+            background: "rgba(37, 99, 235, 0.08)",
+            border: "1px solid rgba(59, 130, 246, 0.18)",
+            color: "#64748b",
+            fontSize: "9px",
+            lineHeight: 1.6,
+          }}
+        >
+          💡 Try changing the launch angle or
+          velocity and observe how the trajectory
+          changes.
+        </div>
+      </section>
+
+      {/* PARAMETERS */}
+      <section className="panel-section">
+        <div className="section-title">
+          PARAMETERS
+        </div>
+
+        <SliderControl
+          label="Initial Velocity"
+          value={config.initialVelocity}
+          min={0}
+          max={50}
+          step={1}
+          unit="m/s"
+          onChange={(value) =>
+            updateConfig("initialVelocity", value)
+          }
+        />
+
+        <SliderControl
+          label="Launch Angle"
+          value={config.launchAngle}
+          min={0}
+          max={90}
+          step={1}
+          unit="°"
+          onChange={(value) =>
+            updateConfig("launchAngle", value)
+          }
+        />
+
+        <SliderControl
+          label="Initial Height"
+          value={config.initialHeight}
+          min={0}
+          max={20}
+          step={0.5}
+          unit="m"
+          onChange={(value) =>
+            updateConfig("initialHeight", value)
+          }
+        />
+
+        <SliderControl
+          label="Gravity"
+          value={config.gravity}
+          min={0.1}
+          max={20}
+          step={0.01}
+          unit="m/s²"
+          onChange={(value) =>
+            updateConfig("gravity", value)
+          }
+        />
+
+        <SliderControl
+          label="Mass"
+          value={config.mass}
+          min={0.1}
+          max={10}
+          step={0.1}
+          unit="kg"
+          onChange={(value) =>
+            updateConfig("mass", value)
+          }
+        />
+
+        <SliderControl
+          label="Air Resistance"
+          value={config.airResistance}
+          min={0}
+          max={1}
+          step={0.01}
+          unit=""
+          onChange={(value) =>
+            updateConfig("airResistance", value)
+          }
+        />
+      </section>
+
+      {/* SIMULATION */}
+      <section className="panel-section">
+        <div className="section-title">
+          SIMULATION
+        </div>
+
+        <div className="simulation-status">
+          <span
+            className="status-dot"
+            style={{
+              background: simulationRunning
+                ? "#22c55e"
+                : "#64748b",
+            }}
+          />
+
+          <span>
+            {simulationRunning
+              ? "Running"
+              : "Paused"}
+          </span>
+
+          <span className="simulation-time">
+            {simulationTime.toFixed(2)} s
+          </span>
+        </div>
+      </section>
+
+      {/* OBSERVATIONS */}
+      <section className="panel-section">
+        <div className="section-title">
+          OBSERVATIONS
+        </div>
+
+        <Measurement
+          label="Maximum Height"
+          value={`${measurements.maximumHeight.toFixed(
+            2
+          )} m`}
+        />
+
+        <Measurement
+          label="Range"
+          value={`${measurements.range.toFixed(
+            2
+          )} m`}
+        />
+
+        <Measurement
+          label="Flight Time"
+          value={`${measurements.flightTime.toFixed(
+            2
+          )} s`}
+        />
+
+        <Measurement
+          label="Maximum Velocity"
+          value={`${measurements.maximumVelocity.toFixed(
+            2
+          )} m/s`}
+        />
+      </section>
+    </aside>
+  );
+}
+
+interface SliderControlProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  onChange: (value: number) => void;
+}
+
+function SliderControl({
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  onChange,
+}: SliderControlProps) {
+  return (
+    <div className="slider-control">
+      <div className="slider-label">
+        <span>{label}</span>
+
+        <strong>
+          {value.toFixed(
+            step < 1 ? 2 : 0
+          )}{" "}
+          {unit}
+        </strong>
+      </div>
+
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) =>
+          onChange(
+            Number(event.target.value)
+          )
+        }
+      />
+    </div>
+  );
+}
+
+interface MeasurementProps {
+  label: string;
+  value: string;
+}
+
+function Measurement({
+  label,
+  value,
+}: MeasurementProps) {
+  return (
+    <div className="measurement-row">
+      <span>{label}</span>
+
+      <strong>{value}</strong>
+    </div>
+  );
+}
