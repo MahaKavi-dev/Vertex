@@ -1,13 +1,15 @@
 import { useUIStore } from "../../stores/uiStore";
-import { getProjectileMeasurements } from "../../three/utils/projectileMeasurements";
+import {
+  calculateProjectileMeasurements,
+} from "../../modules/physics/calculations/projectileMotion";
+import {
+  validateProjectileMotionConfig,
+} from "../../modules/physics/validation/experimentValidator";
 
 export default function ExperimentPanel() {
   const config = useUIStore(
     (state) => state.projectileConfig
   );
-
-  const measurements =
-    getProjectileMeasurements(config);
 
   const simulationRunning = useUIStore(
     (state) => state.simulationRunning
@@ -20,6 +22,12 @@ export default function ExperimentPanel() {
   const setProjectileConfig = useUIStore(
     (state) => state.setProjectileConfig
   );
+
+  const validation = validateProjectileMotionConfig(config);
+
+  const measurements = validation.valid
+    ? calculateProjectileMeasurements(config)
+    : null;
 
   const updateConfig = (
     key: keyof typeof config,
@@ -34,6 +42,7 @@ export default function ExperimentPanel() {
   return (
     <aside className="experiment-panel">
       {/* HEADER */}
+
       <div className="experiment-header">
         <div>
           <div
@@ -86,22 +95,23 @@ export default function ExperimentPanel() {
       </div>
 
       {/* EXPLANATION */}
+
       <section className="panel-section">
         <div className="section-title">
           EXPLAINER
         </div>
-          
+
         <div
           style={{
-          marginBottom: "7px",
-          color: "#e2e8f0",
-          fontSize: "13px",
-          fontWeight: 650,
-        }}
+            marginBottom: "7px",
+            color: "#e2e8f0",
+            fontSize: "13px",
+            fontWeight: 650,
+          }}
         >
           Projectile Motion
-          
         </div>
+
         <div
           style={{
             color: "#94a3b8",
@@ -134,6 +144,7 @@ export default function ExperimentPanel() {
       </section>
 
       {/* PARAMETERS */}
+
       <section className="panel-section">
         <div className="section-title">
           PARAMETERS
@@ -210,9 +221,33 @@ export default function ExperimentPanel() {
             updateConfig("airResistance", value)
           }
         />
+
+        {/* VALIDATION */}
+
+        {!validation.valid && (
+          <div
+            style={{
+              marginTop: "10px",
+              padding: "8px",
+              borderRadius: "6px",
+              background: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid rgba(239, 68, 68, 0.2)",
+              color: "#f87171",
+              fontSize: "9px",
+              lineHeight: 1.5,
+            }}
+          >
+            {validation.errors.map((error) => (
+              <div key={error.field}>
+                {error.message}
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* SIMULATION */}
+
       <section className="panel-section">
         <div className="section-title">
           SIMULATION
@@ -241,38 +276,52 @@ export default function ExperimentPanel() {
       </section>
 
       {/* OBSERVATIONS */}
+
       <section className="panel-section">
         <div className="section-title">
           OBSERVATIONS
         </div>
 
-        <Measurement
-          label="Maximum Height"
-          value={`${measurements.maximumHeight.toFixed(
-            2
-          )} m`}
-        />
+        {measurements ? (
+          <>
+            <Measurement
+              label="Maximum Height"
+              value={`${measurements.maximum_height.toFixed(
+                2
+              )} m`}
+            />
 
-        <Measurement
-          label="Range"
-          value={`${measurements.range.toFixed(
-            2
-          )} m`}
-        />
+            <Measurement
+              label="Range"
+              value={`${measurements.maximum_range.toFixed(
+                2
+              )} m`}
+            />
 
-        <Measurement
-          label="Flight Time"
-          value={`${measurements.flightTime.toFixed(
-            2
-          )} s`}
-        />
+            <Measurement
+              label="Flight Time"
+              value={`${measurements.flight_time.toFixed(
+                2
+              )} s`}
+            />
 
-        <Measurement
-          label="Maximum Velocity"
-          value={`${measurements.maximumVelocity.toFixed(
-            2
-          )} m/s`}
-        />
+            <Measurement
+              label="Maximum Velocity"
+              value={`${measurements.maximum_velocity.toFixed(
+                2
+              )} m/s`}
+            />
+          </>
+        ) : (
+          <div
+            style={{
+              color: "#f87171",
+              fontSize: "9px",
+            }}
+          >
+            Invalid configuration
+          </div>
+        )}
       </section>
     </aside>
   );
