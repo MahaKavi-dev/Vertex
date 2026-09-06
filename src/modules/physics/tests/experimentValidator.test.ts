@@ -1,12 +1,40 @@
 import { describe, expect, it } from "vitest";
 import { projectileMotionExampleConfig } from "../experiments/projectileMotion";
-import { validateProjectileMotionConfig } from "../validation/experimentValidator";
+import {
+  createProjectileMotionExperiment,
+  validateProjectileMotionConfig,
+} from "../validation/experimentValidator";
 
 describe("validateProjectileMotionConfig", () => {
   it("passes a valid configuration", () => {
     expect(validateProjectileMotionConfig(projectileMotionExampleConfig)).toEqual({
       valid: true,
       errors: [],
+    });
+  });
+
+  it("creates a clean experiment object from valid input", () => {
+    const result = createProjectileMotionExperiment({
+      ...projectileMotionExampleConfig,
+      unexpected: "removed",
+    });
+
+    expect(result).toEqual({
+      valid: true,
+      errors: [],
+      experiment: {
+        experiment: "projectile_motion",
+        version: "1.0",
+        ...projectileMotionExampleConfig,
+      },
+    });
+    expect(result.experiment).not.toHaveProperty("unexpected");
+  });
+
+  it("does not create an experiment from invalid input", () => {
+    expect(createProjectileMotionExperiment({ ...projectileMotionExampleConfig, gravity: 0 })).toEqual({
+      valid: false,
+      errors: [{ field: "gravity", message: "Gravity must be greater than 0." }],
     });
   });
 
@@ -25,5 +53,13 @@ describe("validateProjectileMotionConfig", () => {
 
     expect(result.valid).toBe(false);
     expect(result.errors.some((error) => error.field === field)).toBe(true);
+  });
+
+  it.each([
+    ["missing mass", { ...projectileMotionExampleConfig, mass: undefined }],
+    ["infinite gravity", { ...projectileMotionExampleConfig, gravity: Infinity }],
+    ["NaN velocity", { ...projectileMotionExampleConfig, initialVelocity: Number.NaN }],
+  ])("rejects %s", (_description, config) => {
+    expect(validateProjectileMotionConfig(config).valid).toBe(false);
   });
 });
