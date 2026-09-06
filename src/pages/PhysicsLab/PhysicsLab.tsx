@@ -1,7 +1,15 @@
+import { useState } from "react";
 import { Canvas } from "@react-three/fiber";
 
 import Toolbar from "../../components/layouts/Toolbar";
 import Sidebar from "../../components/layouts/Sidebar";
+import ProjectileConfigurationPanel from "../../components/panels/ProjectileConfigurationPanel";
+import { projectileMotionExampleConfig } from "../../modules/physics/experiments/projectileMotion";
+import type {
+  ProjectileMotionExperiment,
+  ProjectileMotionMeasurements,
+} from "../../modules/physics/types/experiment";
+import { useUIStore } from "../../stores/uiStore";
 import ExperimentPanel from "../../components/panels/ExperimentPanel";
 import PhysicsScene from "../../three/scene/PhysicsScene";
 
@@ -29,6 +37,12 @@ const elements = [
 ];
 
 export default function PhysicsLab() {
+  const setEditMode = useUIStore((state) => state.setEditMode);
+  const [preparedExperiment, setPreparedExperiment] = useState<ProjectileMotionExperiment>();
+  const [measurements, setMeasurements] = useState<ProjectileMotionMeasurements>();
+  const boxPosition: [number, number, number] = [0, 0.5, 0];
+  const boxSize: [number, number, number] = [1, 1, 1];
+
   return (
     <div
       style={{
@@ -45,6 +59,12 @@ export default function PhysicsLab() {
         color: "var(--vertex-text)",
       }}
     >
+      <Toolbar
+        canRun={preparedExperiment !== undefined}
+        onRun={() => {
+          if (preparedExperiment && measurements) setEditMode("simulation");
+        }}
+      />
 
       {/* =====================================
           TOP TOOLBAR

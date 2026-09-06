@@ -1,3 +1,9 @@
+interface ToolbarProps {
+  canRun?: boolean;
+  onRun?: () => void;
+}
+
+export default function Toolbar({ canRun = false, onRun }: ToolbarProps) {
 import { useUIStore } from "../../stores/uiStore";
 
 export default function Toolbar() {
