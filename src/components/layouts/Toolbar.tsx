@@ -1,4 +1,9 @@
-export default function Toolbar() {
+interface ToolbarProps {
+  canRun?: boolean;
+  onRun?: () => void;
+}
+
+export default function Toolbar({ canRun = false, onRun }: ToolbarProps) {
   return (
     <div
       style={{
@@ -15,7 +20,7 @@ export default function Toolbar() {
 
       <button>Select</button>
       <button>Edit</button>
-      <button>Run</button>
+      <button type="button" disabled={!canRun} onClick={onRun}>Run</button>
     </div>
   );
 }

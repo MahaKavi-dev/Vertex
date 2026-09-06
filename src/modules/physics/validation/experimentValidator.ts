@@ -1,5 +1,6 @@
 import type {
   ProjectileMotionConfig,
+  ProjectileMotionExperiment,
   ValidationError,
   ValidationResult,
 } from "../types/experiment";
@@ -63,4 +64,37 @@ export const validateProjectileMotionConfig = (
   }
 
   return { valid: errors.length === 0, errors };
+};
+
+export const isProjectileMotionConfig = (
+  config: unknown,
+): config is ProjectileMotionConfig => validateProjectileMotionConfig(config).valid;
+
+export interface ProjectileMotionExperimentResult {
+  valid: boolean;
+  errors: ValidationError[];
+  experiment?: ProjectileMotionExperiment;
+}
+
+export const createProjectileMotionExperiment = (
+  config: unknown,
+): ProjectileMotionExperimentResult => {
+  const validation = validateProjectileMotionConfig(config);
+  if (!validation.valid || typeof config !== "object" || config === null) {
+    return validation;
+  }
+
+  const candidate = config as Partial<Record<keyof ProjectileMotionConfig, unknown>>;
+  const experiment: ProjectileMotionExperiment = {
+    experiment: "projectile_motion",
+    version: "1.0",
+    mass: candidate.mass as number,
+    initialVelocity: candidate.initialVelocity as number,
+    launchAngle: candidate.launchAngle as number,
+    gravity: candidate.gravity as number,
+    initialHeight: candidate.initialHeight as number,
+    airResistance: candidate.airResistance as number,
+  };
+
+  return { valid: true, errors: [], experiment };
 };

@@ -18,6 +18,19 @@ export interface ProjectileMotionExperiment {
   airResistance: number;
 }
 
+export type ProjectileMeasurementId =
+  | "maximum_height"
+  | "maximum_range"
+  | "flight_time"
+  | "maximum_velocity";
+
+export interface ProjectileMotionMeasurements {
+  maximum_height: number;
+  maximum_range: number;
+  flight_time: number;
+  maximum_velocity: number;
+}
+
 export interface ValidationError {
   field: keyof ProjectileMotionConfig;
   message: string;
@@ -29,7 +42,7 @@ export interface ValidationResult {
 }
 
 export interface MeasurementDefinition {
-  id: string;
+  id: ProjectileMeasurementId;
   label: string;
   unit: string;
 }
