@@ -11,7 +11,11 @@ export class VertexPhysics {
   }
   initialize(options?: PhysicsWorldOptions): Promise<void> { return this.adapter.initialize(options); }
   createRigidBody(options: RigidBodyOptions): void { this.adapter.createRigidBody(options); }
+  removeRigidBody(objectId: string): void { this.adapter.removeRigidBody(objectId); }
   createCollider(options: ColliderOptions): void { this.adapter.createCollider(options); }
+  setLinearVelocity(objectId: string, velocity: Vector3): void { this.adapter.setLinearVelocity(objectId, velocity); }
+  applyForce(objectId: string, force: Vector3): void { this.adapter.applyForce(objectId, force); }
+  applyImpulse(objectId: string, impulse: Vector3): void { this.adapter.applyImpulse(objectId, impulse); }
   start(): void { this.adapter.resume(); }
   pause(): void { this.adapter.pause(); }
   resume(): void { this.adapter.resume(); }
@@ -19,6 +23,7 @@ export class VertexPhysics {
   reset(): void { this.adapter.reset(); }
   step(steps = 1): void { this.adapter.step(steps); }
   getObjectState(objectId: string): PhysicsObjectState | undefined { return this.adapter.getObjectState(objectId); }
+  getAllObjectStates(): PhysicsObjectState[] { return this.adapter.getAllObjectStates(); }
   getGravity(): Vector3 { return this.adapter.getGravity(); }
   getSimulationTime(): number { return this.adapter.getSimulationTime(); }
   getLifecycle(): SimulationLifecycle { return this.adapter.getLifecycle(); }
