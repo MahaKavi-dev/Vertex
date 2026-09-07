@@ -1,9 +1,13 @@
 import type {
   ProjectileMotionConfig,
   ProjectileMotionExperiment,
+  ExperimentResult,
+  MeasurementResult,
+  ValidationField,
   ValidationError,
   ValidationResult,
 } from "../types/experiment";
+import { projectileMotionMeasurements } from "../measurements/measurementDefinitions";
 
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
@@ -18,8 +22,8 @@ export const validateProjectileMotionConfig = (
       valid: false,
       errors: [
         {
-          field: "mass",
-          message: "Configuration must be an object.",
+          field: "$",
+          message: "Configuration must be an object containing projectile fields.",
         },
       ],
     };
@@ -97,4 +101,78 @@ export const createProjectileMotionExperiment = (
   };
 
   return { valid: true, errors: [], experiment };
+};
+
+export interface ExperimentResultFactoryResult {
+  valid: boolean;
+  errors: ValidationError[];
+  result?: ExperimentResult;
+}
+
+const createValidationError = (field: ValidationField, message: string): ValidationError => ({
+  field,
+  message,
+});
+
+const hasCompleteMeasurements = (measurements: readonly MeasurementResult[]): boolean => {
+  if (measurements.length !== projectileMotionMeasurements.length) return false;
+  if (new Set(measurements.map((measurement) => measurement.id)).size !== measurements.length) return false;
+
+  return projectileMotionMeasurements.every((definition) => {
+    const measurement = measurements.find((candidate) => candidate.id === definition.id);
+    return measurement?.label === definition.label
+      && measurement.unit === definition.unit
+      && typeof measurement.value === "number"
+      && Number.isFinite(measurement.value);
+  });
+};
+
+export const createProjectileMotionResult = (
+  experiment: ProjectileMotionExperiment,
+  measurements: readonly MeasurementResult[],
+): ExperimentResultFactoryResult => {
+  const validation = validateProjectileMotionConfig(experiment);
+  if (!validation.valid) return validation;
+  if (experiment.airResistance !== 0) {
+    return {
+      valid: false,
+      errors: [
+        createValidationError(
+          "airResistance",
+          "The ideal projectile calculation requires zero air resistance.",
+        ),
+      ],
+    };
+  }
+  if (!hasCompleteMeasurements(measurements)) {
+    return {
+      valid: false,
+      errors: [
+        createValidationError(
+          "$",
+          "Experiment results must contain one finite value for every defined measurement.",
+        ),
+      ],
+    };
+  }
+
+  return {
+    valid: true,
+    errors: [],
+    result: {
+      experiment: "projectile_motion",
+      version: "1.0",
+      status: "completed",
+      calculationModel: "ideal_projectile_no_air_resistance",
+      configuration: {
+        mass: experiment.mass,
+        initialVelocity: experiment.initialVelocity,
+        launchAngle: experiment.launchAngle,
+        gravity: experiment.gravity,
+        initialHeight: experiment.initialHeight,
+        airResistance: experiment.airResistance,
+      },
+      measurements,
+    },
+  };
 };

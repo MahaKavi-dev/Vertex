@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { projectileMotionExampleConfig } from "../experiments/projectileMotion";
 import {
   createProjectileMotionExperiment,
+  createProjectileMotionResult,
   validateProjectileMotionConfig,
 } from "../validation/experimentValidator";
 
@@ -10,6 +11,18 @@ describe("validateProjectileMotionConfig", () => {
     expect(validateProjectileMotionConfig(projectileMotionExampleConfig)).toEqual({
       valid: true,
       errors: [],
+    });
+  });
+
+  it("reports a root validation error for non-object input", () => {
+    expect(validateProjectileMotionConfig(null)).toEqual({
+      valid: false,
+      errors: [
+        {
+          field: "$",
+          message: "Configuration must be an object containing projectile fields.",
+        },
+      ],
     });
   });
 
@@ -35,6 +48,36 @@ describe("validateProjectileMotionConfig", () => {
     expect(createProjectileMotionExperiment({ ...projectileMotionExampleConfig, gravity: 0 })).toEqual({
       valid: false,
       errors: [{ field: "gravity", message: "Gravity must be greater than 0." }],
+    });
+  });
+
+  it("rejects nonzero air resistance for the ideal calculation result", () => {
+    const experiment = createProjectileMotionExperiment({
+      ...projectileMotionExampleConfig,
+      airResistance: 0.1,
+    }).experiment!;
+    expect(createProjectileMotionResult(experiment, [])).toEqual({
+      valid: false,
+      errors: [
+        {
+          field: "airResistance",
+          message: "The ideal projectile calculation requires zero air resistance.",
+        },
+      ],
+    });
+  });
+
+  it("rejects incomplete measurement results", () => {
+    const experiment = createProjectileMotionExperiment(projectileMotionExampleConfig).experiment!;
+
+    expect(createProjectileMotionResult(experiment, [])).toEqual({
+      valid: false,
+      errors: [
+        {
+          field: "$",
+          message: "Experiment results must contain one finite value for every defined measurement.",
+        },
+      ],
     });
   });
 
