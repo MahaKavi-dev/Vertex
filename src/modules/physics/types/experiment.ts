@@ -31,8 +31,28 @@ export interface ProjectileMotionMeasurements {
   maximum_velocity: number;
 }
 
+export interface MeasurementResult {
+  id: ProjectileMeasurementId;
+  label: string;
+  value: number;
+  unit: string;
+}
+
+export type ExperimentStatus = "completed";
+
+export interface ExperimentResult {
+  experiment: "projectile_motion";
+  version: "1.0";
+  status: ExperimentStatus;
+  calculationModel: "ideal_projectile_no_air_resistance";
+  configuration: ProjectileMotionConfig;
+  measurements: readonly MeasurementResult[];
+}
+
+export type ValidationField = keyof ProjectileMotionConfig | "$";
+
 export interface ValidationError {
-  field: keyof ProjectileMotionConfig;
+  field: ValidationField;
   message: string;
 }
 

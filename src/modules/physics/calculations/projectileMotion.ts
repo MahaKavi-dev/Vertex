@@ -1,7 +1,9 @@
 import type {
+  ExperimentResult,
   ProjectileMotionConfig,
   ProjectileMotionMeasurements,
 } from "../types/experiment";
+import { projectileMotionMeasurements } from "../measurements/measurementDefinitions";
 import { isProjectileMotionConfig } from "../validation/experimentValidator";
 
 const degreesToRadians = (degrees: number): number => (degrees * Math.PI) / 180;
@@ -39,6 +41,38 @@ export const calculateProjectileMeasurements = (
   flight_time: calculateFlightTime(config),
   maximum_velocity: calculateMaximumVelocity(config),
 });
+
+export const calculateMeasurementResults = (
+  config: ProjectileMotionConfig,
+) => projectileMotionMeasurements.map((definition) => ({
+  ...definition,
+  value: calculateProjectileMeasurements(config)[definition.id],
+}));
+
+export const calculateProjectileResult = (
+  experiment: ExperimentResult["configuration"] & {
+    experiment?: "projectile_motion";
+    version?: "1.0";
+  },
+): ExperimentResult | undefined => {
+  if (!isProjectileMotionConfig(experiment) || experiment.airResistance !== 0) return undefined;
+
+  return {
+    experiment: "projectile_motion",
+    version: "1.0",
+    status: "completed",
+    calculationModel: "ideal_projectile_no_air_resistance",
+    configuration: {
+      mass: experiment.mass,
+      initialVelocity: experiment.initialVelocity,
+      launchAngle: experiment.launchAngle,
+      gravity: experiment.gravity,
+      initialHeight: experiment.initialHeight,
+      airResistance: experiment.airResistance,
+    },
+    measurements: calculateMeasurementResults(experiment),
+  };
+};
 
 export const calculateMeasurementsForConfig = (
   config: unknown,

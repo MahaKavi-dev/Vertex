@@ -29,6 +29,19 @@ describe("projectile motion calculations", () => {
     expect(calculateMaximumVelocity(config)).toBeCloseTo(24.4172, 3);
   });
 
+  it.each([
+    ["zero angle", { launchAngle: 0 }, 0, 20],
+    ["vertical angle", { launchAngle: 90 }, 20.387, 20],
+    ["low gravity", { gravity: 1 }, 100, 20],
+  ])("handles the %s boundary", (_name, changes, expectedHeight, expectedVelocity) => {
+    const config = { ...projectileMotionExampleConfig, ...changes };
+
+    expect(calculateMaximumHeight(config)).toBeCloseTo(expectedHeight, 2);
+    expect(calculateMaximumVelocity(config)).toBeCloseTo(expectedVelocity, 10);
+    expect(calculateFlightTime(config)).toBeGreaterThanOrEqual(0);
+    expect(calculateHorizontalRange(config)).toBeGreaterThanOrEqual(0);
+  });
+
   it("does not expose measurements for invalid configuration data", () => {
     expect(calculateMeasurementsForConfig({ ...projectileMotionExampleConfig, mass: 0 })).toBeUndefined();
   });
