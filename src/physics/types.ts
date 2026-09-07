@@ -6,7 +6,16 @@ export interface Quaternion { x: number; y: number; z: number; w: number }
 
 export type RigidBodyType = 'dynamic' | 'static';
 export type ColliderShape = 'cuboid' | 'ball';
-export type SimulationLifecycle = 'READY' | 'RUNNING' | 'PAUSED' | 'STOPPED';
+/** Valid runtime phases. A world is editable before initialization and complete only when its scenario finishes. */
+export type SimulationLifecycle = 'EDITING' | 'READY' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'STOPPED';
+
+export interface PhysicsEvent {
+  type: 'collision';
+  simulationTime: number;
+  objectAId: string;
+  objectBId: string;
+  phase: 'started' | 'stopped';
+}
 
 /** A rendering-safe snapshot. The physics engine remains the source of these values. */
 export interface PhysicsObjectState {
@@ -17,9 +26,21 @@ export interface PhysicsObjectState {
   velocity: Vector3;
   /** Angular velocity in radians/s. */
   angularVelocity: Vector3;
+  /** Change in linear velocity over the most recent fixed tick, in m/s². */
+  acceleration: Vector3;
   /** Simulation time in seconds. */
   simulationTime: number;
+  lifecycle: SimulationLifecycle;
 }
+
+/** A renderer-safe runtime snapshot; it contains no Rapier handles or engine internals. */
+export interface PhysicsSnapshot {
+  lifecycle: SimulationLifecycle;
+  simulationTime: number;
+  objects: PhysicsObjectState[];
+}
+
+export type PhysicsStateListener = (snapshot: PhysicsSnapshot) => void;
 
 export interface RigidBodyOptions {
   objectId: string;

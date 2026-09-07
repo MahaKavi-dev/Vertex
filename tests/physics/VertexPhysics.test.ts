@@ -115,10 +115,31 @@ describe('VertexPhysics Day 1 foundation', () => {
     physics.start(); physics.step(1);
     physics.pause();
     const paused = physics.getObjectState('block')!;
-    physics.step(20);
+    expect(() => physics.step(20)).toThrow('Cannot step physics lifecycle while PAUSED.');
     expect(physics.getObjectState('block')).toEqual(paused);
     physics.resume(); physics.step(1);
     expect(physics.getObjectState('block')!.simulationTime).toBeGreaterThan(paused.simulationTime);
+  });
+
+  it('notifies subscribers with renderer-safe snapshots after a simulation tick', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'body', type: 'dynamic' });
+    const snapshots = [] as ReturnType<typeof physics.getSnapshot>[];
+    const unsubscribe = physics.subscribe((snapshot) => snapshots.push(snapshot));
+    physics.start();
+    physics.step();
+    unsubscribe();
+    expect(snapshots).toContainEqual(expect.objectContaining({ lifecycle: 'RUNNING', simulationTime: 1 / 60 }));
+    expect(snapshots.at(-1)?.objects[0]).toMatchObject({ objectId: 'body' });
+  });
+
+  it('rejects invalid lifecycle transitions', async () => {
+    const physics = await createSimulation();
+    expect(() => physics.pause()).toThrow('Cannot transition physics lifecycle from READY to PAUSED.');
+    physics.start();
+    expect(() => physics.start()).toThrow('Cannot transition physics lifecycle from RUNNING to RUNNING.');
+    physics.complete();
+    expect(physics.getLifecycle()).toBe('COMPLETED');
   });
 
   it('resets initial bodies, state, and lifecycle', async () => {
@@ -128,5 +149,14 @@ describe('VertexPhysics Day 1 foundation', () => {
     physics.start(); physics.step(30); physics.reset();
     expect(physics.getLifecycle()).toBe('READY');
     expect(physics.getObjectState('block')).toMatchObject({ position: { x: 0, y: 5, z: 0 }, simulationTime: 0 });
+  });
+
+  it('rejects stepping after stop and disposal', async () => {
+    const physics = await createSimulation();
+    physics.start();
+    physics.stop();
+    expect(() => physics.step()).toThrow('Cannot step physics lifecycle while STOPPED.');
+    physics.dispose();
+    expect(() => physics.step()).toThrow('Cannot step a disposed physics runtime.');
   });
 });

@@ -90,7 +90,12 @@ export default function Projectile() {
     const projectile = projectileRef.current;
 
     if (!simulation || !projectile) return;
-    if (!simulationRunning) return;
+    if (!simulationRunning) {
+      if (simulation.getLifecycle() === "RUNNING") simulation.pause();
+      return;
+    }
+
+    simulation.run();
 
     const fixedTimeStep = 1 / 60;
     const scale = 0.08;
@@ -112,10 +117,7 @@ export default function Projectile() {
       state.position.z * scale
     );
 
-    if (
-      state.position.y <= 0 &&
-      state.velocity.y <= 0
-    ) {
+    if (simulation.getLifecycle() === "COMPLETED") {
       completeSimulation();
     }
   });
