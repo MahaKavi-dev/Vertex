@@ -77,9 +77,13 @@ export class ProjectileMotionScenario {
       this.physics.step();
       const events = this.physics.drainEvents();
       this.events.push(...events);
-      if (this.options.completeOnGroundImpact !== false && events.some((event) => this.isProjectileGroundImpact(event))) {
-        this.physics.complete();
-      }
+      if (
+  this.options.completeOnGroundImpact !== false &&
+  events.some((event) => this.isProjectileGroundImpact(event)) &&
+  this.isMovingDownward()
+) {
+  this.physics.complete();
+}
       if (this.options.duration !== undefined && this.physics.getSimulationTime() >= this.options.duration) {
         this.physics.complete();
       }
@@ -112,4 +116,13 @@ export class ProjectileMotionScenario {
       && [event.objectAId, event.objectBId].includes(PROJECTILE_OBJECT_ID)
       && [event.objectAId, event.objectBId].includes(GROUND_OBJECT_ID);
   }
+  private isMovingDownward(): boolean {
+  const velocity = this.projectileState?.velocity;
+
+  if (!velocity) {
+    return false;
+  }
+
+  return velocity.y <= 0;
+}
 }

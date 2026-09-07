@@ -38,12 +38,7 @@ export default function Projectile() {
     let cancelled = false;
 
     const setup = async () => {
-      const simulation = createProjectileSimulation(
-        config.initialVelocity,
-        config.launchAngle,
-        config.initialHeight,
-        config.gravity
-      );
+      const simulation = createProjectileSimulation(config);
 
       await simulation.initialize();
 
