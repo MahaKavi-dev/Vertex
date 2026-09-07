@@ -1,6 +1,6 @@
 import type { PhysicsAdapter } from './PhysicsAdapter';
 import { RapierPhysicsAdapter } from './RapierPhysicsAdapter';
-import type { ColliderOptions, PhysicsObjectState, PhysicsWorldOptions, RigidBodyOptions, SimulationLifecycle, Vector3 } from './types';
+import type { ColliderOptions, PhysicsEvent, PhysicsObjectState, PhysicsSnapshot, PhysicsStateListener, PhysicsWorldOptions, RigidBodyOptions, SimulationLifecycle, Vector3 } from './types';
 
 /** Application-facing physics capability layer. Rendering code consumes state snapshots only. */
 export class VertexPhysics {
@@ -16,14 +16,18 @@ export class VertexPhysics {
   setLinearVelocity(objectId: string, velocity: Vector3): void { this.adapter.setLinearVelocity(objectId, velocity); }
   applyForce(objectId: string, force: Vector3): void { this.adapter.applyForce(objectId, force); }
   applyImpulse(objectId: string, impulse: Vector3): void { this.adapter.applyImpulse(objectId, impulse); }
-  start(): void { this.adapter.resume(); }
+  start(): void { this.adapter.start(); }
   pause(): void { this.adapter.pause(); }
   resume(): void { this.adapter.resume(); }
   stop(): void { this.adapter.stop(); }
+  complete(): void { this.adapter.complete(); }
   reset(): void { this.adapter.reset(); }
   step(steps = 1): void { this.adapter.step(steps); }
   getObjectState(objectId: string): PhysicsObjectState | undefined { return this.adapter.getObjectState(objectId); }
   getAllObjectStates(): PhysicsObjectState[] { return this.adapter.getAllObjectStates(); }
+  getSnapshot(): PhysicsSnapshot { return this.adapter.getSnapshot(); }
+  subscribe(listener: PhysicsStateListener): () => void { return this.adapter.subscribe(listener); }
+  drainEvents(): PhysicsEvent[] { return this.adapter.drainEvents(); }
   getGravity(): Vector3 { return this.adapter.getGravity(); }
   getSimulationTime(): number { return this.adapter.getSimulationTime(); }
   getLifecycle(): SimulationLifecycle { return this.adapter.getLifecycle(); }

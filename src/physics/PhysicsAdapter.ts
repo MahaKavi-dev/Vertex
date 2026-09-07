@@ -1,6 +1,9 @@
 import type {
   ColliderOptions,
+  PhysicsEvent,
   PhysicsObjectState,
+  PhysicsSnapshot,
+  PhysicsStateListener,
   PhysicsWorldOptions,
   RigidBodyOptions,
   SimulationLifecycle,
@@ -18,13 +21,18 @@ export interface PhysicsAdapter {
   applyForce(objectId: string, force: Vector3): void;
   /** Applies an instantaneous world-space impulse in newton-seconds. */
   applyImpulse(objectId: string, impulse: Vector3): void;
+  start(): void;
   step(steps?: number): void;
   pause(): void;
   resume(): void;
   stop(): void;
+  complete(): void;
   reset(): void;
   getObjectState(objectId: string): PhysicsObjectState | undefined;
   getAllObjectStates(): PhysicsObjectState[];
+  getSnapshot(): PhysicsSnapshot;
+  subscribe(listener: PhysicsStateListener): () => void;
+  drainEvents(): PhysicsEvent[];
   getGravity(): Vector3;
   getSimulationTime(): number;
   getLifecycle(): SimulationLifecycle;
