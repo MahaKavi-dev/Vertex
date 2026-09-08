@@ -4,6 +4,7 @@ import {
 } from "../../physics";
 import type { PhysicsObjectState } from "../../physics/types";
 import type { ProjectileMotionConfig } from "../../modules/physics/types/experiment";
+import { useUIStore } from "../../stores/uiStore";
 
 let currentProjectileState: PhysicsObjectState | null = null;
 
