@@ -9,6 +9,10 @@ export default function Toolbar() {
     (state) => state.simulationCompleted
   );
 
+  const simulationTime = useUIStore(
+    (state) => state.simulationTime
+  );
+
   const theme = useUIStore(
     (state) => state.theme
   );
@@ -28,6 +32,17 @@ export default function Toolbar() {
   const resetSimulation = useUIStore(
     (state) => state.resetSimulation
   );
+
+  const isPaused =
+    !simulationRunning &&
+    !simulationCompleted &&
+    simulationTime > 0;
+
+  const runButtonTitle = simulationCompleted
+    ? "Run again"
+    : isPaused
+      ? "Resume simulation"
+      : "Run simulation";
 
   return (
     <header
@@ -174,16 +189,12 @@ export default function Toolbar() {
           />
         </div>
 
-        {/* Run / Pause */}
+        {/* Run / Resume / Run Again */}
 
         {!simulationRunning ? (
           <button
             onClick={startSimulation}
-            title={
-              simulationCompleted
-                ? "Run again"
-                : "Run simulation"
-            }
+            title={runButtonTitle}
             style={{
               width: "40px",
               height: "32px",
@@ -199,7 +210,7 @@ export default function Toolbar() {
               fontSize: "12px",
             }}
           >
-            ▶
+            {simulationCompleted ? "↻" : "▶"}
           </button>
         ) : (
           <button

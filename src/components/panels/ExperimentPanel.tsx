@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useUIStore } from "../../stores/uiStore";
 
 import {
-  calculateProjectileMeasurements,
+  calculateProjectileResult,
 } from "../../modules/physics/calculations/projectileMotion";
 import {
   validateProjectileMotionConfig,
@@ -16,7 +16,9 @@ export default function ExperimentPanel() {
   const simulationRunning = useUIStore(
     (state) => state.simulationRunning
   );
-
+  const simulationCompleted = useUIStore(
+  (state) => state.simulationCompleted
+  );
   const simulationTime = useUIStore(
     (state) => state.simulationTime
   );
@@ -46,9 +48,10 @@ export default function ExperimentPanel() {
 
   const validation = validateProjectileMotionConfig(config);
 
-  const measurements = validation.valid
-    ? calculateProjectileMeasurements(config)
-    : null;
+  const result =
+  simulationCompleted && validation.valid
+    ? calculateProjectileResult(config)
+    : undefined;
 
   const updateConfig = (
     key: keyof typeof config,
@@ -78,8 +81,11 @@ export default function ExperimentPanel() {
     try {
       setSaving(true);
       setSaveMessage("");
-      const { saveExperiment } = await import("../../lib/experiments");
-      
+
+      const { saveExperiment } = await import(
+        "../../lib/experiments"
+      );
+
       await saveExperiment(
         experimentName.trim(),
         experimentDescription.trim(),
@@ -91,22 +97,21 @@ export default function ExperimentPanel() {
         "Experiment saved successfully."
       );
     } catch (error) {
-  const message =
-    error instanceof Error ? error.message : "";
+      const message =
+        error instanceof Error ? error.message : "";
 
-  if (
-    message.includes("supabaseUrl is required") ||
-    message.includes("supabase")
-  ) {
-    setSaveMessage(
-      "Cloud save isn't available yet. Please configure Supabase."
-    );
-  } else {
-    setSaveMessage(
-      message || "Failed to save experiment."
-    );
-  }
-
+      if (
+        message.includes("supabaseUrl is required") ||
+        message.includes("supabase")
+      ) {
+        setSaveMessage(
+          "Cloud save isn't available yet. Please configure Supabase."
+        );
+      } else {
+        setSaveMessage(
+          message || "Failed to save experiment."
+        );
+      }
     } finally {
       setSaving(false);
     }
@@ -435,20 +440,31 @@ export default function ExperimentPanel() {
           }
         />
 
-        <SliderControl
-          label="Air Resistance"
-          value={config.airResistance}
-          min={0}
-          max={1}
-          step={0.01}
-          unit=""
-          onChange={(value) =>
-            updateConfig(
-              "airResistance",
-              value
-            )
-          }
-        />
+        {/* AIR RESISTANCE — FIXED FOR IDEAL PROJECTILE V1 */}
+
+        <div>
+          <SliderControl
+            label="Air Resistance"
+            value={0}
+            min={0}
+            max={1}
+            step={0.01}
+            unit=""
+            onChange={() => {}}
+            disabled
+          />
+
+          <p
+            style={{
+              marginTop: "2px",
+              color: "#64748b",
+              fontSize: "10px",
+              lineHeight: 1.3,
+            }}
+          >
+            Fixed at 0 for Ideal Projectile Motion
+          </p>
+        </div>
 
         {/* VALIDATION */}
 
@@ -496,9 +512,13 @@ export default function ExperimentPanel() {
           />
 
           <span>
-            {simulationRunning
-              ? "Running"
-              : "Paused"}
+            {simulationCompleted
+              ? "Completed"
+              : simulationRunning
+                ? "Running"
+                : simulationTime > 0
+                  ? "Paused"
+                  : "Ready"}
           </span>
 
           <span className="simulation-time">
@@ -509,52 +529,32 @@ export default function ExperimentPanel() {
 
       {/* OBSERVATIONS */}
 
-      <section className="panel-section">
-        <div className="section-title">
-          OBSERVATIONS
-        </div>
-
-        {measurements ? (
-          <>
-            <Measurement
-              label="Maximum Height"
-              value={`${measurements.maximum_height.toFixed(
-                2
-              )} m`}
-            />
-
-            <Measurement
-              label="Range"
-              value={`${measurements.maximum_range.toFixed(
-                2
-              )} m`}
-            />
-
-            <Measurement
-              label="Flight Time"
-              value={`${measurements.flight_time.toFixed(
-                2
-              )} s`}
-            />
-
-            <Measurement
-              label="Maximum Velocity"
-              value={`${measurements.maximum_velocity.toFixed(
-                2
-              )} m/s`}
-            />
-          </>
-        ) : (
-          <div
-            style={{
-              color: "#f87171",
-              fontSize: "9px",
-            }}
-          >
-            Invalid configuration
+        <section className="panel-section">
+          <div className="section-title">
+            OBSERVATIONS
           </div>
-        )}
-      </section>
+
+          {result ? (
+            <>
+              {result.measurements.map((measurement) => (
+                <Measurement
+                  key={measurement.id}
+                  label={measurement.label}
+                  value={`${measurement.value.toFixed(2)} ${measurement.unit}`}
+                />
+              ))}
+            </>
+          ) : (
+            <div
+              style={{
+                color: "#64748b",
+                fontSize: "9px",
+              }}
+            >
+              Results will appear after the simulation completes.
+            </div>
+          )}
+        </section>
     </aside>
   );
 }
@@ -567,6 +567,7 @@ interface SliderControlProps {
   step: number;
   unit: string;
   onChange: (value: number) => void;
+  disabled?: boolean;
 }
 
 function SliderControl({
@@ -577,6 +578,7 @@ function SliderControl({
   step,
   unit,
   onChange,
+  disabled = false,
 }: SliderControlProps) {
   return (
     <div className="slider-control">
@@ -597,6 +599,7 @@ function SliderControl({
         max={max}
         step={step}
         value={value}
+        disabled={disabled}
         onChange={(event) =>
           onChange(
             Number(event.target.value)
@@ -619,7 +622,6 @@ function Measurement({
   return (
     <div className="measurement-row">
       <span>{label}</span>
-
       <strong>{value}</strong>
     </div>
   );
