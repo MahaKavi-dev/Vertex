@@ -80,16 +80,25 @@ export class ProjectileMotionScenario {
       this.physics.step();
       const events = this.physics.drainEvents();
       this.events.push(...events);
-      if (this.options.completeOnGroundImpact !== false && this.hasReachedGround()) {
-        if (!this.landingEmitted) {
-          this.events.push({
-            type: 'landing', simulationTime: this.physics.getSimulationTime(),
-            objectAId: PROJECTILE_OBJECT_ID, objectBId: GROUND_OBJECT_ID, phase: 'started',
-          });
-          this.landingEmitted = true;
-        }
-        this.physics.complete();
-      }
+if (
+  this.options.completeOnGroundImpact !== false &&
+  events.some((event) => this.isProjectileGroundImpact(event)) &&
+  this.isMovingDownward()
+) {
+  if (!this.landingEmitted) {
+    this.events.push({
+      type: 'landing',
+      simulationTime: this.physics.getSimulationTime(),
+      objectId: PROJECTILE_OBJECT_ID,
+      objectBId: GROUND_OBJECT_ID,
+      phase: 'started',
+    });
+
+    this.landingEmitted = true;
+  }
+
+  this.physics.complete();
+}
       if (this.options.duration !== undefined && this.physics.getSimulationTime() >= this.options.duration) {
         this.physics.complete();
       }
@@ -122,4 +131,13 @@ export class ProjectileMotionScenario {
     if (!state) return false;
     return state.position.y <= PROJECTILE_RADIUS + 1e-6 && state.velocity.y <= 1e-6;
   }
+  private isMovingDownward(): boolean {
+  const velocity = this.projectileState?.velocity;
+
+  if (!velocity) {
+    return false;
+  }
+
+  return velocity.y <= 0;
+}
 }

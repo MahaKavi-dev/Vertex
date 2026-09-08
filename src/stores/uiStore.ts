@@ -21,6 +21,9 @@ interface UIState {
 
   projectileConfig: ProjectileMotionConfig;
 
+  experimentName: string;
+  experimentDescription: string;
+
   setSelectedObject: (id: string | null) => void;
   setActiveTool: (tool: string) => void;
   setActivePanel: (panel: string | null) => void;
@@ -37,6 +40,9 @@ interface UIState {
   setSimulationTime: (time: number) => void;
 
   setProjectileConfig: (config: ProjectileMotionConfig) => void;
+
+  setExperimentName: (name: string) => void;
+  setExperimentDescription: (description: string) => void;
 }
 
 const getInitialTheme = (): Theme => {
@@ -73,6 +79,9 @@ export const useUIStore = create<UIState>((set) => ({
     initialHeight: 0,
     airResistance: 0,
   },
+
+  experimentName: "Projectile Motion Experiment",
+  experimentDescription: "",
 
   setSelectedObject: (id) =>
     set({
@@ -168,4 +177,14 @@ export const useUIStore = create<UIState>((set) => ({
       simulationCompleted: false,
       replayKey: state.replayKey + 1,
     })),
+
+  setExperimentName: (name) =>
+    set({
+      experimentName: name,
+    }),
+
+  setExperimentDescription: (description) =>
+    set({
+      experimentDescription: description,
+    }),
 }));

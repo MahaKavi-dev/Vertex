@@ -1,6 +1,9 @@
-import { ProjectileMotionScenario, PROJECTILE_OBJECT_ID } from "../../physics";
+import {
+  ProjectileMotionScenario,
+  PROJECTILE_OBJECT_ID,
+} from "../../physics";
 import type { PhysicsObjectState } from "../../physics/types";
-import { useUIStore } from "../../stores/uiStore";
+import type { ProjectileMotionConfig } from "../../modules/physics/types/experiment";
 
 let currentProjectileState: PhysicsObjectState | null = null;
 
@@ -8,7 +11,9 @@ export function getProjectileState(): PhysicsObjectState | null {
   return currentProjectileState;
 }
 
-function setProjectileState(state: PhysicsObjectState | null): void {
+function setProjectileState(
+  state: PhysicsObjectState | null
+): void {
   currentProjectileState = state;
 }
 
@@ -17,15 +22,9 @@ function setSimulationTime(state: PhysicsObjectState | null): void {
 }
 
 export function createProjectileSimulation(
-  velocity: number,
-  angle: number,
-  height: number,
-  gravity: number
+  config: ProjectileMotionConfig
 ) {
-  const scenario = new ProjectileMotionScenario({
-    mass: 1, initialVelocity: velocity, launchAngle: angle, gravity,
-    initialHeight: height, airResistance: 0,
-  });
+  const scenario = new ProjectileMotionScenario(config);
   const physics = scenario.physics;
 
   let currentState: PhysicsObjectState | null = null;
@@ -58,12 +57,17 @@ export function createProjectileSimulation(
     getState: () => currentState,
 
     run: () => {
-      if (scenario.lifecycle === "READY") scenario.start();
-      else if (scenario.lifecycle === "PAUSED") scenario.resume();
+      if (scenario.lifecycle === "READY") {
+        scenario.start();
+      } else if (scenario.lifecycle === "PAUSED") {
+        scenario.resume();
+      }
     },
 
     pause: () => {
-      if (scenario.lifecycle === "RUNNING") scenario.pause();
+      if (scenario.lifecycle === "RUNNING") {
+        scenario.pause();
+      }
     },
 
     getLifecycle: () => scenario.lifecycle,
