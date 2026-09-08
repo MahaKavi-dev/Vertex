@@ -40,6 +40,9 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     if (this.disposed) throw new Error('Cannot initialize a disposed physics runtime.');
     await RAPIER.init();
     this.gravity = copyVector(options.gravity ?? EARTH_GRAVITY);
+    if (![this.gravity.x, this.gravity.y, this.gravity.z].every(Number.isFinite)) {
+      throw new Error('gravity must contain only finite numbers.');
+    }
     this.fixedTimeStep = options.fixedTimeStep ?? DEFAULT_FIXED_TIME_STEP;
     if (!Number.isFinite(this.fixedTimeStep) || this.fixedTimeStep <= 0) throw new Error('fixedTimeStep must be a finite number greater than zero.');
     this.buildWorld();
@@ -140,6 +143,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   pause(): void { this.transition('PAUSED', ['RUNNING']); this.notify(); }
   resume(): void { this.transition('RUNNING', ['PAUSED']); this.notify(); }
   stop(): void { this.requireWorld(); this.transition('STOPPED', ['READY', 'RUNNING', 'PAUSED', 'COMPLETED']); this.notify(); }
+  restart(): void { this.reset(); this.start(); }
   complete(): void { this.transition('COMPLETED', ['RUNNING']); this.notify(); }
 
   reset(): void {

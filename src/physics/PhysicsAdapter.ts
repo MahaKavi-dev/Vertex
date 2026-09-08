@@ -26,6 +26,7 @@ export interface PhysicsAdapter {
   pause(): void;
   resume(): void;
   stop(): void;
+  restart(): void;
   complete(): void;
   reset(): void;
   getObjectState(objectId: string): PhysicsObjectState | undefined;

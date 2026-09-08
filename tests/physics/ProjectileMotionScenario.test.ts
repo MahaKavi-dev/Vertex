@@ -91,4 +91,60 @@ describe('ProjectileMotionScenario', () => {
     await expect(scenario.initialize()).rejects.toThrow('duration must be a finite number greater than zero.');
     scenario.dispose();
   });
+
+  it('matches the analytical projectile state at a fixed simulation time', async () => {
+    const config = { ...projectileMotionExampleConfig, initialVelocity: 10, initialHeight: 10, launchAngle: 45 };
+    const scenario = new ProjectileMotionScenario(config);
+    await scenario.initialize();
+    scenarios.push(scenario);
+    scenario.start();
+    scenario.step(30);
+
+    const state = scenario.projectileState!;
+    const time = 0.5;
+    const speed = config.initialVelocity;
+    const angle = config.launchAngle * Math.PI / 180;
+    expect(state.simulationTime).toBeCloseTo(time, 12);
+    expect(state.position.x).toBeCloseTo(speed * Math.cos(angle) * time, 2);
+    expect(state.position.y).toBeCloseTo(config.initialHeight + 0.18 + speed * Math.sin(angle) * time - 0.5 * config.gravity * time ** 2, 1);
+    expect(state.velocity.x).toBeCloseTo(speed * Math.cos(angle), 2);
+    expect(state.velocity.y).toBeCloseTo(speed * Math.sin(angle) - config.gravity * time, 2);
+    expect(state.acceleration.x).toBeCloseTo(0, 5);
+    expect(state.acceleration.y).toBeCloseTo(-config.gravity, 2);
+  });
+
+  it.each([
+    ['horizontal', 0, 0, 4],
+    ['vertical', 90, 2, 0],
+    ['zero velocity', 45, 0, 0],
+  ])('supports %s launch and completes once at ground contact', async (_name, angle, height, velocity) => {
+    const scenario = new ProjectileMotionScenario({
+      ...projectileMotionExampleConfig,
+      launchAngle: angle,
+      initialHeight: height,
+      initialVelocity: velocity,
+    });
+    await scenario.initialize();
+    scenarios.push(scenario);
+    scenario.start();
+    scenario.step(600);
+    expect(scenario.lifecycle).toBe('COMPLETED');
+    const completed = scenario.snapshot;
+    scenario.step(60);
+    expect(scenario.snapshot).toEqual(completed);
+    expect(scenario.drainEvents().filter((event) => event.type === 'landing')).toHaveLength(1);
+  });
+
+  it('replays the same final state after reset', async () => {
+    const scenario = new ProjectileMotionScenario({ ...projectileMotionExampleConfig, initialHeight: 5 });
+    await scenario.initialize();
+    scenarios.push(scenario);
+    scenario.start();
+    scenario.step(600);
+    const first = scenario.snapshot;
+    scenario.reset();
+    scenario.start();
+    scenario.step(600);
+    expect(scenario.snapshot).toEqual(first);
+  });
 });

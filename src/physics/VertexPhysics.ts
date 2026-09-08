@@ -20,6 +20,7 @@ export class VertexPhysics {
   pause(): void { this.adapter.pause(); }
   resume(): void { this.adapter.resume(); }
   stop(): void { this.adapter.stop(); }
+  restart(): void { this.adapter.restart(); }
   complete(): void { this.adapter.complete(); }
   reset(): void { this.adapter.reset(); }
   step(steps = 1): void { this.adapter.step(steps); }

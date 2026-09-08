@@ -24,10 +24,14 @@ const unsubscribe = scenario.physics.subscribe((next) => render(next));
 scenario.pause();
 scenario.resume();
 scenario.reset();                     // initial bodies, velocities, time, and READY restored
+scenario.restart();                   // reset and immediately enter RUNNING
 scenario.stop();
 scenario.dispose();
 unsubscribe();
 ```
 
-Valid lifecycle flow is `EDITING → READY → RUNNING → PAUSED → RUNNING → COMPLETED`.
-`reset()` rebuilds the original bodies and returns an initialized runtime to `READY`; it also clears queued events. `stop()` prevents further stepping until the runtime is initialized again, while `dispose()` permanently releases the Rapier world. Invalid lifecycle operations and stepping outside `RUNNING` throw clear errors. `ProjectileMotionScenario` completes on projectile-ground collision by default or at the configured duration. M3 retains ownership of validation, measurements, time-series collection, and `ExperimentResult` creation.
+The runtime advances only when `step()` is called, and every call uses the configured fixed timestep (default `1 / 60` seconds). `simulationTime` is the physics clock; rendering and measurement sampling may consume snapshots without owning that clock.
+
+Valid lifecycle flow is `EDITING → READY → RUNNING → PAUSED → RUNNING → COMPLETED`. `STOPPED` is terminal until `initialize()` is called again. `reset()` rebuilds the original bodies, velocities, and rotations, clears events, resets time to zero, and returns an initialized runtime to `READY`; `restart()` performs the same reset and immediately starts it. `dispose()` permanently releases the Rapier world. Invalid lifecycle operations and stepping outside `RUNNING` throw clear errors.
+
+Projectile Motion uses SI units, constant configured gravity, and no drag when `airResistance` is zero. The projectile starts with its center one radius above the ground plus `initialHeight`. Ground contact is the projectile center reaching its radius while moving downward; the scenario emits one `landing` event and completes, while any Rapier collision events remain available. Final snapshots remain readable after completion. M3 retains ownership of validation, measurements, time-series collection, and `ExperimentResult` creation.

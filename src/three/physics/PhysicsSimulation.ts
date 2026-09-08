@@ -17,6 +17,10 @@ function setProjectileState(
   currentProjectileState = state;
 }
 
+function setSimulationTime(state: PhysicsObjectState | null): void {
+  useUIStore.getState().setSimulationTime(state?.simulationTime ?? 0);
+}
+
 export function createProjectileSimulation(
   config: ProjectileMotionConfig
 ) {
@@ -35,6 +39,7 @@ export function createProjectileSimulation(
         physics.getObjectState(PROJECTILE_OBJECT_ID) ?? null;
 
       setProjectileState(currentState);
+      setSimulationTime(currentState);
     },
 
     update: () => {
@@ -44,6 +49,7 @@ export function createProjectileSimulation(
         physics.getObjectState(PROJECTILE_OBJECT_ID) ?? null;
 
       setProjectileState(currentState);
+      setSimulationTime(currentState);
 
       return currentState;
     },
@@ -69,6 +75,7 @@ export function createProjectileSimulation(
     clearState: () => {
       currentState = null;
       setProjectileState(null);
+      setSimulationTime(null);
     },
   };
 }

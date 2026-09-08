@@ -19,6 +19,7 @@ export interface ProjectileMotionScenarioOptions {
 export class ProjectileMotionScenario {
   readonly physics: VertexPhysics;
   private events: PhysicsEvent[] = [];
+  private landingEmitted = false;
   private readonly config: ProjectileMotionConfig;
   private readonly options: ProjectileMotionScenarioOptions;
 
@@ -37,6 +38,7 @@ export class ProjectileMotionScenario {
       throw new Error('duration must be a finite number greater than zero.');
     }
     this.events = [];
+    this.landingEmitted = false;
     const angle = this.config.launchAngle * Math.PI / 180;
     await this.physics.initialize({
       gravity: { x: 0, y: -this.config.gravity, z: 0 },
@@ -67,7 +69,8 @@ export class ProjectileMotionScenario {
   pause(): void { this.physics.pause(); }
   resume(): void { this.physics.resume(); }
   stop(): void { this.physics.stop(); }
-  reset(): void { this.physics.reset(); this.events = []; }
+  restart(): void { this.physics.restart(); }
+  reset(): void { this.physics.reset(); this.events = []; this.landingEmitted = false; }
   dispose(): void { this.physics.dispose(); }
 
   step(steps = 1): PhysicsSnapshot {
@@ -77,11 +80,23 @@ export class ProjectileMotionScenario {
       this.physics.step();
       const events = this.physics.drainEvents();
       this.events.push(...events);
-      if (
+if (
   this.options.completeOnGroundImpact !== false &&
   events.some((event) => this.isProjectileGroundImpact(event)) &&
   this.isMovingDownward()
 ) {
+  if (!this.landingEmitted) {
+    this.events.push({
+      type: 'landing',
+      simulationTime: this.physics.getSimulationTime(),
+      objectId: PROJECTILE_OBJECT_ID,
+      objectBId: GROUND_OBJECT_ID,
+      phase: 'started',
+    });
+
+    this.landingEmitted = true;
+  }
+
   this.physics.complete();
 }
       if (this.options.duration !== undefined && this.physics.getSimulationTime() >= this.options.duration) {
@@ -111,10 +126,10 @@ export class ProjectileMotionScenario {
     });
   }
 
-  private isProjectileGroundImpact(event: PhysicsEvent): boolean {
-    return event.type === 'collision' && event.phase === 'started'
-      && [event.objectAId, event.objectBId].includes(PROJECTILE_OBJECT_ID)
-      && [event.objectAId, event.objectBId].includes(GROUND_OBJECT_ID);
+  private hasReachedGround(): boolean {
+    const state = this.projectileState;
+    if (!state) return false;
+    return state.position.y <= PROJECTILE_RADIUS + 1e-6 && state.velocity.y <= 1e-6;
   }
   private isMovingDownward(): boolean {
   const velocity = this.projectileState?.velocity;

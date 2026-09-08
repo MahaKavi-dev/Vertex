@@ -159,4 +159,35 @@ describe('VertexPhysics Day 1 foundation', () => {
     physics.dispose();
     expect(() => physics.step()).toThrow('Cannot step a disposed physics runtime.');
   });
+
+  it('rejects non-finite gravity values', async () => {
+    const physics = new VertexPhysics();
+    await expect(physics.initialize({ gravity: { x: 0, y: Number.NaN, z: 0 } }))
+      .rejects.toThrow('gravity must contain only finite numbers.');
+    physics.dispose();
+  });
+
+  it('restarts from the original state and fixed simulation time', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'body', type: 'dynamic', position: { x: 0, y: 5, z: 0 } });
+    physics.createCollider({ objectId: 'body-collider', bodyId: 'body', shape: 'ball', dimensions: 0.5 });
+    physics.start();
+    physics.step(3);
+    physics.restart();
+    expect(physics.getLifecycle()).toBe('RUNNING');
+    expect(physics.getSimulationTime()).toBe(0);
+    expect(physics.getObjectState('body')).toMatchObject({ position: { x: 0, y: 5, z: 0 }, simulationTime: 0 });
+    physics.step();
+    expect(physics.getSimulationTime()).toBeCloseTo(1 / 60, 12);
+  });
+
+  it('does not step after completion', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'body', type: 'dynamic' });
+    physics.start();
+    physics.complete();
+    const completed = physics.getSnapshot();
+    expect(() => physics.step()).toThrow('Cannot step physics lifecycle while COMPLETED.');
+    expect(physics.getSnapshot()).toEqual(completed);
+  });
 });
