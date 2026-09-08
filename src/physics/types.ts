@@ -10,7 +10,7 @@ export type ColliderShape = 'cuboid' | 'ball';
 export type SimulationLifecycle = 'EDITING' | 'READY' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'STOPPED';
 
 export interface PhysicsEvent {
-  type: 'collision';
+  type: 'collision' | 'landing';
   simulationTime: number;
   objectAId: string;
   objectBId: string;
