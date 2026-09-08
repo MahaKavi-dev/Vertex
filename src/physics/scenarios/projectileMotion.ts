@@ -82,14 +82,24 @@ export class ProjectileMotionScenario {
       this.events.push(...events);
 if (
   this.options.completeOnGroundImpact !== false &&
-  events.some((event) => this.isProjectileGroundImpact(event)) &&
+  events.some(
+  (event) =>
+    event.type === 'collision' &&
+    (
+      (event.objectAId === PROJECTILE_OBJECT_ID &&
+        event.objectBId === GROUND_OBJECT_ID) ||
+      (event.objectAId === GROUND_OBJECT_ID &&
+        event.objectBId === PROJECTILE_OBJECT_ID)
+    ) &&
+    event.phase === 'started'
+) &&
   this.isMovingDownward()
 ) {
   if (!this.landingEmitted) {
     this.events.push({
       type: 'landing',
       simulationTime: this.physics.getSimulationTime(),
-      objectId: PROJECTILE_OBJECT_ID,
+      objectAId: PROJECTILE_OBJECT_ID,
       objectBId: GROUND_OBJECT_ID,
       phase: 'started',
     });
@@ -126,11 +136,6 @@ if (
     });
   }
 
-  private hasReachedGround(): boolean {
-    const state = this.projectileState;
-    if (!state) return false;
-    return state.position.y <= PROJECTILE_RADIUS + 1e-6 && state.velocity.y <= 1e-6;
-  }
   private isMovingDownward(): boolean {
   const velocity = this.projectileState?.velocity;
 

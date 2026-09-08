@@ -1,9 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createProjectileSimulation } from '../../src/three/physics/PhysicsSimulation';
 import { useUIStore } from '../../src/stores/uiStore';
+import type { ProjectileMotionConfig } from '../../src/modules/physics/types/experiment';
 
 const simulations: ReturnType<typeof createProjectileSimulation>[] = [];
 
+const createTestConfig = (
+      initialHeight = 0
+    ): ProjectileMotionConfig => ({
+      mass: 1,
+      initialVelocity: 20,
+      launchAngle: 45,
+      gravity: 9.81,
+      initialHeight,
+      airResistance: 0,
+    });
 afterEach(() => {
   simulations.splice(0).forEach((simulation) => {
     simulation.clearState();
@@ -14,7 +25,7 @@ afterEach(() => {
 
 describe('M1 projectile simulation time bridge', () => {
   it('publishes the initial M2 simulation time', async () => {
-    const simulation = createProjectileSimulation(20, 45, 0, 9.81);
+    const simulation = createProjectileSimulation(createTestConfig(0));
     simulations.push(simulation);
 
     await simulation.initialize();
@@ -23,7 +34,7 @@ describe('M1 projectile simulation time bridge', () => {
   });
 
   it('publishes fixed-step time while running and holds it while paused', async () => {
-    const simulation = createProjectileSimulation(20, 45, 5, 9.81);
+    const simulation = createProjectileSimulation(createTestConfig(0));
     simulations.push(simulation);
 
     await simulation.initialize();
@@ -38,7 +49,7 @@ describe('M1 projectile simulation time bridge', () => {
   });
 
   it('publishes the final M2 time after completion', async () => {
-    const simulation = createProjectileSimulation(20, 45, 0, 9.81);
+    const simulation = createProjectileSimulation(createTestConfig(0));
     simulations.push(simulation);
 
     await simulation.initialize();
@@ -53,7 +64,7 @@ describe('M1 projectile simulation time bridge', () => {
   });
 
   it('resets the displayed time when a new runtime is initialized', async () => {
-    const simulation = createProjectileSimulation(20, 45, 5, 9.81);
+    const simulation = createProjectileSimulation(createTestConfig(5));
     simulations.push(simulation);
 
     await simulation.initialize();
