@@ -35,3 +35,7 @@ lerna-debug.log*
 
 # Test output
 coverage/
+
+
+.env
+
