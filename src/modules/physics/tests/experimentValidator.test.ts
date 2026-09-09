@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { projectileMotionExampleConfig } from "../experiments/projectileMotion";
 import {
   createProjectileMotionExperiment,
+  createProjectileMotionResult,
   validateProjectileMotionConfig,
 } from "../validation/experimentValidator";
 
@@ -10,6 +11,26 @@ describe("validateProjectileMotionConfig", () => {
     expect(validateProjectileMotionConfig(projectileMotionExampleConfig)).toEqual({
       valid: true,
       errors: [],
+    });
+  });
+
+  it.each([0.1, -0.1, Number.NaN, Infinity])("rejects V1 air resistance %s during configuration validation", (airResistance) => {
+    const result = validateProjectileMotionConfig({ ...projectileMotionExampleConfig, airResistance });
+    expect(result).toEqual({
+      valid: false,
+      errors: [{ field: "airResistance", message: "V1 requires air resistance to be exactly 0." }],
+    });
+  });
+
+  it("reports a root validation error for non-object input", () => {
+    expect(validateProjectileMotionConfig(null)).toEqual({
+      valid: false,
+      errors: [
+        {
+          field: "$",
+          message: "Configuration must be an object containing projectile fields.",
+        },
+      ],
     });
   });
 
@@ -35,6 +56,36 @@ describe("validateProjectileMotionConfig", () => {
     expect(createProjectileMotionExperiment({ ...projectileMotionExampleConfig, gravity: 0 })).toEqual({
       valid: false,
       errors: [{ field: "gravity", message: "Gravity must be greater than 0." }],
+    });
+  });
+
+  it("rejects nonzero air resistance before an ideal calculation result can be created", () => {
+    const result = createProjectileMotionExperiment({
+      ...projectileMotionExampleConfig,
+      airResistance: 0.1,
+    });
+    expect(result).toEqual({
+      valid: false,
+      errors: [
+        {
+          field: "airResistance",
+          message: "V1 requires air resistance to be exactly 0.",
+        },
+      ],
+    });
+  });
+
+  it("rejects incomplete measurement results", () => {
+    const experiment = createProjectileMotionExperiment(projectileMotionExampleConfig).experiment!;
+
+    expect(createProjectileMotionResult(experiment, [])).toEqual({
+      valid: false,
+      errors: [
+        {
+          field: "$",
+          message: "Experiment results must contain one finite value for every defined measurement.",
+        },
+      ],
     });
   });
 

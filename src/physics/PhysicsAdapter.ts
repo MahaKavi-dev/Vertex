@@ -3,6 +3,8 @@ import type {
   PhysicsEvent,
   PhysicsEventType,
   PhysicsObjectState,
+  PhysicsSnapshot,
+  PhysicsStateListener,
   PhysicsTrajectorySample,
   PhysicsWorldOptions,
   RigidBodyOptions,
@@ -21,13 +23,24 @@ export interface PhysicsAdapter {
   applyForce(objectId: string, force: Vector3): void;
   /** Applies an instantaneous world-space impulse in newton-seconds. */
   applyImpulse(objectId: string, impulse: Vector3): void;
+  start(): void;
   step(steps?: number): void;
   pause(): void;
   resume(): void;
   stop(): void;
+  restart(): void;
+  complete(): void;
   reset(): void;
   getObjectState(objectId: string): PhysicsObjectState | undefined;
   getAllObjectStates(): PhysicsObjectState[];
+  getSnapshot(): PhysicsSnapshot;
+  subscribe(listener: PhysicsStateListener): () => void;
+  drainEvents(): PhysicsEvent[];
+  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[];
+  getAllTrajectorySamples(): PhysicsTrajectorySample[];
+  getEvents(): PhysicsEvent[];
+  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void;
+  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void;
   getGravity(): Vector3;
   getSimulationTime(): number;
   getLifecycle(): SimulationLifecycle;

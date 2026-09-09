@@ -34,16 +34,15 @@ export default function Projectile() {
     (state) => state.completeSimulation
   );
 
+  const setSimulationTime = useUIStore(
+    (state) => state.setSimulationTime
+  );
+
   useEffect(() => {
     let cancelled = false;
 
     const setup = async () => {
-      const simulation = createProjectileSimulation(
-        config.initialVelocity,
-        config.launchAngle,
-        config.initialHeight,
-        config.gravity
-      );
+      const simulation = createProjectileSimulation(config);
 
       await simulation.initialize();
 
@@ -77,48 +76,64 @@ export default function Projectile() {
       simulationRef.current = null;
     };
   }, [
-    config.initialVelocity,
-    config.launchAngle,
-    config.initialHeight,
-    config.gravity,
+    config,
     resetKey,
     replayKey,
   ]);
 
   useFrame((_, delta) => {
-    const simulation = simulationRef.current;
-    const projectile = projectileRef.current;
+  const simulation = simulationRef.current;
+  const projectile = projectileRef.current;
 
-    if (!simulation || !projectile) return;
-    if (!simulationRunning) return;
+  if (!simulation || !projectile) return;
 
-    const fixedTimeStep = 1 / 60;
-    const scale = 0.08;
+  // Never advance a completed simulation.
+  if (simulation.getLifecycle() === "COMPLETED") {
+    completeSimulation();
+    return;
+  }
 
-    accumulatorRef.current += delta;
-
-    while (accumulatorRef.current >= fixedTimeStep) {
-      simulation.update();
-      accumulatorRef.current -= fixedTimeStep;
+  if (!simulationRunning) {
+    if (simulation.getLifecycle() === "RUNNING") {
+      simulation.pause();
     }
 
-    const state = simulation.getState();
+    return;
+  }
 
-    if (!state) return;
+  simulation.run();
 
-    projectile.position.set(
-      state.position.x * scale,
-      0.3 + state.position.y * scale,
-      state.position.z * scale
-    );
+  const fixedTimeStep = 1 / 60;
+  const scale = 0.08;
 
-    if (
-      state.position.y <= 0 &&
-      state.velocity.y <= 0
-    ) {
-      completeSimulation();
+  accumulatorRef.current += delta;
+
+  while (accumulatorRef.current >= fixedTimeStep) {
+    simulation.update();
+    accumulatorRef.current -= fixedTimeStep;
+
+    if (simulation.getLifecycle() === "COMPLETED") {
+      break;
     }
-  });
+  }
+
+  const state = simulation.getState();
+
+  if (!state) return;
+
+  // M2 is the source of truth for simulation time.
+  setSimulationTime(state.simulationTime);
+
+  projectile.position.set(
+    state.position.x * scale,
+    0.3 + state.position.y * scale,
+    state.position.z * scale
+  );
+
+  if (simulation.getLifecycle() === "COMPLETED") {
+    completeSimulation();
+  }
+});
 
   return (
     <mesh

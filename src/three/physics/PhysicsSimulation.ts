@@ -1,7 +1,10 @@
-import { VertexPhysics } from "../../physics";
+import {
+  ProjectileMotionScenario,
+  PROJECTILE_OBJECT_ID,
+} from "../../physics";
 import type { PhysicsObjectState } from "../../physics/types";
-
-export const PROJECTILE_ID = "projectile";
+import type { ProjectileMotionConfig } from "../../modules/physics/types/experiment";
+import { useUIStore } from "../../stores/uiStore";
 
 let currentProjectileState: PhysicsObjectState | null = null;
 
@@ -11,22 +14,19 @@ export function getProjectileState(): PhysicsObjectState | null {
 
 function setProjectileState(
   state: PhysicsObjectState | null
-) {
+): void {
   currentProjectileState = state;
 }
 
+function setSimulationTime(state: PhysicsObjectState | null): void {
+  useUIStore.getState().setSimulationTime(state?.simulationTime ?? 0);
+}
+
 export function createProjectileSimulation(
-  velocity: number,
-  angle: number,
-  height: number,
-  gravity: number
+  config: ProjectileMotionConfig
 ) {
-  const physics = new VertexPhysics();
-
-  const radians = (angle * Math.PI) / 180;
-
-  const velocityX = velocity * Math.cos(radians);
-  const velocityY = velocity * Math.sin(radians);
+  const scenario = new ProjectileMotionScenario(config);
+  const physics = scenario.physics;
 
   let currentState: PhysicsObjectState | null = null;
 
@@ -34,63 +34,49 @@ export function createProjectileSimulation(
     physics,
 
     initialize: async () => {
-      await physics.initialize({
-        gravity: {
-          x: 0,
-          y: -gravity,
-          z: 0,
-        },
-        fixedTimeStep: 1 / 60,
-      });
-
-      physics.createRigidBody({
-        objectId: PROJECTILE_ID,
-        type: "dynamic",
-        position: {
-          x: 0,
-          y: height,
-          z: 0,
-        },
-        velocity: {
-          x: velocityX,
-          y: velocityY,
-          z: 0,
-        },
-      });
-
-      physics.createCollider({
-        objectId: PROJECTILE_ID,
-        bodyId: PROJECTILE_ID,
-        shape: "ball",
-        dimensions: 0.18,
-        restitution: 0,
-        friction: 0,
-      });
-
-      physics.start();
+      await scenario.initialize();
 
       currentState =
-        physics.getObjectState(PROJECTILE_ID) ?? null;
+        physics.getObjectState(PROJECTILE_OBJECT_ID) ?? null;
 
       setProjectileState(currentState);
+      setSimulationTime(currentState);
     },
 
     update: () => {
-      physics.step(1);
+      scenario.step(1);
 
       currentState =
-        physics.getObjectState(PROJECTILE_ID) ?? null;
+        physics.getObjectState(PROJECTILE_OBJECT_ID) ?? null;
 
       setProjectileState(currentState);
+      setSimulationTime(currentState);
 
       return currentState;
     },
 
     getState: () => currentState,
 
+    run: () => {
+      if (scenario.lifecycle === "READY") {
+        scenario.start();
+      } else if (scenario.lifecycle === "PAUSED") {
+        scenario.resume();
+      }
+    },
+
+    pause: () => {
+      if (scenario.lifecycle === "RUNNING") {
+        scenario.pause();
+      }
+    },
+
+    getLifecycle: () => scenario.lifecycle,
+
     clearState: () => {
       currentState = null;
       setProjectileState(null);
+      setSimulationTime(null);
     },
   };
 }

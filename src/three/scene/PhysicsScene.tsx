@@ -12,8 +12,6 @@ import LandingMarker from "../objects/LandingMarker";
 import HeightMeasurement from "../objects/HeightMeasurement";
 import RangeMeasurement from "../objects/RangeMeasurement";
 
-import SimulationTimer from "./SimulationTimer";
-
 function Ground({
   lightTheme,
 }: {
@@ -162,8 +160,6 @@ export default function PhysicsScene() {
           SIMULATION
           ================================================= */}
 
-      <SimulationTimer />
-
       <LaunchMarker />
       <LandingMarker />
 
@@ -183,8 +179,8 @@ export default function PhysicsScene() {
         enableDamping
         dampingFactor={0.08}
         minDistance={4}
-        maxDistance={18}
-        target={[2.5, 0.8, 0]}
+        maxDistance={25}
+        target={[3.5, 1, 0]}
       />
     </>
   );
