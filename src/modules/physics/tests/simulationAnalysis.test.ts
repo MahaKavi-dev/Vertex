@@ -8,6 +8,7 @@ import {
   extractMaximumVelocityFromSimulation,
   extractMeasurementsFromSimulation,
   isValidSimulationSnapshots,
+  createExperimentMetadataFromSimulation,
 } from "../calculations/simulationAnalysis";
 import {
   compareMeasurement,
@@ -128,6 +129,31 @@ describe("extractMaximumRangeFromSimulation", () => {
 });
 
 describe("extractFlightTimeFromSimulation", () => {
+  it("prefers M2's landing event timestamp over snapshot height detection", () => {
+    const snapshots = generateIdealProjectileSnapshots();
+    const result = extractFlightTimeFromSimulation(snapshots, 0, [{ type: "landing", time: 2.883 }]);
+    expect(result).toMatchObject({ value: 2.883, occurredAt: 2.883 });
+  });
+
+  it("falls back to sampled height when no landing event is present", () => {
+    const result = extractFlightTimeFromSimulation(generateIdealProjectileSnapshots(), 0, []);
+    expect(result?.value).toBeCloseTo(2.88, 0);
+  });
+
+  it("uses the final sampled time when snapshots are incomplete", () => {
+    const snapshots = generateIdealProjectileSnapshots().slice(0, 5);
+    expect(extractFlightTimeFromSimulation(snapshots, 0)?.value).toBe(snapshots.at(-1)?.time);
+  });
+
+  it.each([
+    ["zero-degree launch", 0, 0],
+    ["zero velocity", 0, 0],
+    ["an elevated launch", 3, 3],
+  ])("uses a landing event for %s", (_label, initialHeight, eventTime) => {
+    const snapshots = [{ ...generateIdealProjectileSnapshots()[0], height: initialHeight }];
+    const result = extractFlightTimeFromSimulation(snapshots, initialHeight, [{ type: "landing", time: eventTime }]);
+    expect(result?.value).toBe(eventTime);
+  });
   it("detects landing time when projectile returns to initial height", () => {
     const snapshots = generateIdealProjectileSnapshots();
     const result = extractFlightTimeFromSimulation(snapshots, config45.initialHeight);
@@ -173,6 +199,13 @@ describe("extractMaximumVelocityFromSimulation", () => {
 });
 
 describe("extractMeasurementsFromSimulation", () => {
+  it("uses landing event data carried through the time series", () => {
+    const snapshots = generateIdealProjectileSnapshots();
+    const measurements = extractMeasurementsFromSimulation({
+      snapshots, events: [{ type: "landing", time: 2.883 }], startTime: 0, endTime: 2.9, duration: 2.9, sampleCount: snapshots.length,
+    }, 0);
+    expect(measurements.find((measurement) => measurement.id === "flight_time")?.value).toBe(2.883);
+  });
   it("extracts all four measurements from time-series data", () => {
     const snapshots = generateIdealProjectileSnapshots();
     const timeSeries = {
@@ -403,6 +436,13 @@ describe("simulationMatchesAnalytical", () => {
 // ============================================================================
 
 describe("convertPhysicsStateToSnapshot", () => {
+  it("converts M2 center height to experiment/reference height when its collider radius is supplied", () => {
+    const state: PhysicsObjectState = {
+      objectId: "projectile", position: { x: 0, y: 2.18, z: 0 }, velocity: { x: 0, y: 0, z: 0 },
+      acceleration: { x: 0, y: -9.81, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, simulationTime: 0, lifecycle: "READY",
+    };
+    expect(convertPhysicsStateToSnapshot(state, { colliderRadius: 0.18 }).height).toBeCloseTo(2, 10);
+  });
   it("converts PhysicsObjectState to SimulationSnapshot", () => {
     const state: PhysicsObjectState = {
       objectId: "projectile",
@@ -496,6 +536,15 @@ describe("isValidPhysicsObjectState", () => {
 });
 
 describe("createTimeSeriesFromPhysicsStates", () => {
+  it("carries actual M2 landing events and reference-height snapshots into M3 analysis", () => {
+    const state: PhysicsObjectState = {
+      objectId: "projectile", position: { x: 4, y: 0.18, z: 0 }, velocity: { x: 2, y: 0, z: 0 },
+      acceleration: { x: 0, y: -9.81, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, simulationTime: 1.25, lifecycle: "COMPLETED",
+    };
+    const timeSeries = createTimeSeriesFromPhysicsStates([state], { colliderRadius: 0.18 }, [{ type: "landing", simulationTime: 1.2, objectAId: "projectile", objectBId: "ground", phase: "started" }]);
+    expect(timeSeries?.snapshots[0].height).toBeCloseTo(0, 10);
+    expect(extractMeasurementsFromSimulation(timeSeries!, 0).find((measurement) => measurement.id === "flight_time")?.value).toBe(1.2);
+  });
   it("converts array of PhysicsObjectState to TimeSeries", () => {
     const states: PhysicsObjectState[] = [
       {
@@ -532,5 +581,21 @@ describe("createTimeSeriesFromPhysicsStates", () => {
     expect(createTimeSeriesFromPhysicsStates(null)).toBeUndefined();
     expect(createTimeSeriesFromPhysicsStates([])).toBeUndefined();
     expect(createTimeSeriesFromPhysicsStates([{}])).toBeUndefined();
+  });
+});
+
+describe("createExperimentMetadataFromSimulation", () => {
+  it("populates reproducibility metadata from supplied real run information without fabricating absent fields", () => {
+    const snapshots = generateIdealProjectileSnapshots();
+    const timeSeries = { snapshots, events: [], startTime: 0, endTime: 2.8, duration: 2.8, sampleCount: snapshots.length };
+    const metadata = createExperimentMetadataFromSimulation(config45, timeSeries, {
+      runId: "m2-run-7", timestamp: "2026-09-09T12:00:00.000Z", fixedTimeStep: 1 / 60,
+    });
+    expect(metadata.runId).toBe("m2-run-7");
+    expect(metadata.timestamp).toBe("2026-09-09T12:00:00.000Z");
+    expect(metadata.simulationInfo).toEqual({ duration: 2.8, snapshotCount: snapshots.length, fixedTimeStep: 1 / 60 });
+    expect(metadata.configuration).toEqual(config45);
+    expect(metadata.analyticalMeasurements).toEqual(calculateProjectileMeasurements(config45));
+    expect(createExperimentMetadataFromSimulation(config45, timeSeries)).not.toHaveProperty("runId");
   });
 });

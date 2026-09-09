@@ -14,6 +14,14 @@ describe("validateProjectileMotionConfig", () => {
     });
   });
 
+  it.each([0.1, -0.1, Number.NaN, Infinity])("rejects V1 air resistance %s during configuration validation", (airResistance) => {
+    const result = validateProjectileMotionConfig({ ...projectileMotionExampleConfig, airResistance });
+    expect(result).toEqual({
+      valid: false,
+      errors: [{ field: "airResistance", message: "V1 requires air resistance to be exactly 0." }],
+    });
+  });
+
   it("reports a root validation error for non-object input", () => {
     expect(validateProjectileMotionConfig(null)).toEqual({
       valid: false,
@@ -51,17 +59,17 @@ describe("validateProjectileMotionConfig", () => {
     });
   });
 
-  it("rejects nonzero air resistance for the ideal calculation result", () => {
-    const experiment = createProjectileMotionExperiment({
+  it("rejects nonzero air resistance before an ideal calculation result can be created", () => {
+    const result = createProjectileMotionExperiment({
       ...projectileMotionExampleConfig,
       airResistance: 0.1,
-    }).experiment!;
-    expect(createProjectileMotionResult(experiment, [])).toEqual({
+    });
+    expect(result).toEqual({
       valid: false,
       errors: [
         {
           field: "airResistance",
-          message: "The ideal projectile calculation requires zero air resistance.",
+          message: "V1 requires air resistance to be exactly 0.",
         },
       ],
     });

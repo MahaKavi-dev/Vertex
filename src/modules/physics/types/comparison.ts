@@ -89,11 +89,11 @@ export interface ComparisonReport {
  * Used for audit trail and re-running analysis on same configuration.
  */
 export interface ExperimentMetadata {
-  /** Unique experiment run ID (UUID or timestamp-based) */
-  runId: string;
+  /** Upstream run ID, included only when M1/M2 supplies one. */
+  runId?: string;
 
-  /** When the experiment was run (ISO 8601 timestamp) */
-  timestamp: string;
+  /** Upstream run timestamp, included only when supplied. */
+  timestamp?: string;
 
   /** Configuration that was used */
   configuration: {

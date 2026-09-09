@@ -169,7 +169,7 @@ describe("ExperimentResult Validation - Invalid Structure", () => {
   it("rejects result with missing experiment field", () => {
     const result = calculateProjectileResult(projectileMotionExampleConfig);
     const invalid = { ...result, experiment: undefined };
-    delete (invalid as any).experiment;
+    delete (invalid as Record<string, unknown>).experiment;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });
@@ -184,7 +184,7 @@ describe("ExperimentResult Validation - Invalid Structure", () => {
   it("rejects result with missing version field", () => {
     const result = calculateProjectileResult(projectileMotionExampleConfig);
     const invalid = { ...result, version: undefined };
-    delete (invalid as any).version;
+    delete (invalid as Record<string, unknown>).version;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });
@@ -199,7 +199,7 @@ describe("ExperimentResult Validation - Invalid Structure", () => {
   it("rejects result with missing status field", () => {
     const result = calculateProjectileResult(projectileMotionExampleConfig);
     const invalid = { ...result, status: undefined };
-    delete (invalid as any).status;
+    delete (invalid as Record<string, unknown>).status;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });
@@ -214,7 +214,7 @@ describe("ExperimentResult Validation - Invalid Structure", () => {
   it("rejects result with missing calculationModel", () => {
     const result = calculateProjectileResult(projectileMotionExampleConfig);
     const invalid = { ...result, calculationModel: undefined };
-    delete (invalid as any).calculationModel;
+    delete (invalid as Record<string, unknown>).calculationModel;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });
@@ -229,7 +229,7 @@ describe("ExperimentResult Validation - Invalid Structure", () => {
   it("rejects result with missing configuration", () => {
     const result = calculateProjectileResult(projectileMotionExampleConfig);
     const invalid = { ...result, configuration: undefined };
-    delete (invalid as any).configuration;
+    delete (invalid as Record<string, unknown>).configuration;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });
@@ -237,7 +237,7 @@ describe("ExperimentResult Validation - Invalid Structure", () => {
   it("rejects result with missing measurements array", () => {
     const result = calculateProjectileResult(projectileMotionExampleConfig);
     const invalid = { ...result, measurements: undefined };
-    delete (invalid as any).measurements;
+    delete (invalid as Record<string, unknown>).measurements;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });
@@ -276,7 +276,7 @@ describe("ExperimentResult Validation - Measurement Fields", () => {
         i === 0 ? { ...m, id: undefined } : m,
       ),
     };
-    delete (invalid.measurements[0] as any).id;
+    delete (invalid.measurements[0] as Record<string, unknown>).id;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });
@@ -301,7 +301,7 @@ describe("ExperimentResult Validation - Measurement Fields", () => {
         i === 0 ? { ...m, label: undefined } : m,
       ),
     };
-    delete (invalid.measurements[0] as any).label;
+    delete (invalid.measurements[0] as Record<string, unknown>).label;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });
@@ -326,7 +326,7 @@ describe("ExperimentResult Validation - Measurement Fields", () => {
         i === 0 ? { ...m, value: undefined } : m,
       ),
     };
-    delete (invalid.measurements[0] as any).value;
+    delete (invalid.measurements[0] as Record<string, unknown>).value;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });
@@ -351,7 +351,7 @@ describe("ExperimentResult Validation - Measurement Fields", () => {
         i === 0 ? { ...m, unit: undefined } : m,
       ),
     };
-    delete (invalid.measurements[0] as any).unit;
+    delete (invalid.measurements[0] as Record<string, unknown>).unit;
 
     expect(validateExperimentResult(invalid)).toBe(false);
   });

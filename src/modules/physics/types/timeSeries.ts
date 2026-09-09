@@ -11,7 +11,8 @@ import type { Vector3 } from "../../../physics/types";
  * - velocity: Rate of position change in m/s [vx, vy, vz]
  * - acceleration: Rate of velocity change in m/s² [ax, ay, az]
  * - time: Elapsed simulation time in seconds
- * - height: Y-coordinate (vertical) in meters
+ * - height: experiment/reference height in metres. When the M2 projectile has
+ *   a ball collider, this is its bottom height (center Y minus its radius).
  * - distance: X-coordinate (horizontal range) in meters
  */
 export interface SimulationSnapshot {
@@ -27,7 +28,7 @@ export interface SimulationSnapshot {
   /** Object acceleration in m/s² [ax, ay, az] */
   acceleration: Vector3;
 
-  /** Height above ground (Y coordinate) in meters */
+  /** Experiment/reference height above ground in metres (not necessarily center Y). */
   height: number;
 
   /** Horizontal distance traveled (X coordinate) in meters */
@@ -52,6 +53,15 @@ export interface SimulationEvent {
 
   /** Optional data associated with the event */
   data?: Record<string, unknown>;
+}
+
+/** How raw M2 positions should be interpreted when converted for M3. */
+export interface SimulationHeightReference {
+  /**
+   * Ball-collider radius in metres. Omit only when M2 position.y is already
+   * the experiment/reference height; otherwise M3 subtracts it from center Y.
+   */
+  colliderRadius?: number;
 }
 
 /**
