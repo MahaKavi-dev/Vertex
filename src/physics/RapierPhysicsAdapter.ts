@@ -178,6 +178,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   complete(): void { this.transition('COMPLETED', ['RUNNING']); this.notify(); }
 
   reset(): void {
+    if (this.disposed) return;
     this.requireWorld();
     this.buildWorld();
     this.simulationTime = 0;
@@ -189,7 +190,12 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.lastForce.clear();
     this.lastAcceleration.clear();
     this.lifecycle = 'READY';
-    this.notify();
+    this.trajectorySamples.clear();
+    this.events.length = 0;
+    this.runtimeFlags.clear();
+    for (const objectId of this.bodies.keys()) this.runtimeFlags.set(objectId, { isLanded: false, isCompleted: false, lastSampleTime: -Infinity });
+    this.lastForce.clear();
+    this.lastAcceleration.clear();
   }
 
   getObjectState(objectId: string): PhysicsObjectState | undefined {
@@ -201,7 +207,8 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     const acceleration = this.getAccelerationForBody(body, objectId, force);
     const flags = this.runtimeFlags.get(objectId) ?? { isLanded: false, isCompleted: false, lastSampleTime: -Infinity };
     return {
-      objectId, position: { x: position.x, y: position.y, z: position.z },
+      objectId,
+      position: { x: position.x, y: position.y, z: position.z },
       rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
       velocity: { x: velocity.x, y: velocity.y, z: velocity.z },
       angularVelocity: { x: angularVelocity.x, y: angularVelocity.y, z: angularVelocity.z },
@@ -263,6 +270,29 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   getGravity(): Vector3 { return copyVector(this.gravity); }
   getSimulationTime(): number { return this.simulationTime; }
   getLifecycle(): SimulationLifecycle { return this.lifecycle; }
+
+  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[] {
+    return [...(this.trajectorySamples.get(objectId) ?? [])];
+  }
+
+  getAllTrajectorySamples(): PhysicsTrajectorySample[] {
+    return [...this.bodies.keys()].flatMap((objectId) => this.getTrajectorySamples(objectId));
+  }
+
+  getEvents(): PhysicsEvent[] {
+    return [...this.events];
+  }
+
+  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void {
+    const listeners = this.listeners.get(eventType) ?? new Set();
+    listeners.add(listener);
+    this.listeners.set(eventType, listeners);
+    return () => this.off(eventType, listener);
+  }
+
+  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void {
+    this.listeners.get(eventType)?.delete(listener);
+  }
 
   dispose(): void {
     this.disposed = true;

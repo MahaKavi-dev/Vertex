@@ -44,5 +44,10 @@ export interface PhysicsAdapter {
   getGravity(): Vector3;
   getSimulationTime(): number;
   getLifecycle(): SimulationLifecycle;
+  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[];
+  getAllTrajectorySamples(): PhysicsTrajectorySample[];
+  getEvents(): PhysicsEvent[];
+  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void;
+  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void;
   dispose(): void;
 }

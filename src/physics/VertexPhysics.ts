@@ -37,5 +37,10 @@ export class VertexPhysics {
   getGravity(): Vector3 { return this.adapter.getGravity(); }
   getSimulationTime(): number { return this.adapter.getSimulationTime(); }
   getLifecycle(): SimulationLifecycle { return this.adapter.getLifecycle(); }
+  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[] { return this.adapter.getTrajectorySamples(objectId); }
+  getAllTrajectorySamples(): PhysicsTrajectorySample[] { return this.adapter.getAllTrajectorySamples(); }
+  getEvents(): PhysicsEvent[] { return this.adapter.getEvents(); }
+  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void { return this.adapter.on(eventType, listener); }
+  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void { this.adapter.off(eventType, listener); }
   dispose(): void { this.adapter.dispose(); }
 }
