@@ -1,9 +1,16 @@
+import { useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
+import { RotateCcw } from "lucide-react";
 
 import Toolbar from "../../components/layouts/Toolbar";
 import Sidebar from "../../components/layouts/Sidebar";
 import ExperimentPanel from "../../components/panels/ExperimentPanel";
+import { useUIStore } from "../../stores/uiStore";
 import PhysicsScene from "../../three/scene/PhysicsScene";
+import AnalysisDashboard from "../../components/panels/AnalysisDashboard";
+import SimulationGraphs from "../../components/panels/SimulationGraphs";
+import LiveTelemetry from "../../components/panels/LiveTelemetry";
+import ExperimentHistory from "../../components/panels/ExperimentHistory";
 
 const elements = [
   {
@@ -29,10 +36,25 @@ const elements = [
 ];
 
 export default function PhysicsLab() {
+  const setSidebarCollapsed = useUIStore((state) => state.setSidebarCollapsed);
+  const resetCameraView = useUIStore((state) => state.resetCameraView);
+
+  useEffect(() => {
+    if (window.innerWidth > 850) {
+      setSidebarCollapsed(true);
+    }
+  }, [setSidebarCollapsed]);
+
+  const activePanel = useUIStore((state) => state.activePanel);
+  const showHistory =
+    activePanel === "my-experiments" ||
+    activePanel === "recent" ||
+    activePanel === "favorites";
+
   return (
     <div
       style={{
-        width: "100vw",
+        width: "100%",
         height: "100vh",
         display: "flex",
         flexDirection: "column",
@@ -235,26 +257,52 @@ export default function PhysicsLab() {
             </strong>
           </div>
 
-          {/* CAMERA HELP */}
+          {/* CAMERA CONTROLS & HELP */}
 
           <div
-            className="workspace-help"
+            className="workspace-camera-controls"
             style={{
               position: "absolute",
               top: "12px",
               right: "12px",
               zIndex: 5,
-              padding: "7px 10px",
-              borderRadius: "5px",
-              background: "rgba(15, 23, 42, 0.75)",
-              border: "1px solid rgba(51, 65, 85, 0.45)",
-              color: "#64748b",
-              fontSize: "8px",
-              pointerEvents: "none",
+              padding: "5px 9px",
+              borderRadius: "6px",
+              background: "color-mix(in srgb, var(--vertex-surface, #0f172a) 90%, transparent)",
+              border: "1px solid var(--vertex-border, rgba(51, 65, 85, 0.45))",
+              color: "var(--vertex-text, #94a3b8)",
+              fontSize: "9px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
               backdropFilter: "blur(6px)",
             }}
           >
-            Drag to orbit · Scroll to zoom
+            <span style={{ color: "#64748b", userSelect: "none" }}>
+              Drag: Orbit · Right-drag: Pan · Scroll: Zoom
+            </span>
+
+            <button
+              onClick={resetCameraView}
+              title="Reset 3D camera view"
+              style={{
+                padding: "3px 7px",
+                borderRadius: "4px",
+                background: "var(--vx-primary, #3b82f6)",
+                color: "#ffffff",
+                border: "none",
+                fontSize: "9px",
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+              }}
+            >
+              <RotateCcw size={10} />
+              <span>Reset View</span>
+            </button>
           </div>
 
           {/* 3D CANVAS */}
@@ -340,8 +388,24 @@ export default function PhysicsLab() {
 
         {/* RIGHT EXPERIMENT PANEL */}
 
-        <ExperimentPanel />
+        <div
+          className="physics-right-panel"
+          style={{
+            width: "280px",
+            flexShrink: 0,
+            background: "var(--vertex-surface)",
+            borderLeft: "1px solid var(--vertex-border)",
+            overflowY: "auto",
+          }}
+        >
+          <ExperimentPanel />
+          <AnalysisDashboard />
+          <LiveTelemetry />
+          <SimulationGraphs />
+        </div>
       </div>
+
+      {showHistory && <ExperimentHistory />}
     </div>
   );
 }

@@ -38,31 +38,49 @@ export default function Projectile() {
     (state) => state.setSimulationTime
   );
 
+  const pauseSimulation = useUIStore(
+    (state) => state.pauseSimulation
+  );
+
+  const setSimulationError = useUIStore(
+    (state) => state.setSimulationError
+  );
+
   useEffect(() => {
     let cancelled = false;
 
     const setup = async () => {
-      const simulation = createProjectileSimulation(config);
+      try {
+        const simulation = createProjectileSimulation(config);
 
-      await simulation.initialize();
+        await simulation.initialize();
 
-      if (cancelled) {
-        simulation.physics.dispose();
-        simulation.clearState();
-        return;
-      }
+        if (cancelled) {
+          simulation.physics.dispose();
+          simulation.clearState();
+          return;
+        }
 
-      simulationRef.current = simulation;
-      accumulatorRef.current = 0;
+        simulationRef.current = simulation;
+        accumulatorRef.current = 0;
 
-      const scale = 0.08;
+        const scale = 0.08;
 
-      if (projectileRef.current) {
-        projectileRef.current.position.set(
-          0,
-          0.3 + config.initialHeight * scale,
-          0
-        );
+        if (projectileRef.current) {
+          projectileRef.current.position.set(
+            0,
+            0.3 + config.initialHeight * scale,
+            0
+          );
+        }
+      } catch (error) {
+        console.error("Physics simulation initialization error:", error);
+        if (!cancelled) {
+          setSimulationError(
+            "Unable to initialize the physics simulation. Please try again."
+          );
+          pauseSimulation();
+        }
       }
     };
 
@@ -79,6 +97,8 @@ export default function Projectile() {
     config,
     resetKey,
     replayKey,
+    pauseSimulation,
+    setSimulationError,
   ]);
 
   useFrame((_, delta) => {

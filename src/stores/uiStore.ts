@@ -1,5 +1,11 @@
 import { create } from "zustand";
 import type { ProjectileMotionConfig } from "../modules/physics/types/experiment";
+import type {
+  SimulationMeasurement,
+  SimulationSnapshot,
+} from "../modules/physics/types/timeSeries";
+import type { SavedExperiment } from "../lib/experiments";
+import type { SavedRun } from "../lib/runs";
 
 type Theme = "dark" | "light";
 
@@ -10,14 +16,32 @@ interface UIState {
 
   theme: Theme;
 
+  sidebarCollapsed: boolean;
+  mobileMenuOpen: boolean;
+
   editMode: "edit" | "simulation";
 
   simulationRunning: boolean;
   simulationCompleted: boolean;
   simulationTime: number;
 
+  simulationError: string | null;
+
+  simulationSnapshots: SimulationSnapshot[];
+  simulationMeasurements: SimulationMeasurement[];
+
+  savedExperiments: SavedExperiment[];
+  savedRuns: SavedRun[];
+  experimentHistoryLoading: boolean;
+  selectedSavedExperimentId: string | null;
+
+  aiExplanation: string | null;
+  aiLoading: boolean;
+  aiError: string | null;
+
   resetKey: number;
   replayKey: number;
+  cameraResetKey: number;
 
   projectileConfig: ProjectileMotionConfig;
 
@@ -31,15 +55,49 @@ interface UIState {
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
 
+  toggleSidebarCollapsed: () => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+  setMobileMenuOpen: (open: boolean) => void;
+
   setEditMode: (mode: "edit" | "simulation") => void;
 
   startSimulation: () => void;
   pauseSimulation: () => void;
   completeSimulation: () => void;
   resetSimulation: () => void;
+
+  setSimulationError: (error: string | null) => void;
+
   setSimulationTime: (time: number) => void;
 
-  setProjectileConfig: (config: ProjectileMotionConfig) => void;
+  setSimulationSnapshots: (
+    snapshots: SimulationSnapshot[]
+  ) => void;
+
+  setSimulationMeasurements: (
+    measurements: SimulationMeasurement[]
+  ) => void;
+
+  setSavedExperiments: (experiments: SavedExperiment[]) => void;
+  setSavedRuns: (runs: SavedRun[]) => void;
+  setExperimentHistoryLoading: (loading: boolean) => void;
+  setSelectedSavedExperimentId: (id: string | null) => void;
+
+  setAIExplanation: (explanation: string | null) => void;
+  setAILoading: (loading: boolean) => void;
+  setAIError: (error: string | null) => void;
+  clearAIState: () => void;
+  resetCameraView: () => void;
+
+  setProjectileConfig: (
+    config: ProjectileMotionConfig
+  ) => void;
+
+  loadExperimentConfig: (experiment: {
+    name: string;
+    description?: string | null;
+    configuration: ProjectileMotionConfig;
+  }) => void;
 
   setExperimentName: (name: string) => void;
   setExperimentDescription: (description: string) => void;
@@ -47,12 +105,12 @@ interface UIState {
 
 const getInitialTheme = (): Theme => {
   if (typeof window === "undefined") {
-    return "dark";
+    return "light";
   }
 
-  return localStorage.getItem("vertex-theme") === "light"
-    ? "light"
-    : "dark";
+  return localStorage.getItem("vertex-theme") === "dark"
+    ? "dark"
+    : "light";
 };
 
 export const useUIStore = create<UIState>((set) => ({
@@ -62,14 +120,32 @@ export const useUIStore = create<UIState>((set) => ({
 
   theme: getInitialTheme(),
 
+  sidebarCollapsed: false,
+  mobileMenuOpen: false,
+
   editMode: "edit",
 
   simulationRunning: false,
   simulationCompleted: false,
   simulationTime: 0,
 
+  simulationError: null,
+
+  simulationSnapshots: [],
+  simulationMeasurements: [],
+
+  savedExperiments: [],
+  savedRuns: [],
+  experimentHistoryLoading: false,
+  selectedSavedExperimentId: null,
+
+  aiExplanation: null,
+  aiLoading: false,
+  aiError: null,
+
   resetKey: 0,
   replayKey: 0,
+  cameraResetKey: 0,
 
   projectileConfig: {
     mass: 2,
@@ -123,6 +199,21 @@ export const useUIStore = create<UIState>((set) => ({
       };
     }),
 
+  toggleSidebarCollapsed: () =>
+    set((state) => ({
+      sidebarCollapsed: !state.sidebarCollapsed,
+    })),
+
+  setSidebarCollapsed: (collapsed) =>
+    set({
+      sidebarCollapsed: collapsed,
+    }),
+
+  setMobileMenuOpen: (open) =>
+    set({
+      mobileMenuOpen: open,
+    }),
+
   setEditMode: (mode) =>
     set({
       editMode: mode,
@@ -135,13 +226,36 @@ export const useUIStore = create<UIState>((set) => ({
           editMode: "simulation",
           simulationRunning: true,
           simulationCompleted: false,
+          simulationTime: 0,
+          simulationSnapshots: [],
+          simulationMeasurements: [],
+          simulationError: null,
+          aiExplanation: null,
+          aiLoading: false,
+          aiError: null,
           replayKey: state.replayKey + 1,
+        };
+      }
+
+      if (state.simulationTime === 0) {
+        return {
+          editMode: "simulation",
+          simulationRunning: true,
+          simulationCompleted: false,
+          simulationTime: 0,
+          simulationSnapshots: [],
+          simulationMeasurements: [],
+          simulationError: null,
+          aiExplanation: null,
+          aiLoading: false,
+          aiError: null,
         };
       }
 
       return {
         editMode: "simulation",
         simulationRunning: true,
+        simulationError: null,
       };
     }),
 
@@ -162,20 +276,116 @@ export const useUIStore = create<UIState>((set) => ({
       simulationRunning: false,
       simulationCompleted: false,
       simulationTime: 0,
+      simulationSnapshots: [],
+      simulationMeasurements: [],
+      simulationError: null,
+      aiExplanation: null,
+      aiLoading: false,
+      aiError: null,
       resetKey: state.resetKey + 1,
     })),
+
+  setSimulationError: (error) =>
+    set({
+      simulationError: error,
+    }),
 
   setSimulationTime: (time) =>
     set({
       simulationTime: time,
     }),
 
+  setSimulationSnapshots: (snapshots) =>
+    set({
+      simulationSnapshots: snapshots,
+    }),
+
+  setSimulationMeasurements: (measurements) =>
+    set({
+      simulationMeasurements: measurements,
+    }),
+
+  setSavedExperiments: (experiments) =>
+    set({
+      savedExperiments: experiments,
+    }),
+
+  setSavedRuns: (runs) =>
+    set({
+      savedRuns: runs,
+    }),
+
+  setExperimentHistoryLoading: (loading) =>
+    set({
+      experimentHistoryLoading: loading,
+    }),
+
+  setSelectedSavedExperimentId: (id) =>
+    set({
+      selectedSavedExperimentId: id,
+    }),
+
+  setAIExplanation: (explanation) =>
+    set({
+      aiExplanation: explanation,
+    }),
+
+  setAILoading: (loading) =>
+    set({
+      aiLoading: loading,
+    }),
+
+  setAIError: (error) =>
+    set({
+      aiError: error,
+    }),
+
+  clearAIState: () =>
+    set({
+      aiExplanation: null,
+      aiLoading: false,
+      aiError: null,
+    }),
+
+  resetCameraView: () =>
+    set((state) => ({
+      cameraResetKey: state.cameraResetKey + 1,
+    })),
+
   setProjectileConfig: (config) =>
     set((state) => ({
       projectileConfig: config,
       simulationRunning: false,
       simulationCompleted: false,
+      simulationTime: 0,
+      simulationSnapshots: [],
+      simulationMeasurements: [],
+      simulationError: null,
+      aiExplanation: null,
+      aiLoading: false,
+      aiError: null,
       replayKey: state.replayKey + 1,
+    })),
+
+  loadExperimentConfig: (experiment) =>
+    set((state) => ({
+      experimentName: experiment.name,
+      experimentDescription: experiment.description || "",
+      projectileConfig: {
+        ...state.projectileConfig,
+        ...experiment.configuration,
+      },
+      simulationRunning: false,
+      simulationCompleted: false,
+      simulationTime: 0,
+      simulationSnapshots: [],
+      simulationMeasurements: [],
+      simulationError: null,
+      aiExplanation: null,
+      aiLoading: false,
+      aiError: null,
+      replayKey: state.replayKey + 1,
+      editMode: "edit",
     })),
 
   setExperimentName: (name) =>
@@ -187,4 +397,4 @@ export const useUIStore = create<UIState>((set) => ({
     set({
       experimentDescription: description,
     }),
-}));
+}));

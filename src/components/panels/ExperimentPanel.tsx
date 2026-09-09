@@ -1,9 +1,6 @@
-import { useState } from "react";
 import { useUIStore } from "../../stores/uiStore";
+import AIExplanationPanel from "./AIExplanationPanel";
 
-import {
-  calculateProjectileResult,
-} from "../../modules/physics/calculations/projectileMotion";
 import {
   validateProjectileMotionConfig,
 } from "../../modules/physics/validation/experimentValidator";
@@ -22,36 +19,15 @@ export default function ExperimentPanel() {
   const simulationTime = useUIStore(
     (state) => state.simulationTime
   );
-
-  const experimentName = useUIStore(
-    (state) => state.experimentName
-  );
-
-  const experimentDescription = useUIStore(
-    (state) => state.experimentDescription
+  const simulationError = useUIStore(
+    (state) => state.simulationError
   );
 
   const setProjectileConfig = useUIStore(
     (state) => state.setProjectileConfig
   );
 
-  const setExperimentName = useUIStore(
-    (state) => state.setExperimentName
-  );
-
-  const setExperimentDescription = useUIStore(
-    (state) => state.setExperimentDescription
-  );
-
-  const [saving, setSaving] = useState(false);
-  const [saveMessage, setSaveMessage] = useState("");
-
   const validation = validateProjectileMotionConfig(config);
-
-  const result =
-  simulationCompleted && validation.valid
-    ? calculateProjectileResult(config)
-    : undefined;
 
   const updateConfig = (
     key: keyof typeof config,
@@ -61,60 +37,6 @@ export default function ExperimentPanel() {
       ...config,
       [key]: value,
     });
-  };
-
-  const handleSaveExperiment = async () => {
-    if (!validation.valid) {
-      setSaveMessage(
-        "Fix the configuration before saving."
-      );
-      return;
-    }
-
-    if (!experimentName.trim()) {
-      setSaveMessage(
-        "Enter an experiment name."
-      );
-      return;
-    }
-
-    try {
-      setSaving(true);
-      setSaveMessage("");
-
-      const { saveExperiment } = await import(
-        "../../lib/experiments"
-      );
-
-      await saveExperiment(
-        experimentName.trim(),
-        experimentDescription.trim(),
-        "projectile_motion",
-        config as unknown as Record<string, unknown>
-      );
-
-      setSaveMessage(
-        "Experiment saved successfully."
-      );
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "";
-
-      if (
-        message.includes("supabaseUrl is required") ||
-        message.includes("supabase")
-      ) {
-        setSaveMessage(
-          "Cloud save isn't available yet. Please configure Supabase."
-        );
-      } else {
-        setSaveMessage(
-          message || "Failed to save experiment."
-        );
-      }
-    } finally {
-      setSaving(false);
-    }
   };
 
   return (
@@ -172,191 +94,9 @@ export default function ExperimentPanel() {
         />
       </div>
 
-      {/* EXPLANATION */}
+      {/* AI EXPLANATION */}
 
-      <section className="panel-section">
-        <div className="section-title">
-          EXPLAINER
-        </div>
-
-        <div
-          style={{
-            marginBottom: "7px",
-            color: "#e2e8f0",
-            fontSize: "13px",
-            fontWeight: 650,
-          }}
-        >
-          Projectile Motion
-        </div>
-
-        <div
-          style={{
-            color: "#94a3b8",
-            fontSize: "10px",
-            lineHeight: 1.7,
-          }}
-        >
-          Projectile motion describes the movement
-          of an object launched into the air. Its path
-          is influenced by the initial velocity, launch
-          angle, and gravity.
-        </div>
-
-        <div
-          style={{
-            marginTop: "10px",
-            padding: "9px 10px",
-            borderRadius: "6px",
-            background: "rgba(37, 99, 235, 0.08)",
-            border:
-              "1px solid rgba(59, 130, 246, 0.18)",
-            color: "#64748b",
-            fontSize: "9px",
-            lineHeight: 1.6,
-          }}
-        >
-          💡 Try changing the launch angle or
-          velocity and observe how the trajectory
-          changes.
-        </div>
-      </section>
-
-      {/* EXPERIMENT */}
-
-      <section className="panel-section">
-        <div className="section-title">
-          EXPERIMENT
-        </div>
-
-        <div
-          style={{
-            marginBottom: "10px",
-          }}
-        >
-          <label
-            htmlFor="experiment-name"
-            style={{
-              display: "block",
-              marginBottom: "5px",
-              color: "#94a3b8",
-              fontSize: "10px",
-            }}
-          >
-            Experiment Name
-          </label>
-
-          <input
-            id="experiment-name"
-            type="text"
-            value={experimentName}
-            onChange={(event) =>
-              setExperimentName(
-                event.target.value
-              )
-            }
-            placeholder="Enter experiment name"
-            style={{
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "8px 9px",
-              borderRadius: "6px",
-              border:
-                "1px solid rgba(148, 163, 184, 0.2)",
-              background:
-                "rgba(15, 23, 42, 0.7)",
-              color: "#e2e8f0",
-              fontSize: "10px",
-              outline: "none",
-            }}
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="experiment-description"
-            style={{
-              display: "block",
-              marginBottom: "5px",
-              color: "#94a3b8",
-              fontSize: "10px",
-            }}
-          >
-            Description
-          </label>
-
-          <textarea
-            id="experiment-description"
-            value={experimentDescription}
-            onChange={(event) =>
-              setExperimentDescription(
-                event.target.value
-              )
-            }
-            placeholder="Describe your experiment..."
-            rows={3}
-            style={{
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "8px 9px",
-              borderRadius: "6px",
-              border:
-                "1px solid rgba(148, 163, 184, 0.2)",
-              background:
-                "rgba(15, 23, 42, 0.7)",
-              color: "#e2e8f0",
-              fontSize: "10px",
-              lineHeight: 1.5,
-              resize: "vertical",
-              outline: "none",
-            }}
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleSaveExperiment}
-          disabled={saving}
-          style={{
-            width: "100%",
-            marginTop: "10px",
-            padding: "9px 10px",
-            borderRadius: "6px",
-            border:
-              "1px solid rgba(59, 130, 246, 0.35)",
-            background: saving
-              ? "rgba(59, 130, 246, 0.08)"
-              : "rgba(37, 99, 235, 0.18)",
-            color: "#93c5fd",
-            fontSize: "10px",
-            fontWeight: 700,
-            cursor: saving
-              ? "not-allowed"
-              : "pointer",
-          }}
-        >
-          {saving
-            ? "Saving..."
-            : "💾 Save Experiment"}
-        </button>
-
-        {saveMessage && (
-          <div
-            style={{
-              marginTop: "7px",
-              color: saveMessage.includes(
-                "successfully"
-              )
-                ? "#4ade80"
-                : "#f87171",
-              fontSize: "9px",
-              lineHeight: 1.5,
-            }}
-          >
-            {saveMessage}
-          </div>
-        )}
-      </section>
+      <AIExplanationPanel />
 
       {/* PARAMETERS */}
 
@@ -525,36 +265,24 @@ export default function ExperimentPanel() {
             {simulationTime.toFixed(2)} s
           </span>
         </div>
-      </section>
 
-      {/* OBSERVATIONS */}
-
-        <section className="panel-section">
-          <div className="section-title">
-            OBSERVATIONS
+        {simulationError && (
+          <div
+            style={{
+              marginTop: "8px",
+              padding: "8px",
+              borderRadius: "6px",
+              background: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid rgba(239, 68, 68, 0.2)",
+              color: "#f87171",
+              fontSize: "9px",
+              lineHeight: 1.5,
+            }}
+          >
+            {simulationError}
           </div>
-
-          {result ? (
-            <>
-              {result.measurements.map((measurement) => (
-                <Measurement
-                  key={measurement.id}
-                  label={measurement.label}
-                  value={`${measurement.value.toFixed(2)} ${measurement.unit}`}
-                />
-              ))}
-            </>
-          ) : (
-            <div
-              style={{
-                color: "#64748b",
-                fontSize: "9px",
-              }}
-            >
-              Results will appear after the simulation completes.
-            </div>
-          )}
-        </section>
+        )}
+      </section>
     </aside>
   );
 }
@@ -606,23 +334,6 @@ function SliderControl({
           )
         }
       />
-    </div>
-  );
-}
-
-interface MeasurementProps {
-  label: string;
-  value: string;
-}
-
-function Measurement({
-  label,
-  value,
-}: MeasurementProps) {
-  return (
-    <div className="measurement-row">
-      <span>{label}</span>
-      <strong>{value}</strong>
     </div>
   );
 }

@@ -1,23 +1,36 @@
-import { useMemo } from "react";
 import { Html } from "@react-three/drei";
 
 import { useUIStore } from "../../stores/uiStore";
-import { calculateProjectileMeasurements } from "../../modules/physics/calculations/projectileMotion";
 
 export default function HeightMeasurement() {
-  const config = useUIStore((state) => state.projectileConfig);
-  const theme = useUIStore((state) => state.theme);
-
-  const measurements = useMemo(
-    () => calculateProjectileMeasurements(config),
-    [config]
+  const theme = useUIStore(
+    (state) => state.theme
   );
 
-  const height = measurements.maximum_height;
+  const measurements = useUIStore(
+    (state) => state.simulationMeasurements
+  );
+
+  const heightMeasurement =
+    measurements.find(
+      (measurement) =>
+        measurement.id === "maximum_height"
+    );
+
+  const height =
+    heightMeasurement?.value;
+
+  if (height === undefined) {
+    return null;
+  }
 
   return (
     <Html
-      position={[0, 0.3 + height * 0.08, 0]}
+      position={[
+        0,
+        0.3 + height * 0.08,
+        0,
+      ]}
       center
       distanceFactor={8}
     >

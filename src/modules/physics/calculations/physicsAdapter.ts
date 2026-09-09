@@ -22,6 +22,7 @@ export const convertPhysicsStateToSnapshot = (
   state: PhysicsObjectState,
   _initialHeight: number = 0,
 ): SimulationSnapshot => {
+  void _initialHeight;
   const { position, velocity, acceleration, simulationTime } = state;
 
   // Calculate speed magnitude: √(vx² + vy² + vz²)

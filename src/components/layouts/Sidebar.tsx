@@ -1,439 +1,549 @@
+import { Link, useLocation } from "react-router-dom";
+import {
+  Atom,
+  FlaskConical,
+  Cog,
+  FolderOpen,
+  Clock3,
+  Star,
+  Settings,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from "lucide-react";
 import { useUIStore } from "../../stores/uiStore";
+import { Button, Badge } from "../ui";
 
 export default function Sidebar() {
-  const activePanel = useUIStore(
-    (state) => state.activePanel
-  );
+  const location = useLocation();
 
-  const setActivePanel = useUIStore(
-    (state) => state.setActivePanel
-  );
+  const activePanel = useUIStore((state) => state.activePanel);
+  const setActivePanel = useUIStore((state) => state.setActivePanel);
+
+  const sidebarCollapsed = useUIStore((state) => state.sidebarCollapsed);
+  const toggleSidebarCollapsed = useUIStore((state) => state.toggleSidebarCollapsed);
+
+  const mobileMenuOpen = useUIStore((state) => state.mobileMenuOpen);
+  const setMobileMenuOpen = useUIStore((state) => state.setMobileMenuOpen);
 
   const libraryItems = [
     {
       id: "my-experiments",
-      icon: "▣",
+      icon: FolderOpen,
       label: "My Experiments",
     },
     {
       id: "recent",
-      icon: "◷",
+      icon: Clock3,
       label: "Recent",
     },
     {
       id: "favorites",
-      icon: "☆",
+      icon: Star,
       label: "Favorites",
     },
   ];
 
+  const subjects = [
+    {
+      id: "physics",
+      name: "Physics",
+      path: "/physics",
+      icon: Atom,
+      available: true,
+    },
+    {
+      id: "chemistry",
+      name: "Chemistry",
+      path: "#",
+      icon: FlaskConical,
+      available: false,
+    },
+    {
+      id: "mechanisms",
+      name: "Mechanisms",
+      path: "#",
+      icon: Cog,
+      available: false,
+    },
+  ];
+
+  const handleLinkClick = () => {
+    if (mobileMenuOpen) {
+      setMobileMenuOpen(false);
+    }
+  };
+
   return (
-    <aside
-       className="physics-sidebar"
-      style={{
-        width: "210px",
-        height: "100%",
-        flexShrink: 0,
+    <>
+      {/* Mobile Drawer Overlay Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 90,
+            background: "rgba(0, 0, 0, 0.6)",
+            backdropFilter: "blur(4px)",
+            WebkitBackdropFilter: "blur(4px)",
+          }}
+          aria-hidden="true"
+        />
+      )}
 
-        display: "flex",
-        flexDirection: "column",
-
-        padding: "18px 10px",
-
-        boxSizing: "border-box",
-
-        background: "#0b101b",
-
-        borderRight: "1px solid #1c2433",
-
-        color: "#f8fafc",
-
-        overflowY: "auto",
-      }}
-    >
-
-      {/* ===============================
-          LOGO
-      ================================ */}
-
-      <div
+      <aside
+        className={`vx-sidebar ${sidebarCollapsed ? "vx-sidebar-collapsed" : ""} ${
+          mobileMenuOpen ? "vx-sidebar-mobile-open" : ""
+        }`}
         style={{
+          width: sidebarCollapsed ? "64px" : "255px",
+          height: "100%",
+          flexShrink: 0,
           display: "flex",
-          alignItems: "center",
-          gap: "10px",
-          padding: "4px 8px 20px",
+          flexDirection: "column",
+          padding: sidebarCollapsed ? "16px 8px" : "16px 12px",
+          boxSizing: "border-box",
+          background: "var(--vx-surface-subtle)",
+          borderRight: "1px solid var(--vx-border)",
+          color: "var(--vx-text)",
+          transition: "width 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+          zIndex: 100,
         }}
       >
-
+        {/* BRANDING LOGO & COLLAPSE TOGGLE */}
         <div
           style={{
-            width: "34px",
-            height: "34px",
-
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
-
-            borderRadius: "8px",
-
-            background: "#2563eb",
-
-            color: "white",
-
-            fontWeight: 800,
-            fontSize: "16px",
-
-            boxShadow:
-              "0 0 18px rgba(37, 99, 235, 0.3)",
+            justifyContent: sidebarCollapsed ? "center" : "space-between",
+            paddingBottom: "16px",
+            marginBottom: "12px",
+            borderBottom: "1px solid var(--vx-border-subtle)",
           }}
         >
-          V
-        </div>
-
-        <div>
-          <div
+          <Link
+            to="/"
+            onClick={handleLinkClick}
             style={{
-              fontSize: "15px",
-              fontWeight: 800,
-              letterSpacing: "0.8px",
-            }}
-          >
-            VERTEX
-          </div>
-
-          <div
-            style={{
-              marginTop: "2px",
-              color: "#64748b",
-              fontSize: "8px",
-              letterSpacing: "0.6px",
-            }}
-          >
-            VIRTUAL LABORATORY
-          </div>
-        </div>
-
-      </div>
-
-
-      {/* ===============================
-          CREATE
-      ================================ */}
-
-      <button
-        onClick={() => setActivePanel("create")}
-        style={{
-          width: "100%",
-          height: "36px",
-
-          border: "none",
-          borderRadius: "6px",
-
-          background: "#2563eb",
-
-          color: "white",
-
-          fontSize: "13px",
-          fontWeight: 600,
-
-          cursor: "pointer",
-
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-
-          gap: "8px",
-        }}
-      >
-        <span
-          style={{
-            fontSize: "20px",
-            fontWeight: 300,
-          }}
-        >
-          +
-        </span>
-
-        Create
-      </button>
-
-
-      {/* ===============================
-          SUBJECT
-      ================================ */}
-
-      <div
-        style={{
-          marginTop: "28px",
-        }}
-      >
-
-        <div
-          style={{
-            padding: "0 10px",
-            marginBottom: "8px",
-
-            color: "#475569",
-
-            fontSize: "9px",
-            fontWeight: 700,
-
-            letterSpacing: "1px",
-          }}
-        >
-          SUBJECT
-        </div>
-
-
-        <div
-          style={{
-            height: "38px",
-
-            padding: "0 10px",
-
-            display: "flex",
-            alignItems: "center",
-
-            gap: "11px",
-
-            borderRadius: "7px",
-
-            background:
-              "rgba(37, 99, 235, 0.13)",
-
-            color: "#60a5fa",
-
-            borderLeft:
-              "2px solid #3b82f6",
-
-            boxSizing: "border-box",
-
-            fontSize: "13px",
-          }}
-        >
-          <span>⚛</span>
-
-          <span>Physics</span>
-        </div>
-
-      </div>
-
-
-      {/* ===============================
-          LIBRARY
-      ================================ */}
-
-      <div
-        style={{
-          marginTop: "28px",
-        }}
-      >
-
-        <div
-          style={{
-            padding: "0 10px",
-            marginBottom: "8px",
-
-            color: "#475569",
-
-            fontSize: "9px",
-            fontWeight: 700,
-
-            letterSpacing: "1px",
-          }}
-        >
-          LIBRARY
-        </div>
-
-
-        {libraryItems.map((item) => (
-
-          <button
-            key={item.id}
-            onClick={() =>
-              setActivePanel(item.id)
-            }
-            style={{
-              width: "100%",
-              height: "36px",
-
-              padding: "0 10px",
-
-              border: "none",
-
-              borderRadius: "6px",
-
-              background:
-                activePanel === item.id
-                  ? "#111827"
-                  : "transparent",
-
-              color:
-                activePanel === item.id
-                  ? "#60a5fa"
-                  : "#94a3b8",
-
               display: "flex",
               alignItems: "center",
-
-              gap: "11px",
-
-              fontSize: "12px",
-
-              cursor: "pointer",
-
-              textAlign: "left",
+              gap: "10px",
+              textDecoration: "none",
+              color: "inherit",
             }}
+            title="VERTEX Virtual Laboratory"
           >
-            <span>{item.icon}</span>
+            <div
+              style={{
+                width: "32px",
+                height: "32px",
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: "var(--vx-radius-sm)",
+                background: "linear-gradient(135deg, var(--vx-primary), var(--vx-cyan))",
+                color: "#ffffff",
+                fontWeight: 800,
+                fontSize: "15px",
+                fontFamily: "var(--vx-font-sans)",
+                boxShadow: "var(--vx-shadow-sm)",
+              }}
+            >
+              V
+            </div>
 
-            <span>{item.label}</span>
-          </button>
+            {!sidebarCollapsed && (
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <span
+                  style={{
+                    fontSize: "14px",
+                    fontWeight: 700,
+                    letterSpacing: "0.5px",
+                    lineHeight: "1.2",
+                    fontFamily: "var(--vx-font-sans)",
+                    color: "var(--vx-text)",
+                  }}
+                >
+                  VERTEX
+                </span>
+                <span
+                  style={{
+                    fontSize: "9px",
+                    fontWeight: 600,
+                    letterSpacing: "0.8px",
+                    color: "var(--vx-text-subtle)",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Virtual Lab
+                </span>
+              </div>
+            )}
+          </Link>
 
-        ))}
+          {/* Desktop Collapse Toggle */}
+          {!sidebarCollapsed && (
+            <button
+              onClick={toggleSidebarCollapsed}
+              aria-label="Collapse sidebar"
+              className="vx-sidebar-collapse-btn"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: "24px",
+                height: "24px",
+                borderRadius: "var(--vx-radius-sm)",
+                background: "transparent",
+                border: "1px solid transparent",
+                color: "var(--vx-text-subtle)",
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+              }}
+            >
+              <ChevronLeft size={16} />
+            </button>
+          )}
 
-      </div>
+          {/* Mobile Close Button */}
+          {mobileMenuOpen && (
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close menu"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: "28px",
+                height: "28px",
+                borderRadius: "var(--vx-radius-sm)",
+                background: "transparent",
+                border: "1px solid var(--vx-border)",
+                color: "var(--vx-text-muted)",
+                cursor: "pointer",
+              }}
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
 
-
-      {/* ===============================
-          BOTTOM
-      ================================ */}
-
-      <div
-        style={{
-          marginTop: "auto",
-
-          paddingTop: "14px",
-
-          borderTop:
-            "1px solid #1c2433",
-        }}
-      >
-
-        {/* Settings */}
-
-        <button
-          onClick={() =>
-            setActivePanel("settings")
-          }
-          style={{
-            width: "100%",
-            height: "36px",
-
-            padding: "0 10px",
-
-            border: "none",
-
-            borderRadius: "6px",
-
-            background:
-              activePanel === "settings"
-                ? "#111827"
-                : "transparent",
-
-            color:
-              activePanel === "settings"
-                ? "#60a5fa"
-                : "#94a3b8",
-
-            display: "flex",
-            alignItems: "center",
-
-            gap: "11px",
-
-            fontSize: "12px",
-
-            cursor: "pointer",
-
-            textAlign: "left",
-          }}
-        >
-          <span>⚙</span>
-
-          <span>Settings</span>
-        </button>
-
-
-        {/* User */}
-
-        <div
-          style={{
-            marginTop: "10px",
-
-            display: "flex",
-            alignItems: "center",
-
-            gap: "9px",
-
-            padding: "8px",
-
-            borderRadius: "7px",
-          }}
-        >
-
-          <div
+        {/* Expand Sidebar Button when collapsed */}
+        {sidebarCollapsed && (
+          <button
+            onClick={toggleSidebarCollapsed}
+            aria-label="Expand sidebar"
             style={{
-              width: "30px",
-              height: "30px",
-
-              flexShrink: 0,
-
+              width: "100%",
+              height: "28px",
+              marginBottom: "12px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-
-              borderRadius: "50%",
-
-              background: "#312e81",
-
-              color: "#c4b5fd",
-
-              fontWeight: 700,
-              fontSize: "12px",
+              background: "transparent",
+              border: "1px solid var(--vx-border-subtle)",
+              borderRadius: "var(--vx-radius-sm)",
+              color: "var(--vx-text-subtle)",
+              cursor: "pointer",
             }}
           >
-            K
-          </div>
+            <ChevronRight size={14} />
+          </button>
+        )}
 
-          <div
-            style={{
-              minWidth: 0,
-
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-
-            <strong
+        {/* CREATE EXPERIMENT ACTION BUTTON */}
+        <div style={{ marginBottom: "16px" }}>
+          {sidebarCollapsed ? (
+            <button
+              onClick={() => setActivePanel("create")}
+              title="Create new experiment"
+              aria-label="Create experiment"
               style={{
-                color: "#cbd5e1",
-
-                fontSize: "10px",
-
-                fontWeight: 600,
+                width: "100%",
+                height: "36px",
+                borderRadius: "var(--vx-radius-sm)",
+                background: "var(--vx-primary)",
+                color: "#ffffff",
+                border: "none",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
               }}
             >
-              Student Researcher
-            </strong>
-
-            <span
-              style={{
-                marginTop: "2px",
-
-                color: "#475569",
-
-                fontSize: "9px",
-              }}
+              <Plus size={18} />
+            </button>
+          ) : (
+            <Button
+              onClick={() => setActivePanel("create")}
+              icon={<Plus size={16} />}
+              style={{ width: "100%" }}
             >
-              VERTEX User
-            </span>
-
-          </div>
-
+              Create Experiment
+            </Button>
+          )}
         </div>
 
-      </div>
+        {/* NAVIGATION SCROLLABLE AREA */}
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            gap: "16px",
+            overflowY: "auto",
+            overflowX: "hidden",
+          }}
+        >
+          {/* EXPLORE SECTION */}
+          <div>
+            {!sidebarCollapsed && (
+              <div
+                className="vx-caption"
+                style={{
+                  padding: "0 8px",
+                  marginBottom: "6px",
+                  color: "var(--vx-text-subtle)",
+                  fontWeight: 700,
+                  letterSpacing: "0.8px",
+                  textTransform: "uppercase",
+                }}
+              >
+                  EXPLORE
+              </div>
+            )}
 
-    </aside>
+            <nav style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              {subjects.map((sub) => {
+                const IconComponent = sub.icon;
+                const isActive = location.pathname === sub.path;
+
+                if (!sub.available) {
+                  return (
+                    <div
+                      key={sub.id}
+                      title={`${sub.name} (Coming Soon)`}
+                      style={{
+                        height: "36px",
+                        padding: sidebarCollapsed ? "0" : "0 10px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: sidebarCollapsed ? "center" : "space-between",
+                        borderRadius: "var(--vx-radius-sm)",
+                        color: "var(--vx-text-subtle)",
+                        fontSize: "13px",
+                        cursor: "not-allowed",
+                        opacity: 0.6,
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        <IconComponent size={16} />
+                        {!sidebarCollapsed && <span>{sub.name}</span>}
+                      </div>
+                      {!sidebarCollapsed && <Badge variant="outline">Soon</Badge>}
+                    </div>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={sub.id}
+                    to={sub.path}
+                    onClick={handleLinkClick}
+                    style={{
+                      height: "36px",
+                      padding: sidebarCollapsed ? "0" : "0 10px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: sidebarCollapsed ? "center" : "flex-start",
+                      gap: "10px",
+                      borderRadius: "var(--vx-radius-sm)",
+                      background: isActive ? "var(--vx-primary-glow)" : "transparent",
+                      color: isActive ? "var(--vx-primary)" : "var(--vx-text-muted)",
+                      fontWeight: isActive ? 600 : 400,
+                      fontSize: "13px",
+                      textDecoration: "none",
+                      position: "relative",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    {isActive && (
+                      <span
+                        style={{
+                          position: "absolute",
+                          left: "0",
+                          top: "6px",
+                          bottom: "6px",
+                          width: "3px",
+                          borderRadius: "var(--vx-radius-full)",
+                          background: "var(--vx-primary)",
+                        }}
+                      />
+                    )}
+                    <IconComponent size={16} style={{ color: isActive ? "var(--vx-primary)" : "inherit" }} />
+                    {!sidebarCollapsed && <span>{sub.name}</span>}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* LIBRARY SECTION */}
+          <div>
+            {!sidebarCollapsed && (
+              <div
+                className="vx-caption"
+                style={{
+                  padding: "0 8px",
+                  marginBottom: "6px",
+                  color: "var(--vx-text-subtle)",
+                  fontWeight: 700,
+                  letterSpacing: "0.8px",
+                  textTransform: "uppercase",
+                }}
+              >
+                LIBRARY
+              </div>
+            )}
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              {libraryItems.map((item) => {
+                const IconComponent = item.icon;
+                const isSelected = activePanel === item.id;
+
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActivePanel(item.id)}
+                    title={item.label}
+                    style={{
+                      height: "36px",
+                      padding: sidebarCollapsed ? "0" : "0 10px",
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: sidebarCollapsed ? "center" : "flex-start",
+                      gap: "10px",
+                      border: "none",
+                      borderRadius: "var(--vx-radius-sm)",
+                      background: isSelected ? "var(--vx-surface-elevated)" : "transparent",
+                      color: isSelected ? "var(--vx-primary)" : "var(--vx-text-muted)",
+                      fontWeight: isSelected ? 600 : 400,
+                      fontSize: "13px",
+                      cursor: "pointer",
+                      textAlign: "left",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    <IconComponent size={16} style={{ color: isSelected ? "var(--vx-primary)" : "inherit" }} />
+                    {!sidebarCollapsed && <span>{item.label}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* FOOTER & USER PROFILE */}
+        <div
+          style={{
+            marginTop: "auto",
+            paddingTop: "12px",
+            borderTop: "1px solid var(--vx-border-subtle)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px",
+          }}
+        >
+          {/* Settings button */}
+          <button
+            onClick={() => setActivePanel("settings")}
+            title="Settings"
+            style={{
+              height: "36px",
+              padding: sidebarCollapsed ? "0" : "0 10px",
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: sidebarCollapsed ? "center" : "flex-start",
+              gap: "10px",
+              border: "none",
+              borderRadius: "var(--vx-radius-sm)",
+              background: activePanel === "settings" ? "var(--vx-surface-elevated)" : "transparent",
+              color: activePanel === "settings" ? "var(--vx-primary)" : "var(--vx-text-muted)",
+              fontSize: "13px",
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+            }}
+          >
+            <Settings size={16} />
+            {!sidebarCollapsed && <span>Settings</span>}
+          </button>
+
+          {/* Compact User Profile */}
+          <div
+            style={{
+              padding: sidebarCollapsed ? "4px 0" : "8px 10px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: sidebarCollapsed ? "center" : "flex-start",
+              gap: "10px",
+              borderRadius: "var(--vx-radius-sm)",
+              background: "var(--vx-surface)",
+              border: "1px solid var(--vx-border)",
+            }}
+          >
+            <div
+              style={{
+                width: "28px",
+                height: "28px",
+                borderRadius: "var(--vx-radius-full)",
+                background: "linear-gradient(135deg, #312e81, #4338ca)",
+                color: "#c4b5fd",
+                fontWeight: 700,
+                fontSize: "12px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              K
+            </div>
+
+            {!sidebarCollapsed && (
+              <div style={{ display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden" }}>
+                <span
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    color: "var(--vx-text)",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  Student Researcher
+                </span>
+                <span
+                  style={{
+                    fontSize: "10px",
+                    color: "var(--vx-text-subtle)",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  VERTEX User
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }

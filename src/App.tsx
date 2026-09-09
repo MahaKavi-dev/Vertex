@@ -3,6 +3,10 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Home from "./pages/Home/Home";
 import PhysicsLab from "./pages/PhysicsLab/PhysicsLab";
+import Welcome from "./pages/Auth/Welcome";
+import Login from "./pages/Auth/Login";
+import Signup from "./pages/Auth/Signup";
+import Onboarding from "./pages/Auth/Onboarding";
 
 import { useUIStore } from "./stores/uiStore";
 
@@ -38,6 +42,31 @@ function App() {
         <Route
           path="/physics"
           element={<PhysicsLab />}
+        />
+
+        <Route
+          path="/auth"
+          element={<Welcome />}
+        />
+
+        <Route
+          path="/welcome"
+          element={<Welcome />}
+        />
+
+        <Route
+          path="/login"
+          element={<Login />}
+        />
+
+        <Route
+          path="/signup"
+          element={<Signup />}
+        />
+
+        <Route
+          path="/onboarding"
+          element={<Onboarding />}
         />
       </Routes>
     </BrowserRouter>

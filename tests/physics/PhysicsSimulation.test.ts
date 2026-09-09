@@ -76,3 +76,169 @@ describe('M1 projectile simulation time bridge', () => {
     expect(useUIStore.getState().simulationTime).toBe(0);
   });
 });
+
+describe('M1 projectile experiment lifecycle hardening', () => {
+  it('resets stale simulation state when Run Again is invoked after completion', async () => {
+    const simulation = createProjectileSimulation(createTestConfig(0));
+    simulations.push(simulation);
+
+    await simulation.initialize();
+    simulation.run();
+    for (let index = 0; index < 600 && simulation.getLifecycle() === 'RUNNING'; index += 1) {
+      simulation.update();
+    }
+    useUIStore.getState().completeSimulation();
+
+    expect(useUIStore.getState().simulationCompleted).toBe(true);
+    expect(useUIStore.getState().simulationSnapshots.length).toBeGreaterThan(0);
+
+    // Act: Run Again (startSimulation while completed)
+    useUIStore.getState().startSimulation();
+
+    const state = useUIStore.getState();
+    expect(state.simulationRunning).toBe(true);
+    expect(state.simulationCompleted).toBe(false);
+    expect(state.simulationTime).toBe(0);
+    expect(state.simulationSnapshots).toEqual([]);
+    expect(state.simulationMeasurements).toEqual([]);
+  });
+
+  it('preserves current state and snapshots during pause and resume', async () => {
+    const simulation = createProjectileSimulation(createTestConfig(0));
+    simulations.push(simulation);
+
+    await simulation.initialize();
+    simulation.run();
+    for (let index = 0; index < 5; index += 1) {
+      simulation.update();
+    }
+
+    const snapshotCount = useUIStore.getState().simulationSnapshots.length;
+    const pausedTime = useUIStore.getState().simulationTime;
+    expect(snapshotCount).toBeGreaterThan(1);
+
+    // Pause
+    useUIStore.getState().pauseSimulation();
+    expect(useUIStore.getState().simulationRunning).toBe(false);
+    expect(useUIStore.getState().simulationTime).toBe(pausedTime);
+    expect(useUIStore.getState().simulationSnapshots.length).toBe(snapshotCount);
+
+    // Resume
+    useUIStore.getState().startSimulation();
+    expect(useUIStore.getState().simulationRunning).toBe(true);
+    expect(useUIStore.getState().simulationTime).toBe(pausedTime);
+    expect(useUIStore.getState().simulationSnapshots.length).toBe(snapshotCount);
+  });
+
+  it('completely cleans state when reset is executed', async () => {
+    const simulation = createProjectileSimulation(createTestConfig(0));
+    simulations.push(simulation);
+
+    await simulation.initialize();
+    simulation.run();
+    simulation.update();
+    useUIStore.getState().completeSimulation();
+
+    useUIStore.getState().resetSimulation();
+
+    const state = useUIStore.getState();
+    expect(state.editMode).toBe('edit');
+    expect(state.simulationRunning).toBe(false);
+    expect(state.simulationCompleted).toBe(false);
+    expect(state.simulationTime).toBe(0);
+    expect(state.simulationSnapshots).toEqual([]);
+    expect(state.simulationMeasurements).toEqual([]);
+  });
+
+  it('invalidates simulation results when projectile configuration changes', async () => {
+    const simulation = createProjectileSimulation(createTestConfig(0));
+    simulations.push(simulation);
+
+    await simulation.initialize();
+    simulation.run();
+    simulation.update();
+    useUIStore.getState().completeSimulation();
+
+    useUIStore.getState().setProjectileConfig({
+      ...createTestConfig(0),
+      launchAngle: 60,
+    });
+
+    const state = useUIStore.getState();
+    expect(state.simulationRunning).toBe(false);
+    expect(state.simulationCompleted).toBe(false);
+    expect(state.simulationTime).toBe(0);
+    expect(state.simulationSnapshots).toEqual([]);
+    expect(state.simulationMeasurements).toEqual([]);
+  });
+
+  it('populates store configuration and resets simulation when loadExperimentConfig is called', () => {
+    const loadedConfig: ProjectileMotionConfig = {
+      mass: 3.5,
+      initialVelocity: 35,
+      launchAngle: 30,
+      gravity: 9.81,
+      initialHeight: 4,
+      airResistance: 0,
+    };
+
+    useUIStore.getState().loadExperimentConfig({
+      name: "Loaded High Angle Test",
+      description: "Test loaded experiment description",
+      configuration: loadedConfig,
+    });
+
+    const state = useUIStore.getState();
+    expect(state.experimentName).toBe("Loaded High Angle Test");
+    expect(state.experimentDescription).toBe("Test loaded experiment description");
+    expect(state.projectileConfig).toEqual(loadedConfig);
+    expect(state.simulationRunning).toBe(false);
+    expect(state.simulationCompleted).toBe(false);
+    expect(state.simulationTime).toBe(0);
+    expect(state.simulationSnapshots).toEqual([]);
+    expect(state.simulationMeasurements).toEqual([]);
+    expect(state.editMode).toBe("edit");
+  });
+
+  it('resets AI explanation state when configuration changes or new run starts', () => {
+    useUIStore.getState().setAIExplanation("Old explanation text");
+    expect(useUIStore.getState().aiExplanation).toBe("Old explanation text");
+
+    useUIStore.getState().setProjectileConfig({
+      ...createTestConfig(0),
+      launchAngle: 50,
+    });
+
+    expect(useUIStore.getState().aiExplanation).toBeNull();
+    expect(useUIStore.getState().aiLoading).toBe(false);
+    expect(useUIStore.getState().aiError).toBeNull();
+  });
+
+  it('manages simulationError state and clears it across lifecycle resets', () => {
+    useUIStore.getState().setSimulationError("Unable to initialize physics simulation.");
+    expect(useUIStore.getState().simulationError).toBe("Unable to initialize physics simulation.");
+
+    useUIStore.getState().startSimulation();
+    expect(useUIStore.getState().simulationError).toBeNull();
+
+    useUIStore.getState().setSimulationError("Initialization failed");
+    expect(useUIStore.getState().simulationError).toBe("Initialization failed");
+
+    useUIStore.getState().resetSimulation();
+    expect(useUIStore.getState().simulationError).toBeNull();
+
+    useUIStore.getState().setSimulationError("Initialization failed");
+    useUIStore.getState().setProjectileConfig({
+      ...createTestConfig(0),
+      launchAngle: 55,
+    });
+    expect(useUIStore.getState().simulationError).toBeNull();
+
+    useUIStore.getState().setSimulationError("Initialization failed");
+    useUIStore.getState().loadExperimentConfig({
+      name: "Error Reset Test",
+      configuration: createTestConfig(0),
+    });
+    expect(useUIStore.getState().simulationError).toBeNull();
+  });
+});

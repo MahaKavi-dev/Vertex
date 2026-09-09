@@ -1,3 +1,4 @@
+import { useEffect, useRef, type ComponentRef } from "react";
 import { Grid, OrbitControls } from "@react-three/drei";
 
 import { useUIStore } from "../../stores/uiStore";
@@ -9,8 +10,8 @@ import LaunchAngle from "../objects/LaunchAngle";
 import LaunchMarker from "../objects/LaunchMarker";
 import LandingMarker from "../objects/LandingMarker";
 
-import HeightMeasurement from "../objects/HeightMeasurement";
-import RangeMeasurement from "../objects/RangeMeasurement";
+import MeasurementMarkers from "../objects/MeasurementMarkers";
+import { DEFAULT_CAMERA_POSITION, DEFAULT_CAMERA_TARGET } from "../constants/camera";
 
 function Ground({
   lightTheme,
@@ -74,9 +75,26 @@ function AxisLines({
 }
 
 export default function PhysicsScene() {
-  const theme = useUIStore(
-    (state) => state.theme
-  );
+  const theme = useUIStore((state) => state.theme);
+  const cameraResetKey = useUIStore((state) => state.cameraResetKey);
+
+  const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
+
+  useEffect(() => {
+    if (cameraResetKey > 0 && controlsRef.current) {
+      controlsRef.current.object.position.set(
+        DEFAULT_CAMERA_POSITION[0],
+        DEFAULT_CAMERA_POSITION[1],
+        DEFAULT_CAMERA_POSITION[2]
+      );
+      controlsRef.current.target.set(
+        DEFAULT_CAMERA_TARGET[0],
+        DEFAULT_CAMERA_TARGET[1],
+        DEFAULT_CAMERA_TARGET[2]
+      );
+      controlsRef.current.update();
+    }
+  }, [cameraResetKey]);
 
   const lightTheme = theme === "light";
 
@@ -163,8 +181,7 @@ export default function PhysicsScene() {
       <LaunchMarker />
       <LandingMarker />
 
-      <HeightMeasurement />
-      <RangeMeasurement />
+      <MeasurementMarkers />
 
       <Trajectory />
       <Projectile />
@@ -176,11 +193,15 @@ export default function PhysicsScene() {
           ================================================= */}
 
       <OrbitControls
+        ref={controlsRef}
+        makeDefault
         enableDamping
         dampingFactor={0.08}
-        minDistance={4}
-        maxDistance={25}
-        target={[3.5, 1, 0]}
+        minDistance={3}
+        maxDistance={35}
+        minPolarAngle={0.05}
+        maxPolarAngle={Math.PI / 2 + 0.05}
+        target={DEFAULT_CAMERA_TARGET}
       />
     </>
   );
