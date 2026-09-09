@@ -5,9 +5,11 @@ import {
   EARTH_GRAVITY,
   type ColliderOptions,
   type PhysicsEvent,
+  type PhysicsEventType,
   type PhysicsObjectState,
   type PhysicsSnapshot,
   type PhysicsStateListener,
+  type PhysicsTrajectorySample,
   type PhysicsWorldOptions,
   type Quaternion,
   type RigidBodyOptions,
@@ -28,8 +30,11 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   private readonly bodyDefinitions = new Map<string, RigidBodyOptions>();
   private readonly colliderDefinitions = new Map<string, ColliderOptions>();
   private readonly accelerations = new Map<string, Vector3>();
+  private readonly trajectorySamples = new Map<string, PhysicsTrajectorySample[]>();
+  private readonly listeners = new Map<PhysicsEventType, Set<(event: PhysicsEvent) => void>>();
   private events: PhysicsEvent[] = [];
-  private readonly listeners = new Set<PhysicsStateListener>();
+  private readonly snapshotListeners = new Set<PhysicsStateListener>();
+  private readonly runtimeFlags = new Map<string, { isLanded: boolean; isCompleted: boolean; lastSampleTime: number }>();
   private gravity = copyVector(EARTH_GRAVITY);
   private fixedTimeStep = DEFAULT_FIXED_TIME_STEP;
   private simulationTime = 0;
@@ -46,12 +51,16 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.fixedTimeStep = options.fixedTimeStep ?? DEFAULT_FIXED_TIME_STEP;
     if (!Number.isFinite(this.fixedTimeStep) || this.fixedTimeStep <= 0) throw new Error('fixedTimeStep must be a finite number greater than zero.');
     this.buildWorld();
+    this.runtimeFlags.clear();
+    this.trajectorySamples.clear();
+    this.events = [];
     this.transition('READY', ['EDITING', 'STOPPED']);
     this.notify();
   }
 
   createRigidBody(options: RigidBodyOptions): void {
     const world = this.requireWorld();
+    if (this.disposed) throw new Error('Physics world has been disposed.');
     if (this.bodies.has(options.objectId)) throw new Error(`Rigid body already exists: ${options.objectId}`);
     if (options.mass !== undefined && (!Number.isFinite(options.mass) || options.mass < 0)) {
       throw new Error('mass must be a finite number greater than or equal to zero.');
@@ -62,6 +71,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     };
     this.bodyDefinitions.set(definition.objectId, definition);
     this.bodies.set(definition.objectId, this.addBody(world, definition));
+    this.runtimeFlags.set(definition.objectId, { isLanded: false, isCompleted: false, lastSampleTime: -Infinity });
   }
 
   removeRigidBody(objectId: string): void {
@@ -72,6 +82,8 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.bodies.delete(objectId);
     this.bodyDefinitions.delete(objectId);
     this.accelerations.delete(objectId);
+    this.trajectorySamples.delete(objectId);
+    this.runtimeFlags.delete(objectId);
     for (const [colliderId, definition] of this.colliderDefinitions) {
       if (definition.bodyId === objectId) {
         this.colliderDefinitions.delete(colliderId);
@@ -82,6 +94,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
 
   createCollider(options: ColliderOptions): void {
     const world = this.requireWorld();
+    if (this.disposed) throw new Error('Physics world has been disposed.');
     if (!this.bodies.has(options.bodyId)) throw new Error(`No rigid body exists for collider: ${options.bodyId}`);
     if (this.colliderDefinitions.has(options.objectId)) throw new Error(`Collider already exists: ${options.objectId}`);
     this.colliderDefinitions.set(options.objectId, {
@@ -95,11 +108,25 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   }
 
   applyForce(objectId: string, force: Vector3): void {
-    this.requireDynamicBody(objectId).addForce(force, true);
+    const body = this.requireDynamicBody(objectId);
+    body.addForce(force, true);
+    this.lastForce.set(objectId, { x: force.x, y: force.y, z: force.z });
+    const mass = body.mass();
+    const acceleration = mass > 0 ? { x: force.x / mass, y: force.y / mass, z: force.z / mass } : copyVector(origin);
+    this.lastAcceleration.set(objectId, acceleration);
   }
 
   applyImpulse(objectId: string, impulse: Vector3): void {
-    this.requireDynamicBody(objectId).applyImpulse(impulse, true);
+    const body = this.requireDynamicBody(objectId);
+    body.applyImpulse(impulse, true);
+    const mass = body.mass();
+    if (mass > 0) {
+      this.lastAcceleration.set(objectId, {
+        x: impulse.x / mass,
+        y: impulse.y / mass,
+        z: impulse.z / mass,
+      });
+    }
   }
 
   start(): void { this.transition('RUNNING', ['READY']); this.notify(); }
@@ -129,13 +156,17 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
         const first = this.findColliderId(firstHandle);
         const second = this.findColliderId(secondHandle);
         if (!first || !second) return;
-        this.events.push({
-          type: 'collision', simulationTime: this.simulationTime,
+        const event: PhysicsEvent = {
+          type: 'collision', simulationTime: this.simulationTime, lifecycleStatus: this.lifecycle,
           objectAId: this.colliderDefinitions.get(first)!.bodyId,
           objectBId: this.colliderDefinitions.get(second)!.bodyId,
           phase: started ? 'started' : 'stopped',
-        });
+        };
+        this.events.push(event);
+        this.emit('collision', event);
       });
+      this.recordTrajectorySamples();
+      this.evaluateLifecycle();
       this.notify();
     }
   }
@@ -152,6 +183,11 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.simulationTime = 0;
     this.events = [];
     this.accelerations.clear();
+    this.trajectorySamples.clear();
+    this.runtimeFlags.clear();
+    for (const objectId of this.bodies.keys()) this.runtimeFlags.set(objectId, { isLanded: false, isCompleted: false, lastSampleTime: -Infinity });
+    this.lastForce.clear();
+    this.lastAcceleration.clear();
     this.lifecycle = 'READY';
     this.notify();
   }
@@ -161,14 +197,21 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     if (!body) return undefined;
     const position = body.translation(); const rotation = body.rotation();
     const velocity = body.linvel(); const angularVelocity = body.angvel();
+    const force = this.getForceForBody(body, objectId);
+    const acceleration = this.getAccelerationForBody(body, objectId, force);
+    const flags = this.runtimeFlags.get(objectId) ?? { isLanded: false, isCompleted: false, lastSampleTime: -Infinity };
     return {
       objectId, position: { x: position.x, y: position.y, z: position.z },
       rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
       velocity: { x: velocity.x, y: velocity.y, z: velocity.z },
       angularVelocity: { x: angularVelocity.x, y: angularVelocity.y, z: angularVelocity.z },
-      acceleration: copyVector(this.accelerations.get(objectId)),
+      acceleration,
+      force,
       simulationTime: this.simulationTime,
       lifecycle: this.lifecycle,
+      lifecycleStatus: this.lifecycle,
+      isLanded: flags.isLanded,
+      isCompleted: flags.isCompleted,
     };
   }
 
@@ -184,8 +227,8 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   }
 
   subscribe(listener: PhysicsStateListener): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    this.snapshotListeners.add(listener);
+    return () => this.snapshotListeners.delete(listener);
   }
 
   drainEvents(): PhysicsEvent[] {
@@ -194,14 +237,39 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     return events;
   }
 
+  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[] {
+    return [...(this.trajectorySamples.get(objectId) ?? [])];
+  }
+
+  getAllTrajectorySamples(): PhysicsTrajectorySample[] {
+    return [...this.bodies.keys()].flatMap((objectId) => this.getTrajectorySamples(objectId));
+  }
+
+  getEvents(): PhysicsEvent[] {
+    return [...this.events];
+  }
+
+  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void {
+    const listeners = this.listeners.get(eventType) ?? new Set();
+    listeners.add(listener);
+    this.listeners.set(eventType, listeners);
+    return () => this.off(eventType, listener);
+  }
+
+  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void {
+    this.listeners.get(eventType)?.delete(listener);
+  }
+
   getGravity(): Vector3 { return copyVector(this.gravity); }
   getSimulationTime(): number { return this.simulationTime; }
   getLifecycle(): SimulationLifecycle { return this.lifecycle; }
 
   dispose(): void {
-    this.world?.free(); this.world = undefined; this.bodies.clear(); this.colliders.clear(); this.bodyDefinitions.clear();
-    this.colliderDefinitions.clear(); this.accelerations.clear(); this.events = []; this.listeners.clear(); this.simulationTime = 0; this.lifecycle = 'STOPPED';
     this.disposed = true;
+    this.world?.free(); this.world = undefined; this.bodies.clear(); this.colliders.clear(); this.bodyDefinitions.clear();
+    this.colliderDefinitions.clear(); this.accelerations.clear(); this.trajectorySamples.clear(); this.events = [];
+    this.runtimeFlags.clear(); this.lastForce.clear(); this.lastAcceleration.clear(); this.snapshotListeners.clear(); this.listeners.clear();
+    this.simulationTime = 0; this.lifecycle = 'STOPPED';
   }
 
   private buildWorld(): void {
@@ -263,6 +331,100 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
 
   private notify(): void {
     const snapshot = this.getSnapshot();
-    for (const listener of this.listeners) listener(snapshot);
+    for (const listener of this.snapshotListeners) listener(snapshot);
   }
+
+  private getForceForBody(body: RAPIER.RigidBody, objectId: string): Vector3 {
+    const mass = body.mass();
+    const gravityForce = { x: 0, y: this.gravity.y * mass, z: 0 };
+    const existing = this.lastForce.get(objectId);
+    if (!existing) return gravityForce;
+    return {
+      x: gravityForce.x + existing.x,
+      y: gravityForce.y + existing.y,
+      z: gravityForce.z + existing.z,
+    };
+  }
+
+  private getAccelerationForBody(body: RAPIER.RigidBody, objectId: string, force: Vector3): Vector3 {
+    const mass = body.mass();
+    const stored = this.lastAcceleration.get(objectId);
+    if (!stored) {
+      return mass > 0 ? { x: force.x / mass, y: force.y / mass, z: force.z / mass } : { x: 0, y: 0, z: 0 };
+    }
+    return { x: stored.x, y: stored.y, z: stored.z };
+  }
+
+  private recordTrajectorySamples(): void {
+    for (const [objectId, body] of this.bodies) {
+      if (!body.isDynamic()) continue;
+      const state = this.getObjectState(objectId);
+      if (!state) continue;
+      const runtime = this.runtimeFlags.get(objectId) ?? { isLanded: false, isCompleted: false, lastSampleTime: -Infinity };
+      const sample: PhysicsTrajectorySample = {
+        objectId,
+        simulationTime: state.simulationTime,
+        position: copyVector(state.position),
+        velocity: copyVector(state.velocity),
+        acceleration: copyVector(state.acceleration),
+        force: copyVector(state.force),
+        lifecycleStatus: state.lifecycleStatus,
+        isLanded: runtime.isLanded,
+        isCompleted: runtime.isCompleted,
+      };
+      const samples = this.trajectorySamples.get(objectId) ?? [];
+      if (samples.length === 0 || Math.abs(samples[samples.length - 1].simulationTime - sample.simulationTime) > 1e-9) {
+        samples.push(sample);
+        this.trajectorySamples.set(objectId, samples);
+      }
+      runtime.lastSampleTime = sample.simulationTime;
+      this.runtimeFlags.set(objectId, runtime);
+    }
+  }
+
+  private evaluateLifecycle(): void {
+    if (this.disposed) return;
+    for (const [objectId, body] of this.bodies) {
+      if (!body.isDynamic()) continue;
+      const state = this.getObjectState(objectId);
+      if (!state) continue;
+      const runtime = this.runtimeFlags.get(objectId) ?? { isLanded: false, isCompleted: false, lastSampleTime: -Infinity };
+      if (!runtime.isLanded && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
+        runtime.isLanded = true;
+        const landingEvent: PhysicsEvent = {
+          type: 'landing',
+          objectId,
+          simulationTime: state.simulationTime,
+          lifecycleStatus: this.lifecycle,
+          data: { position: copyVector(state.position), velocity: copyVector(state.velocity) },
+        };
+        this.emit('landing', landingEvent);
+      }
+      if (runtime.isLanded && !runtime.isCompleted) {
+        runtime.isCompleted = true;
+        this.lifecycle = 'COMPLETED';
+        const completionEvent: PhysicsEvent = {
+          type: 'completion',
+          objectId,
+          simulationTime: state.simulationTime,
+          lifecycleStatus: 'COMPLETED',
+          data: { position: copyVector(state.position), velocity: copyVector(state.velocity) },
+        };
+        this.emit('completion', completionEvent);
+      }
+      this.runtimeFlags.set(objectId, runtime);
+    }
+  }
+
+  private emit(eventType: PhysicsEventType, event: PhysicsEvent): void {
+    if (this.disposed) return;
+    const listeners = this.listeners.get(eventType);
+    if (listeners) {
+      for (const listener of listeners) listener(event);
+    }
+    this.events.push(event);
+  }
+
+  private lastForce = new Map<string, Vector3>();
+  private lastAcceleration = new Map<string, Vector3>();
 }
