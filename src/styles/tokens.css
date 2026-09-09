@@ -1,0 +1,297 @@
+/* =========================================================
+   VERTEX DESIGN SYSTEM — TOKENS & UTILITIES (PHASE 1)
+   ========================================================= */
+
+:root {
+  /* =========================================================
+     1. COLOR PALETTE — DARK THEME (DEFAULT)
+     ========================================================= */
+  --vx-bg: #030712;
+  --vx-surface-subtle: #0b0f19;
+  --vx-surface: #111827;
+  --vx-surface-elevated: #1f2937;
+
+  /* Accents */
+  --vx-primary: #3b82f6;
+  --vx-primary-hover: #2563eb;
+  --vx-primary-glow: rgba(59, 130, 246, 0.25);
+  --vx-cyan: #06b6d4;
+  --vx-emerald: #10b981;
+  --vx-amber: #f59e0b;
+  --vx-danger: #ef4444;
+
+  /* Borders */
+  --vx-border: #1f2937;
+  --vx-border-subtle: #111827;
+  --vx-border-focus: #3b82f6;
+
+  /* Typography Colors */
+  --vx-text: #f9fafb;
+  --vx-text-secondary: #e5e7eb;
+  --vx-text-muted: #9ca3af;
+  --vx-text-subtle: #6b7280;
+
+  /* Glassmorphism */
+  --vx-glass-bg: rgba(17, 24, 39, 0.75);
+  --vx-glass-border: rgba(255, 255, 255, 0.08);
+  --vx-glass-blur: blur(12px);
+
+  /* =========================================================
+     2. SPACING SYSTEM (4px Grid)
+     ========================================================= */
+  --vx-space-1: 4px;
+  --vx-space-2: 8px;
+  --vx-space-3: 12px;
+  --vx-space-4: 16px;
+  --vx-space-6: 24px;
+  --vx-space-8: 32px;
+  --vx-space-12: 48px;
+
+  /* =========================================================
+     3. RADIUS SYSTEM
+     ========================================================= */
+  --vx-radius-sm: 6px;
+  --vx-radius-md: 10px;
+  --vx-radius-lg: 16px;
+  --vx-radius-full: 9999px;
+
+  /* =========================================================
+     4. ELEVATION / SHADOW SYSTEM
+     ========================================================= */
+  --vx-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+  --vx-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.25), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+  --vx-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.35), 0 4px 6px -4px rgba(0, 0, 0, 0.2);
+  --vx-shadow-panel: 0 8px 30px rgba(0, 0, 0, 0.35);
+
+  /* =========================================================
+     5. TYPOGRAPHY FONTS
+     ========================================================= */
+  --vx-font-sans: "Geist", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --vx-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* Focus Ring */
+  --vx-focus-ring: 0 0 0 2px var(--vx-bg), 0 0 0 4px var(--vx-border-focus);
+
+  /* =========================================================
+     LEGACY ALIASES (Backward Compatibility with existing code)
+     ========================================================= */
+  --vertex-bg: var(--vx-bg);
+  --vertex-surface: var(--vx-surface-subtle);
+  --vertex-surface-2: var(--vx-surface);
+  --vertex-surface-3: var(--vx-surface-elevated);
+  --vertex-border: var(--vx-border);
+  --vertex-border-soft: var(--vx-border-subtle);
+  --vertex-text: var(--vx-text);
+  --vertex-text-secondary: var(--vx-text-secondary);
+  --vertex-text-muted: var(--vx-text-muted);
+  --vertex-text-subtle: var(--vx-text-subtle);
+  --vertex-blue: var(--vx-primary);
+  --vertex-blue-light: #60a5fa;
+  --vertex-panel-bg: var(--vx-surface-subtle);
+  --vertex-panel-header: var(--vx-surface);
+  --vertex-input-bg: var(--vx-surface);
+  --vertex-success: var(--vx-emerald);
+  --vertex-warning: var(--vx-amber);
+  --vertex-danger: var(--vx-danger);
+  --vertex-workspace-bg: var(--vx-bg);
+  --vertex-ground: #111827;
+  --vertex-grid: #1e293b;
+  --vertex-grid-section: #334155;
+  --vertex-axis: #64748b;
+  --vertex-measurement-bg: rgba(17, 24, 39, 0.92);
+  --vertex-shadow: var(--vx-shadow-panel);
+}
+
+/* =========================================================
+   LIGHT THEME TOKENS
+   ========================================================= */
+html[data-theme="light"] {
+  --vx-bg: #f8fafc;
+  --vx-surface-subtle: #f1f5f9;
+  --vx-surface: #ffffff;
+  --vx-surface-elevated: #ffffff;
+
+  /* Accents */
+  --vx-primary: #2563eb;
+  --vx-primary-hover: #1d4ed8;
+  --vx-primary-glow: rgba(37, 99, 235, 0.15);
+  --vx-cyan: #0284c7;
+  --vx-emerald: #059669;
+  --vx-amber: #d97706;
+  --vx-danger: #dc2626;
+
+  /* Borders */
+  --vx-border: #e2e8f0;
+  --vx-border-subtle: #cbd5e1;
+  --vx-border-focus: #2563eb;
+
+  /* Typography Colors */
+  --vx-text: #0f172a;
+  --vx-text-secondary: #334155;
+  --vx-text-muted: #475569;
+  --vx-text-subtle: #64748b;
+
+  /* Glassmorphism */
+  --vx-glass-bg: rgba(255, 255, 255, 0.85);
+  --vx-glass-border: rgba(0, 0, 0, 0.08);
+
+  /* Shadows */
+  --vx-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --vx-shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.06);
+  --vx-shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.12), 0 4px 6px -4px rgba(15, 23, 42, 0.08);
+  --vx-shadow-panel: 0 8px 30px rgba(15, 23, 42, 0.08);
+
+  /* Legacy Aliases in Light Mode */
+  --vertex-bg: var(--vx-bg);
+  --vertex-surface: var(--vx-surface);
+  --vertex-surface-2: var(--vx-surface-subtle);
+  --vertex-surface-3: #e2e8f0;
+  --vertex-border: var(--vx-border);
+  --vertex-border-soft: var(--vx-border-subtle);
+  --vertex-text: var(--vx-text);
+  --vertex-text-secondary: var(--vx-text-secondary);
+  --vertex-text-muted: var(--vx-text-muted);
+  --vertex-text-subtle: var(--vx-text-subtle);
+  --vertex-blue: var(--vx-primary);
+  --vertex-blue-light: #2563eb;
+  --vertex-panel-bg: var(--vx-surface);
+  --vertex-panel-header: var(--vx-surface-subtle);
+  --vertex-input-bg: var(--vx-surface-subtle);
+  --vertex-success: var(--vx-emerald);
+  --vertex-warning: var(--vx-amber);
+  --vertex-danger: var(--vx-danger);
+  --vertex-workspace-bg: #f1f5f9;
+  --vertex-ground: #e2e8f0;
+  --vertex-grid: #cbd5e1;
+  --vertex-grid-section: #94a3b8;
+  --vertex-axis: #64748b;
+  --vertex-measurement-bg: rgba(255, 255, 255, 0.95);
+  --vertex-shadow: var(--vx-shadow-panel);
+}
+
+/* =========================================================
+   TYPOGRAPHY UTILITY CLASSES
+   ========================================================= */
+.vx-display {
+  font-family: var(--vx-font-sans);
+  font-size: clamp(26px, 2.2vw, 32px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.vx-h1 {
+  font-family: var(--vx-font-sans);
+  font-size: clamp(18px, 1.5vw, 20px);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.vx-h2 {
+  font-family: var(--vx-font-sans);
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.vx-body {
+  font-family: var(--vx-font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
+.vx-body-sm {
+  font-family: var(--vx-font-sans);
+  font-size: 12.5px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+.vx-caption {
+  font-family: var(--vx-font-sans);
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+.vx-telemetry {
+  font-family: var(--vx-font-mono);
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   SURFACE & GLASS UTILITY CLASSES
+   ========================================================= */
+.vx-glass {
+  background: var(--vx-glass-bg);
+  backdrop-filter: var(--vx-glass-blur);
+  -webkit-backdrop-filter: var(--vx-glass-blur);
+  border: 1px solid var(--vx-glass-border);
+  box-shadow: var(--vx-shadow-md);
+}
+
+.vx-card {
+  background: var(--vx-surface);
+  border: 1px solid var(--vx-border);
+  border-radius: var(--vx-radius-md);
+  box-shadow: var(--vx-shadow-sm);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.vx-card:hover {
+  border-color: var(--vx-border-focus);
+}
+
+/* Accessibility Focus State */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none !important;
+  box-shadow: var(--vx-focus-ring) !important;
+}
+
+/* =========================================================
+   GLOBAL APPLICATION SHELL & RESPONSIVE RULES
+   ========================================================= */
+@media (max-width: 768px) {
+  .vx-mobile-menu-trigger {
+    display: flex !important;
+  }
+
+  .vx-sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 100 !important;
+    width: 255px !important;
+    transform: translateX(-100%);
+    box-shadow: var(--vx-shadow-lg);
+  }
+
+  .vx-sidebar.vx-sidebar-mobile-open {
+    transform: translateX(0) !important;
+  }
+
+  .vx-search-box kbd {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

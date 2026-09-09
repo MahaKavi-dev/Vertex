@@ -1,13 +1,25 @@
 import { Line } from "@react-three/drei";
 import { useUIStore } from "../../stores/uiStore";
-import { getDemoTrajectory } from "../utils/projectileDemo";
+
+const SCALE = 0.08;
 
 export default function Trajectory() {
-  const config = useUIStore(
-    (state) => state.projectileConfig
+  const simulationSnapshots = useUIStore(
+    (state) => state.simulationSnapshots
   );
 
-  const points = getDemoTrajectory(config);
+  const points = simulationSnapshots.map(
+    (snapshot) =>
+      [
+        snapshot.position.x * SCALE,
+        0.3 + snapshot.position.y * SCALE,
+        snapshot.position.z * SCALE,
+      ] as [number, number, number]
+  );
+
+  if (points.length < 2) {
+    return null;
+  }
 
   return (
     <Line

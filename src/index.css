@@ -3,6 +3,9 @@
    Global Styles + Theme System
    ========================================================= */
 
+@import "./styles/tokens.css";
+
+
 
 /* =========================================================
    GLOBAL RESET
@@ -21,15 +24,7 @@ body,
 }
 
 html {
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-
+  font-family: var(--vx-font-sans);
   background: var(--vertex-bg);
   color: var(--vertex-text);
 }
@@ -187,7 +182,7 @@ html[data-theme="light"] {
    ========================================================= */
 
 .experiment-panel {
-  width: 320px;
+  width: 100%;
   height: 100%;
 
   flex-shrink: 0;
@@ -693,13 +688,13 @@ body,
 
 @media (max-width: 1100px) {
   .experiment-panel {
-    width: 290px;
+    width: 100%;
   }
 }
 
 @media (max-width: 850px) {
   .experiment-panel {
-    width: 270px;
+    width: 100%;
   }
 }
 
@@ -744,10 +739,247 @@ html[data-theme="light"] .workspace-info strong {
 
 /* Camera help */
 
-html[data-theme="light"] .workspace-help {
+html[data-theme="light"] .workspace-camera-controls {
   background: rgba(255, 255, 255, 0.9) !important;
   border-color: #cbd5e1 !important;
   color: #64748b !important;
   box-shadow:
     0 4px 15px rgba(15, 23, 42, 0.08);
 }
+
+/* =========================================================
+   DAY 5 — RESPONSIVE / UI POLISH
+   ========================================================= */
+
+.physics-right-panel {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.physics-elements {
+  min-width: 0;
+}
+
+.physics-workspace {
+  min-width: 0;
+}
+
+.vx-toolbar-search-wrap {
+  min-width: 0;
+}
+
+.vx-search-box {
+  min-width: 0;
+}
+
+.vx-search-box input {
+  min-width: 0;
+}
+
+.run-comparison-grid,
+.run-comparison-row,
+.analysis-grid {
+  min-width: 0;
+}
+
+.simulation-graph-container {
+  min-width: 0;
+}
+
+.vx-run-comparison-dialog {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.vx-run-comparison-body {
+  min-width: 0;
+  overscroll-behavior: contain;
+}
+
+.vx-run-comparison-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.physics-ask {
+  max-width: calc(100% - 24px);
+}
+
+.workspace-camera-controls {
+  max-width: calc(100% - 24px);
+}
+
+.workspace-camera-controls span {
+  min-width: 0;
+}
+
+/* Keep long labels from widening panels. */
+.experiment-panel,
+.experiment-panel * {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .physics-elements {
+    width: 120px !important;
+  }
+
+  .physics-right-panel {
+    width: 260px !important;
+  }
+
+  .vx-toolbar {
+    gap: 10px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  .vx-toolbar-search-wrap {
+    max-width: 300px !important;
+  }
+
+  .vx-search-box kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .vx-toolbar-search-wrap {
+    max-width: 250px !important;
+  }
+
+  .vx-toolbar > div {
+    min-width: 0;
+  }
+
+  .vx-toolbar button {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 850px) {
+  .physics-elements {
+    display: none !important;
+  }
+
+  .physics-right-panel {
+    width: 250px !important;
+  }
+
+  .vx-toolbar {
+    height: 60px !important;
+  }
+
+  .vx-toolbar-search-wrap {
+    max-width: 220px !important;
+  }
+
+  .workspace-camera-controls {
+    right: 8px !important;
+    top: 8px !important;
+    padding: 4px 6px !important;
+    gap: 6px !important;
+  }
+
+  .workspace-camera-controls span {
+    display: none;
+  }
+
+  .physics-ask {
+    width: min(520px, calc(100% - 20px)) !important;
+    bottom: 10px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .physics-right-panel {
+    width: 230px !important;
+  }
+
+  .vx-toolbar-search-wrap {
+    max-width: 180px !important;
+  }
+
+  .vx-toolbar-search-wrap .vx-search-box {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  .vx-toolbar-search-wrap .vx-search-box input {
+    font-size: 11px !important;
+  }
+
+  .vx-run-comparison-dialog {
+    width: min(720px, calc(100vw - 20px)) !important;
+    max-height: calc(100vh - 20px) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .run-comparison-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .run-comparison-row {
+    grid-template-columns: 1fr !important;
+    gap: 6px !important;
+  }
+
+  .run-comparison-row > div:last-child {
+    justify-content: flex-start !important;
+    gap: 10px;
+  }
+
+  .vx-run-comparison-body {
+    padding: 14px !important;
+  }
+
+  .vx-run-comparison-dialog > div {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+
+  .physics-right-panel {
+    width: 220px !important;
+  }
+
+  .vx-toolbar-search-wrap {
+    max-width: 150px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .physics-right-panel {
+    width: min(220px, 48vw) !important;
+  }
+
+  .vx-toolbar-search-wrap {
+    max-width: 130px !important;
+  }
+
+  .vx-toolbar-search-wrap .vx-search-box input::placeholder {
+    font-size: 0;
+  }
+
+  .analysis-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .workspace-camera-controls {
+    max-width: 42px;
+  }
+}
+
+@media (max-width: 360px) {
+  .physics-right-panel {
+    width: min(205px, 50vw) !important;
+  }
+
+  .vx-toolbar-search-wrap {
+    max-width: 110px !important;
+  }
+}
+

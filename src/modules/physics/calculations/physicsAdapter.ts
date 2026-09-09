@@ -26,6 +26,7 @@ export const convertPhysicsStateToSnapshot = (
   state: PhysicsObjectState,
   heightReference: SimulationHeightReference | number = {},
 ): SimulationSnapshot => {
+  void _initialHeight;
   const { position, velocity, acceleration, simulationTime } = state;
   const reference = normalizeHeightReference(heightReference);
 

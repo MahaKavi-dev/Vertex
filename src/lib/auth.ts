@@ -16,6 +16,17 @@ export async function signUp(
   });
 
   if (error) throw error;
+
+  if (data.user) {
+    await supabase.from('profiles').upsert(
+      {
+        id: data.user.id,
+        display_name: displayName || email || 'Student Researcher',
+      },
+      { onConflict: 'id' }
+    );
+  }
+
   return data;
 }
 
@@ -26,6 +37,25 @@ export async function signIn(email: string, password: string) {
   });
 
   if (error) throw error;
+
+  if (data.user) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', data.user.id)
+      .maybeSingle();
+
+    if (!profile) {
+      await supabase.from('profiles').upsert(
+        {
+          id: data.user.id,
+          display_name: data.user.user_metadata?.display_name || data.user.email || 'Student Researcher',
+        },
+        { onConflict: 'id' }
+      );
+    }
+  }
+
   return data;
 }
 
