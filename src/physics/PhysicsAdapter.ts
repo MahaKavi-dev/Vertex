@@ -1,9 +1,11 @@
 import type {
   ColliderOptions,
   PhysicsEvent,
+  PhysicsEventType,
   PhysicsObjectState,
   PhysicsSnapshot,
   PhysicsStateListener,
+  PhysicsTrajectorySample,
   PhysicsWorldOptions,
   RigidBodyOptions,
   SimulationLifecycle,
@@ -34,6 +36,11 @@ export interface PhysicsAdapter {
   getSnapshot(): PhysicsSnapshot;
   subscribe(listener: PhysicsStateListener): () => void;
   drainEvents(): PhysicsEvent[];
+  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[];
+  getAllTrajectorySamples(): PhysicsTrajectorySample[];
+  getEvents(): PhysicsEvent[];
+  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void;
+  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void;
   getGravity(): Vector3;
   getSimulationTime(): number;
   getLifecycle(): SimulationLifecycle;
