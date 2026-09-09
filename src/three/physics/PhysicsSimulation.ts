@@ -99,7 +99,7 @@ export function createProjectileSimulation(
         const snapshot =
           convertPhysicsStateToSnapshot(
             currentState,
-            config.initialHeight
+            { colliderRadius: 0.18 }
           );
 
         useUIStore
@@ -133,7 +133,7 @@ export function createProjectileSimulation(
         const snapshot =
           convertPhysicsStateToSnapshot(
             currentState,
-            config.initialHeight
+            { colliderRadius: 0.18 }
           );
 
         useUIStore.setState((state) => ({
@@ -149,14 +149,6 @@ export function createProjectileSimulation(
       /*
        * M3 analysis is performed once the actual
        * M2 simulation has completed.
-       *
-       * The current M3 API accepts:
-       *   states
-       *   initialHeight
-       *
-       * Event support is not part of the currently
-       * checked-out adapter API, so we don't invent
-       * an argument here.
        */
       if (
         scenario.lifecycle === "COMPLETED" &&
@@ -165,7 +157,8 @@ export function createProjectileSimulation(
         const timeSeries =
           createTimeSeriesFromPhysicsStates(
             projectileStates,
-            config.initialHeight
+            { colliderRadius: 0.18 },
+            scenario.drainEvents()
           );
 
         if (timeSeries) {
