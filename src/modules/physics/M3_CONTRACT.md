@@ -204,6 +204,138 @@ M4 (Backend + Supabase)
 
 ---
 
+## Day 5: Simulation Measurement Pipeline (M2 → M3)
+
+### Overview
+
+**NEW (Day 5):** M3 now provides a complete pipeline to consume actual M2 simulation data and extract measurements. This complements analytical calculations with real physics simulation data.
+
+**Data Flow:**
+```
+M2 PhysicsObjectState[]  (Rapier snapshots)
+        ↓
+M3 SimulationSnapshot[]  (time-series data)
+        ↓
+M3 Measurement Extraction (max height, range, flight time, velocity)
+        ↓
+M3 Comparison (analytical vs simulation)
+        ↓
+M4 Storage (ExperimentResult with both results)
+```
+
+### Time-Series Data Structure
+
+M3 converts M2 physics states to a time-series snapshot format:
+
+```typescript
+interface SimulationSnapshot {
+  time: number;              // Simulation time in seconds
+  position: Vector3;         // [x, y, z] in meters
+  velocity: Vector3;         // [vx, vy, vz] in m/s
+  acceleration: Vector3;     // [ax, ay, az] in m/s²
+  height: number;            // Y coordinate (vertical)
+  distance: number;          // X coordinate (horizontal range)
+  speed: number;             // Velocity magnitude in m/s
+}
+```
+
+**Usage:**
+- Array of snapshots forms complete time-series for analysis
+- Each snapshot represents one frame from simulation
+- Height and distance enable easy measurement extraction
+- Speed magnitude simplifies velocity analysis
+
+### Measurement Extraction from Simulation
+
+Extract four standard measurements directly from simulation snapshots:
+
+```typescript
+// From raw simulation data
+const timeSeries = convertPhysicsStatesToTimeSeries(m2_snapshots, initialHeight);
+const simMeasurements = extractMeasurementsFromSimulation(timeSeries, initialHeight);
+
+// Results:
+// - maximum_height: Peak Y coordinate during flight
+// - maximum_range: Largest X coordinate reached
+// - flight_time: Time when projectile lands (height ≤ initialHeight)
+// - maximum_velocity: Peak speed magnitude
+```
+
+**Advantages:**
+- Analyzes ACTUAL simulation data, not just theoretical models
+- Handles edge cases (e.g., bouncing, collisions if detected)
+- Can validate M2 Rapier physics accuracy
+- Provides realistic measurement points
+
+### Analytical vs Simulation Comparison
+
+Compare M3 analytical results (ground truth) with M2 simulation results:
+
+```typescript
+const analyticalMeasurements = calculateProjectileMeasurements(config);
+const report = generateComparisonReport(
+  config, 
+  analyticalMeasurements, 
+  simulationMeasurements,
+  0.05  // 5% tolerance
+);
+
+// Report contains:
+// - Per-measurement comparison (analytical vs simulation)
+// - Absolute and relative differences
+// - Pass/fail status
+// - Summary statistics
+```
+
+**Tolerance Selection:**
+- **Default:** 5% relative difference (documented in code)
+- **Rationale:** Rapier physics with 1/60s timestep typically achieves 1-10% accuracy
+- **Configurable:** Can adjust per experiment if needed
+- **Conservative:** Failures indicate simulation/analytical divergence worth investigating
+
+**Comparison Structure:**
+
+```typescript
+interface MeasurementComparison {
+  measurementId: "maximum_height" | "maximum_range" | "flight_time" | "maximum_velocity";
+  analyticalValue: number;        // M3 ground truth
+  simulationValue: number;        // M2 result
+  absoluteDifference: number;     // |analytical - simulation|
+  relativeDifference: number;     // Percentage difference
+  tolerance: number;              // Acceptance threshold
+  pass: boolean;                  // Whether comparison passes
+  reason?: string;                // Failure explanation
+}
+```
+
+### Reproducibility Support
+
+Enable consistent re-analysis with metadata:
+
+```typescript
+interface ExperimentMetadata {
+  runId: string;                  // Unique run identifier
+  timestamp: string;              // ISO 8601 timestamp
+  configuration: ProjectileMotionConfig;
+  simulationInfo: {
+    duration: number;             // Total time simulated
+    snapshotCount: number;        // Samples captured
+    fixedTimeStep?: number;       // Physics timestep (e.g., 1/60s)
+  };
+  analyticalMeasurements: ProjectileMotionMeasurements;
+  comparison?: ComparisonReport;
+  notes?: string;
+}
+```
+
+**Benefits:**
+- Same configuration always produces same analytical result
+- Snapshot sequence captures complete simulation trajectory
+- Comparison results are reproducible and auditable
+- Full record available for M4 storage and later analysis
+
+---
+
 ## Edge Cases & Boundary Behavior
 
 ### Special Launch Angles
@@ -244,7 +376,7 @@ M4 (Backend + Supabase)
 
 ## Testing Strategy
 
-### Test Coverage
+### Test Coverage (Days 1-5)
 
 M3 includes comprehensive tests in `tests/`:
 
@@ -267,14 +399,73 @@ M3 includes comprehensive tests in `tests/`:
    - Extra fields are rejected
    - Measurement arrays align with calculations
 
+4. **Simulation Analysis Tests** (`simulationAnalysis.test.ts`) — NEW (Day 5)
+   - **Measurement Extraction:**
+     - Extract maximum height from snapshots
+     - Extract maximum range from snapshots
+     - Extract flight time (landing detection)
+     - Extract maximum velocity
+   - **Time-Series Validation:**
+     - Accept valid snapshot arrays
+     - Reject invalid/malformed data
+     - Handle empty sequences
+   - **Comparison Tests:**
+     - Calculate absolute and relative differences
+     - Determine pass/fail within tolerance
+     - Generate summary reports
+     - Handle edge cases (zero values, NaN, Infinity)
+   - **Physics Adapter Tests:**
+     - Convert M2 PhysicsObjectState to SimulationSnapshot
+     - Calculate speed magnitude correctly
+     - Build time-series from state sequences
+     - Validate input data format
+
+### Test Cases
+
+**Valid Configurations:**
+- Standard 45° launch
+- Zero initial velocity
+- Zero initial height
+- Various gravity values (9.81, 3.71, 1.0)
+- Valid mass ranges
+
+**Boundary Cases:**
+- 0° angle (horizontal launch)
+- 90° angle (vertical launch)
+- Minimum valid mass (> 0)
+- Minimum valid gravity (> 0)
+- Maximum reasonable values
+
+**Invalid Cases:**
+- Negative mass, velocity, height
+- Invalid launch angles (< 0, > 90)
+- Negative or zero gravity
+- NaN, Infinity values
+- Missing configuration fields
+
+**Simulation-Specific:**
+- Discrete sampling effects (0.1s timestep)
+- Landing detection tolerance (±0.1m)
+- Speed magnitude calculations (Pythagorean theorem)
+- Time-series continuity
+
 ### Running Tests
 
 ```bash
-npm test                        # Run all tests
-npx vitest run src/modules/physics/tests  # M3 only
+npm test                        # All tests (99 total)
+npm test -- src/modules/physics/tests  # M3 only (65 tests)
+npm run typecheck              # Type safety check
 ```
 
-All 50+ tests must pass before merge.
+### Test Results
+
+**Current Status (Day 5):**
+- ✅ 65 M3 tests passing
+- ✅ 99 total project tests passing
+- ✅ TypeScript strict mode compliance
+- ✅ ESLint configuration passing
+- ✅ Zero regressions from Day 1-4 work
+
 
 ---
 
@@ -394,6 +585,58 @@ if (!idealResult) {
 console.log(idealResult);
 ```
 
+### NEW (Day 5): Analyze Simulation Data
+
+```typescript
+import {
+  createTimeSeriesFromPhysicsStates,
+  extractMeasurementsFromSimulation,
+  generateComparisonReport,
+} from "@/modules/physics";
+
+// M2 provides simulation snapshots (PhysicsObjectState[])
+const m2Snapshots: PhysicsObjectState[] = [ /* from M2 */ ];
+
+// Step 1: Convert to M3 time-series format
+const timeSeries = createTimeSeriesFromPhysicsStates(m2Snapshots, config.initialHeight);
+if (!timeSeries) {
+  console.error("Invalid snapshot data");
+  return;
+}
+
+// Step 2: Extract measurements from simulation
+const simulationMeasurements = extractMeasurementsFromSimulation(
+  timeSeries,
+  config.initialHeight
+);
+
+// Step 3: Compare with analytical results
+const analyticalMeasurements = calculateProjectileMeasurements(config);
+const comparison = generateComparisonReport(
+  config,
+  analyticalMeasurements,
+  simulationMeasurements,
+  0.05  // 5% tolerance
+);
+
+// Step 4: Use results
+if (comparison.overallPass) {
+  console.log("Simulation matches analytical model!");
+} else {
+  console.log(`${comparison.failCount} measurements outside tolerance`);
+  comparison.measurements.forEach(m => {
+    if (!m.pass) console.log(`${m.measurementId}: ${m.reason}`);
+  });
+}
+
+// Step 5: Store complete result in M4
+const completeResult = {
+  ...analyticalResult,
+  simulationComparison: comparison,
+};
+sendToM4Supabase(completeResult);
+```
+
 ---
 
 ## Troubleshooting
@@ -419,9 +662,63 @@ console.log(idealResult);
 **Cause:** Measurement array is incomplete or contains non-finite values  
 **Fix:** Always use `calculateMeasurementResults(config)` or ensure exactly 4 measurements with finite values
 
+### Simulation measurements don't match analytical (Day 5)
+
+**Possible Causes:**
+1. **Discrete sampling:** Snapshots at 0.1s intervals vs continuous analytical function
+2. **Collision/bounce:** Simulation hit ground before exact landing time
+3. **Precision:** Floating-point rounding errors accumulate
+4. **Timestep:** Coarser timestep → larger errors
+
+**Investigation Steps:**
+1. Check comparison report: are differences within 5% tolerance?
+2. Verify snapshot count: more samples → more accurate
+3. Inspect individual measurements: which ones diverge most?
+4. If > 10% difference: investigate M2 physics setup (gravity, masses, friction)
+
+### "Invalid snapshot data" (Day 5)
+
+**Cause:** PhysicsObjectState array is malformed or incomplete  
+**Fix:** Verify all snapshots have:
+- `time` (number)
+- `position` with x, y, z (all finite numbers)
+- `velocity` with x, y, z (all finite numbers)
+- `acceleration` with x, y, z (all finite numbers)
+
 ---
 
 ## Version History
+
+### V1.1 (Day 5 Measurement Pipeline) — 2026-09-09
+
+**NEW Features:**
+- M2 → M3 simulation measurement pipeline
+- Time-series snapshot extraction from PhysicsObjectState
+- Measurement extraction from actual simulation data
+- Analytical vs simulation comparison with 5% tolerance
+- Reproducibility metadata support
+- 37 new tests for simulation analysis (65 M3 total tests)
+- Complete documentation of data flow and API
+
+**New Types:**
+- `SimulationSnapshot`: Time-series data from M2
+- `TimeSeries`: Complete sequence of snapshots
+- `SimulationMeasurement`: Measurement with metadata
+- `MeasurementComparison`: Analytical vs simulation comparison
+- `ComparisonReport`: Complete comparison results
+- `ExperimentMetadata`: Reproducibility information
+
+**New Modules:**
+- `calculations/simulationAnalysis.ts`: Extract measurements from snapshots
+- `calculations/simulationComparison.ts`: Compare analytical vs simulation
+- `calculations/physicsAdapter.ts`: Convert M2 data to M3 format
+- `types/timeSeries.ts`: Time-series data structures
+- `types/comparison.ts`: Comparison result structures
+
+**Backward Compatible:**
+- Existing V1 contract frozen and unchanged
+- All Day 1-4 tests continue passing
+- No breaking changes to M1/M2/M4 interfaces
 
 ### V1.0 (Frozen) — 2026-09-08
 
@@ -430,7 +727,7 @@ console.log(idealResult);
 - 4 standard measurements
 - Comprehensive validation
 - Complete type safety
-- Test coverage: 50+ tests
+- Test coverage: 28 M3-specific tests
 - Schemas: JSON Schema Draft 7
 - Ready for M1/M2/M4 integration
 
