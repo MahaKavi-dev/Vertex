@@ -190,12 +190,6 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.lastForce.clear();
     this.lastAcceleration.clear();
     this.lifecycle = 'READY';
-    this.trajectorySamples.clear();
-    this.events.length = 0;
-    this.runtimeFlags.clear();
-    for (const objectId of this.bodies.keys()) this.runtimeFlags.set(objectId, { isLanded: false, isCompleted: false, lastSampleTime: -Infinity });
-    this.lastForce.clear();
-    this.lastAcceleration.clear();
   }
 
   getObjectState(objectId: string): PhysicsObjectState | undefined {
@@ -271,29 +265,6 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   getSimulationTime(): number { return this.simulationTime; }
   getLifecycle(): SimulationLifecycle { return this.lifecycle; }
 
-  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[] {
-    return [...(this.trajectorySamples.get(objectId) ?? [])];
-  }
-
-  getAllTrajectorySamples(): PhysicsTrajectorySample[] {
-    return [...this.bodies.keys()].flatMap((objectId) => this.getTrajectorySamples(objectId));
-  }
-
-  getEvents(): PhysicsEvent[] {
-    return [...this.events];
-  }
-
-  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void {
-    const listeners = this.listeners.get(eventType) ?? new Set();
-    listeners.add(listener);
-    this.listeners.set(eventType, listeners);
-    return () => this.off(eventType, listener);
-  }
-
-  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void {
-    this.listeners.get(eventType)?.delete(listener);
-  }
-
   dispose(): void {
     this.disposed = true;
     this.world?.free(); this.world = undefined; this.bodies.clear(); this.colliders.clear(); this.bodyDefinitions.clear();
@@ -353,6 +324,10 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
 
   private findColliderId(handle: number): string | undefined {
     return [...this.colliders].find(([, collider]) => collider.handle === handle)?.[0];
+  }
+
+  private hasColliderForBody(objectId: string): boolean {
+    return [...this.colliderDefinitions.values()].some((definition) => definition.bodyId === objectId);
   }
 
   private toVector(value: { x: number; y: number; z: number }): Vector3 {
@@ -419,7 +394,12 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
       const state = this.getObjectState(objectId);
       if (!state) continue;
       const runtime = this.runtimeFlags.get(objectId) ?? { isLanded: false, isCompleted: false, lastSampleTime: -Infinity };
-      if (!runtime.isLanded && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
+      if (
+        !runtime.isLanded &&
+        this.hasColliderForBody(objectId) &&
+        state.position.y <= 0.05 &&
+        state.velocity.y <= 0.05
+      ) {
         runtime.isLanded = true;
         const landingEvent: PhysicsEvent = {
           type: 'landing',
