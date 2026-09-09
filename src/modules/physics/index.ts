@@ -7,4 +7,6 @@ export * from "./measurements/measurementDefinitions";
 export * from "./types/experiment";
 export * from "./types/timeSeries";
 export * from "./types/comparison";
+export * from "./types/genericExperiment";
+export * from "./types/genericAnalysis";
 export * from "./validation/experimentValidator";

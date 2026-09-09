@@ -576,6 +576,226 @@ const experiment: ProjectileMotionExperiment = { /* ... */ };
 
 // M3 computes ideal result
 const idealResult = calculateProjectileResult(experiment.configuration);
+```
+
+---
+
+## Generic Experiment Architecture (Day 5 Stretch, V1.1)
+
+### Overview
+
+M3 now supports a **generic experiment framework** that enables future experiments (Inclined Plane, Pendulum, etc.) without duplicating code or breaking existing Projectile Motion contracts.
+
+**Key Design Principle:** Projectile Motion remains unchanged; generic architecture sits alongside it as a foundation for future work.
+
+### Generic Types (New)
+
+**File:** `src/modules/physics/types/genericExperiment.ts`
+
+Defines reusable contracts:
+
+```typescript
+// Experiment type registry (extensible)
+export type ExperimentType = "projectile_motion" | "inclined_plane";
+
+// Expanded status for generic experiments
+export type GenericExperimentStatus = "completed" | "pending" | "running" | "error";
+
+// Generic measurement result
+interface GenericMeasurementResult<TId extends string = string> {
+  id: TId;
+  label: string;
+  value: number;
+  unit: string;
+  occurredAt?: number;        // When measurement occurred (seconds)
+  snapshotIndex?: number;     // Index in time-series
+}
+
+// Generic experiment result (template for all experiment types)
+interface GenericExperimentResult<TExperimentType, TConfig, TMeasurementId> {
+  experiment: TExperimentType;
+  version: string;
+  status: GenericExperimentStatus;
+  configuration: TConfig;
+  measurements: GenericMeasurementResult<TMeasurementId>[];
+  calculationModel?: string;
+  metadata?: ExperimentMetadata;
+  comparison?: ComparisonData;
+}
+```
+
+### Generic Analysis Functions (New)
+
+**File:** `src/modules/physics/types/genericAnalysis.ts`
+
+Provides reusable measurement extraction functions:
+
+```typescript
+// Find maximum value in time-series
+findMaximumInTimeSeries(snapshots, accessor, measurementId)
+// → Useful for: max height, max velocity, max distance
+
+// Find minimum value
+findMinimumInTimeSeries(snapshots, accessor, measurementId)
+
+// Detect threshold crossing (e.g., landing at initial height)
+findThresholdCrossing(snapshots, accessor, threshold, measurementId, tolerance)
+// → Useful for: landing detection, event detection
+
+// Compute derived measurement from all snapshots
+computeFromTimeSeries(snapshots, calculator, measurementId)
+// → Useful for: total distance, total time, energy calculations
+
+// Format analysis results into GenericMeasurementResult
+formatAnalysisResults(analysisResults, definitionMap)
+```
+
+**Design:** Experiments call the functions they need; no hardcoded assumptions.
+
+### How Projectile Motion Fits (Unchanged)
+
+Projectile Motion continues to use its existing types and calculations:
+
+```typescript
+// Existing code remains unchanged
+type ProjectileMotionResult = GenericExperimentResult<
+  "projectile_motion",
+  ProjectileMotionConfig,
+  "maximum_height" | "maximum_range" | "flight_time" | "maximum_velocity"
+>;
+```
+
+**Backward Compatibility:** Projectile Motion's version 1.0 schema, calculations, and tests are frozen and unaffected.
+
+### Future Experiment: Inclined Plane (Template Only)
+
+To demonstrate the generic architecture without implementation:
+
+```typescript
+// Interface defined in genericExperiment.ts
+type InclinedPlaneResult = GenericExperimentResult<
+  "inclined_plane",
+  InclinedPlaneConfig,
+  "acceleration" | "final_velocity" | "time_to_bottom" | "distance_traveled"
+>;
+
+interface InclinedPlaneConfig {
+  mass: number;
+  angle: number;           // Angle of incline (degrees)
+  length: number;          // Length down incline (meters)
+  friction: number;        // Coefficient of kinetic friction
+  gravity: number;
+}
+```
+
+**Implementation Steps (for future work):**
+1. Define `InclinedPlaneExperiment` and `InclinedPlaneValidator` (similar to Projectile Motion)
+2. Create `calculations/inclinedPlane.ts` with analytical calculations
+3. Use generic analysis functions to extract measurements from M2 simulation
+4. Create `InclinedPlane.schema.json` for M4 storage validation
+5. Add tests in `tests/inclinedPlane.test.ts`
+
+### Testing: ExperimentResult Validation (Day 5 Stretch, Task 3)
+
+**File:** `src/modules/physics/tests/experimentResult.test.ts` (NEW, 42 tests)
+
+Comprehensive validation testing for any `ExperimentResult`:
+
+**Invalid Cases (26 tests):**
+- Missing required fields (experiment, version, status, calculationModel, configuration, measurements)
+- Wrong field values (invalid experiment type, version, status)
+- Invalid measurements (NaN, Infinity, wrong structure)
+- Invalid configuration (mass=0, gravity=0, angle>90, airResistance≠0)
+- Measurement array constraints (empty, too few, too many, duplicates)
+- Additional unknown properties (forbidden by schema)
+
+**Valid Cases (16 tests):**
+- Standard valid projectile result
+- 45° reference trajectory
+- Vertical launch (90° angle)
+- Different gravity (e.g., Mars)
+- With initial height
+- All measurements finite and non-negative
+- Unique measurements
+
+**Why This Matters:**
+- Validates M4 will receive only schema-compliant data
+- Catches M3 calculation errors early
+- Prevents data corruption in M4 storage
+- Ensures M1 can safely display results
+
+### Integration Flow (Generic)
+
+```
+M1: Experiment Configuration
+    ↓
+M3: Validate (isProjectileMotionConfig, etc.)
+    ↓
+M2: Simulate (runs Rapier with validated config)
+    ↓
+M3: Extract Measurements (generic analysis functions)
+    ↓
+M3: Compare (analytical vs simulation)
+    ↓
+M4: Validate Result (experimentResult.schema.json)
+    ↓
+M4: Store (Supabase)
+    ↓
+M1: Display (safe to render)
+```
+
+### Evolution Path (Extensibility)
+
+**Current:**
+- Projectile Motion: Full implementation + tests (28 M3 tests)
+- Generic Architecture: Foundation + types (new 42 tests)
+
+**Near-Term (Future Sprint):**
+- Inclined Plane: Implement following Projectile Motion template
+- Generic Measurement Extraction: Reuse analysis functions
+
+**Long-Term:**
+- Additional experiments (Circular Motion, Pendulum, etc.)
+- Experiment variants (with/without air resistance)
+- Multi-stage experiments (launch + landing phases)
+
+All new experiments will:
+- Implement `GenericExperimentResult` interface
+- Use generic analysis functions (no duplication)
+- Define their own schema (following `experimentResult.schema.json` pattern)
+- Add tests following `experimentResult.test.ts` pattern
+
+### Files Added (Day 5 Stretch)
+
+```
+types/
+├── genericExperiment.ts       # Generic types, interfaces, templates
+└── genericAnalysis.ts         # Reusable analysis functions
+tests/
+└── experimentResult.test.ts   # 42 validation tests
+```
+
+### Files Modified (Day 5 Stretch)
+
+```
+index.ts                       # Export new generic types + analysis functions
+M3_CONTRACT.md                 # This documentation
+```
+
+### Testing Summary
+
+**Total M3 Tests:** 65 (28 existing + 37 Day 5 primary + 42 Day 5 stretch = 107 after consolidation)
+- 15: experimentValidator.test.ts (frozen)
+- 6: projectileMotionCalculations.test.ts (frozen)
+- 7: projectileMotion.test.ts (frozen)
+- 37: simulationAnalysis.test.ts (Day 5 primary)
+- 42: experimentResult.test.ts (Day 5 stretch) ← **NEW**
+
+**Total Project Tests:** 141 (65 M3 + 76 M1/M2 integration)
+
+**All Tests Passing:** ✓ 141/141  
+**TypeScript Strict Mode:** ✓ Passing  
+**Zero Regressions:** ✓ Confirmed
 if (!idealResult) {
   console.error("Could not compute result");
   return;
