@@ -1,10 +1,10 @@
 import type { PhysicsAdapter } from './PhysicsAdapter';
 import { RapierPhysicsAdapter } from './RapierPhysicsAdapter';
-import type { ColliderOptions, PhysicsObjectState, PhysicsWorldOptions, RigidBodyOptions, SimulationLifecycle, Vector3 } from './types';
+import type { ColliderOptions, PhysicsEvent, PhysicsEventType, PhysicsObjectState, PhysicsTrajectorySample, PhysicsWorldOptions, RigidBodyOptions, SimulationLifecycle, Vector3 } from './types';
 
 /** Application-facing physics capability layer. Rendering code consumes state snapshots only. */
 export class VertexPhysics {
-   private readonly adapter: PhysicsAdapter;
+  private readonly adapter: PhysicsAdapter;
 
   constructor(adapter: PhysicsAdapter = new RapierPhysicsAdapter()) {
     this.adapter = adapter;
@@ -27,5 +27,10 @@ export class VertexPhysics {
   getGravity(): Vector3 { return this.adapter.getGravity(); }
   getSimulationTime(): number { return this.adapter.getSimulationTime(); }
   getLifecycle(): SimulationLifecycle { return this.adapter.getLifecycle(); }
+  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[] { return this.adapter.getTrajectorySamples(objectId); }
+  getAllTrajectorySamples(): PhysicsTrajectorySample[] { return this.adapter.getAllTrajectorySamples(); }
+  getEvents(): PhysicsEvent[] { return this.adapter.getEvents(); }
+  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void { return this.adapter.on(eventType, listener); }
+  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void { this.adapter.off(eventType, listener); }
   dispose(): void { this.adapter.dispose(); }
 }

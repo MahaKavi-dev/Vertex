@@ -11,6 +11,53 @@ Currently, two official plugins are available:
 
 The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
+## M2 Physics Runtime Day 5
+
+The physics engine remains the source of truth for simulation state. M1 and M3 consume snapshots, trajectory samples, and events rather than Rapier objects directly.
+
+### Clean simulation state
+
+The public M2 state contract exposes application-level values only:
+
+- objectId
+- simulationTime
+- position
+- rotation
+- velocity
+- angularVelocity
+- acceleration
+- force
+- lifecycleStatus
+- isLanded
+- isCompleted
+
+This state is returned through the `VertexPhysics` API and is suitable for React rendering, telemetry display, and downstream experiment analysis.
+
+### Trajectory recording
+
+Trajectory sampling is recorded on the fixed simulation clock, not on React render frames. Samples are gathered at the runtime's fixed timestep and are retained until reset. Each sample contains the object's simulation time, position, velocity, acceleration, force, and lifecycle flags.
+
+The runtime stores trajectory data per object and supports exported samples for charts and measurement workflows without creating a second M3-only measurement model.
+
+### Events and landing behavior
+
+The runtime emits normalized physics events such as `landing` and `completion` using simulation time from M2. Landing is treated as a one-time condition while the body is near the ground and not rising; completion is emitted once after landing and the lifecycle advances to `COMPLETED`.
+
+The event stream is cleared on reset, and listeners are removed when the runtime is disposed.
+
+### Lifecycle and reset
+
+The lifecycle follows the runtime contract: `READY` → `RUNNING` → `PAUSED` → `RUNNING` → `COMPLETED` → `RESET`/`READY`.
+
+Reset rebuilds the world, clears trajectory samples, clears events, returns the world to `READY`, and restores the same initial configuration used for the run. This preserves reproducibility without a separate simulator.
+
+### M1 and M3 usage
+
+- M1 uses the state snapshots for object transforms and telemetry, and the recorded trajectory for graphs and visual overlays.
+- M3 consumes the runtime's actual simulation snapshots and trajectory records for analytical comparison and measurement work.
+
+The Rapier world remains an implementation detail of M2 and is not exposed to the application layer.
+
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:

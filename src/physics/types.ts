@@ -6,7 +6,28 @@ export interface Quaternion { x: number; y: number; z: number; w: number }
 
 export type RigidBodyType = 'dynamic' | 'static';
 export type ColliderShape = 'cuboid' | 'ball';
-export type SimulationLifecycle = 'READY' | 'RUNNING' | 'PAUSED' | 'STOPPED';
+export type SimulationLifecycle = 'READY' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'STOPPED';
+export type PhysicsEventType = 'collision' | 'contact' | 'impact' | 'landing' | 'completion' | 'reset' | 'restart';
+
+export interface PhysicsEvent {
+  type: PhysicsEventType;
+  objectId?: string;
+  simulationTime: number;
+  lifecycleStatus: SimulationLifecycle;
+  data?: Record<string, unknown>;
+}
+
+export interface PhysicsTrajectorySample {
+  objectId: string;
+  simulationTime: number;
+  position: Vector3;
+  velocity: Vector3;
+  acceleration: Vector3;
+  force: Vector3;
+  lifecycleStatus: SimulationLifecycle;
+  isLanded: boolean;
+  isCompleted: boolean;
+}
 
 /** A rendering-safe snapshot. The physics engine remains the source of these values. */
 export interface PhysicsObjectState {
@@ -17,8 +38,15 @@ export interface PhysicsObjectState {
   velocity: Vector3;
   /** Angular velocity in radians/s. */
   angularVelocity: Vector3;
+  /** Net acceleration in m/s², including gravity. */
+  acceleration: Vector3;
+  /** Net force in newtons acting on the body. */
+  force: Vector3;
   /** Simulation time in seconds. */
   simulationTime: number;
+  lifecycleStatus: SimulationLifecycle;
+  isLanded: boolean;
+  isCompleted: boolean;
 }
 
 export interface RigidBodyOptions {
