@@ -89,10 +89,10 @@ export const validateProjectileMotionConfig = (
       message: "Initial height must be greater than or equal to 0.",
     });
   }
-  if (!isFiniteNumber(candidate.airResistance) || candidate.airResistance < 0) {
+  if (!isFiniteNumber(candidate.airResistance) || candidate.airResistance !== 0) {
     errors.push({
       field: "airResistance",
-      message: "Air resistance must be greater than or equal to 0.",
+      message: "V1 requires air resistance to be exactly 0.",
     });
   }
 
