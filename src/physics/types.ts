@@ -8,13 +8,29 @@ export type RigidBodyType = 'dynamic' | 'static';
 export type ColliderShape = 'cuboid' | 'ball';
 /** Valid runtime phases. A world is editable before initialization and complete only when its scenario finishes. */
 export type SimulationLifecycle = 'EDITING' | 'READY' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'STOPPED';
+export type PhysicsEventType = 'collision' | 'contact' | 'impact' | 'landing' | 'completion' | 'reset' | 'restart';
 
 export interface PhysicsEvent {
-  type: 'collision' | 'landing';
+  type: PhysicsEventType;
   simulationTime: number;
-  objectAId: string;
-  objectBId: string;
-  phase: 'started' | 'stopped';
+  lifecycleStatus: SimulationLifecycle;
+  objectAId?: string;
+  objectBId?: string;
+  objectId?: string;
+  phase?: 'started' | 'stopped';
+  data?: Record<string, unknown>;
+}
+
+export interface PhysicsTrajectorySample {
+  objectId: string;
+  simulationTime: number;
+  position: Vector3;
+  velocity: Vector3;
+  acceleration: Vector3;
+  force: Vector3;
+  lifecycleStatus: SimulationLifecycle;
+  isLanded: boolean;
+  isCompleted: boolean;
 }
 
 /** A rendering-safe snapshot. The physics engine remains the source of these values. */
@@ -26,11 +42,16 @@ export interface PhysicsObjectState {
   velocity: Vector3;
   /** Angular velocity in radians/s. */
   angularVelocity: Vector3;
-  /** Change in linear velocity over the most recent fixed tick, in m/s². */
+  /** Net acceleration in m/s², including gravity. */
   acceleration: Vector3;
+  /** Net force in newtons acting on the body. */
+  force: Vector3;
   /** Simulation time in seconds. */
   simulationTime: number;
   lifecycle: SimulationLifecycle;
+  lifecycleStatus: SimulationLifecycle;
+  isLanded: boolean;
+  isCompleted: boolean;
 }
 
 /** A renderer-safe runtime snapshot; it contains no Rapier handles or engine internals. */

@@ -1,4 +1,7 @@
-import type { SimulationSnapshot, TimeSeries, SimulationMeasurement } from "../types/timeSeries";
+import type { SimulationSnapshot, TimeSeries, SimulationMeasurement, SimulationEvent } from "../types/timeSeries";
+import type { ExperimentMetadata } from "../types/comparison";
+import type { ProjectileMotionConfig } from "../types/experiment";
+import { calculateProjectileMeasurements } from "./projectileMotion";
 
 /**
  * M3 Simulation Analysis Module
@@ -91,8 +94,23 @@ export const extractMaximumRangeFromSimulation = (
 export const extractFlightTimeFromSimulation = (
   snapshots: readonly SimulationSnapshot[],
   initialHeight: number,
+  events: readonly SimulationEvent[] = [],
 ): { value: number; occurredAt: number; snapshotIndex: number } | undefined => {
   if (snapshots.length === 0) return undefined;
+
+  // A landing event is emitted by M2's projectile scenario at ground impact.
+  // It is authoritative over sampled heights, which can miss the impact tick.
+  const landing = events.find((event) => event.type === "landing" && Number.isFinite(event.time));
+  if (landing) {
+    const snapshotIndex = snapshots.reduce(
+      (nearest, snapshot, index) =>
+        Math.abs(snapshot.time - landing.time) < Math.abs(snapshots[nearest].time - landing.time)
+          ? index
+          : nearest,
+      0,
+    );
+    return { value: landing.time, occurredAt: landing.time, snapshotIndex };
+  }
 
   // Start searching after first snapshot (need motion to detect landing)
   for (let i = 1; i < snapshots.length; i++) {
@@ -164,7 +182,7 @@ export const extractMeasurementsFromSimulation = (
 
   const maxHeight = extractMaximumHeightFromSimulation(snapshots);
   const maxRange = extractMaximumRangeFromSimulation(snapshots, initialHeight);
-  const flightTime = extractFlightTimeFromSimulation(snapshots, initialHeight);
+  const flightTime = extractFlightTimeFromSimulation(snapshots, initialHeight, timeSeries.events);
   const maxVelocity = extractMaximumVelocityFromSimulation(snapshots);
 
   return [
@@ -201,6 +219,24 @@ export const extractMeasurementsFromSimulation = (
     },
   ];
 };
+
+/** Build reproducibility metadata only from supplied run data; no IDs or timestamps are invented. */
+export const createExperimentMetadataFromSimulation = (
+  config: ProjectileMotionConfig,
+  timeSeries: TimeSeries,
+  run: { runId?: string; timestamp?: string; fixedTimeStep?: number; notes?: string } = {},
+): ExperimentMetadata => ({
+  ...(run.runId === undefined ? {} : { runId: run.runId }),
+  ...(run.timestamp === undefined ? {} : { timestamp: run.timestamp }),
+  configuration: { ...config },
+  simulationInfo: {
+    duration: timeSeries.duration,
+    snapshotCount: timeSeries.sampleCount,
+    ...(run.fixedTimeStep === undefined ? {} : { fixedTimeStep: run.fixedTimeStep }),
+  },
+  analyticalMeasurements: calculateProjectileMeasurements(config),
+  ...(run.notes === undefined ? {} : { notes: run.notes }),
+});
 
 /**
  * Validate that simulation snapshots have required fields and are usable.

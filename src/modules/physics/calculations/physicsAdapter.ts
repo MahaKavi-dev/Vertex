@@ -1,5 +1,9 @@
-import type { PhysicsObjectState, Vector3 } from "../../../physics/types";
-import type { SimulationSnapshot, TimeSeries } from "../types/timeSeries";
+import type { PhysicsEvent, PhysicsObjectState, Vector3 } from "../../../physics/types";
+import type { SimulationHeightReference, SimulationSnapshot, TimeSeries } from "../types/timeSeries";
+
+const normalizeHeightReference = (
+  heightReference: SimulationHeightReference | number,
+): SimulationHeightReference => typeof heightReference === "number" ? {} : heightReference;
 
 /**
  * Convert M2 PhysicsObjectState to M3 SimulationSnapshot.
@@ -15,15 +19,16 @@ import type { SimulationSnapshot, TimeSeries } from "../types/timeSeries";
  * - Z: lateral (usually 0 for 2D projectile)
  *
  * @param state - Physics object state from M2 Rapier
- * @param _initialHeight - Starting height for relative height calculation (reserved for future use)
+ * @param heightReference - Collider information needed to convert center Y to reference height
  * @returns SimulationSnapshot ready for M3 analysis
  */
 export const convertPhysicsStateToSnapshot = (
   state: PhysicsObjectState,
-  _initialHeight: number = 0,
+  heightReference: SimulationHeightReference | number = {},
 ): SimulationSnapshot => {
   void _initialHeight;
   const { position, velocity, acceleration, simulationTime } = state;
+  const reference = normalizeHeightReference(heightReference);
 
   // Calculate speed magnitude: √(vx² + vy² + vz²)
   const speed = Math.sqrt(velocity.x ** 2 + velocity.y ** 2 + velocity.z ** 2);
@@ -33,7 +38,7 @@ export const convertPhysicsStateToSnapshot = (
     position,
     velocity,
     acceleration,
-    height: position.y,
+    height: position.y - (reference.colliderRadius ?? 0),
     distance: Math.abs(position.x), // Horizontal range (absolute value)
     speed,
   };
@@ -48,7 +53,8 @@ export const convertPhysicsStateToSnapshot = (
  */
 export const convertPhysicsStatesToTimeSeries = (
   states: readonly PhysicsObjectState[],
-  initialHeight: number = 0,
+  heightReference: SimulationHeightReference | number = {},
+  events: readonly PhysicsEvent[] = [],
 ): TimeSeries => {
   if (states.length === 0) {
     return {
@@ -61,7 +67,7 @@ export const convertPhysicsStatesToTimeSeries = (
     };
   }
 
-  const snapshots = states.map((state) => convertPhysicsStateToSnapshot(state, initialHeight));
+  const snapshots = states.map((state) => convertPhysicsStateToSnapshot(state, heightReference));
 
   const startTime = snapshots[0].time;
   const endTime = snapshots[snapshots.length - 1].time;
@@ -69,7 +75,9 @@ export const convertPhysicsStatesToTimeSeries = (
 
   return {
     snapshots,
-    events: [], // Events would be added separately if available
+    events: events
+      .filter((event) => event.type === "landing" || event.type === "collision")
+      .map((event): import("../types/timeSeries").SimulationEvent => ({ type: event.type, time: event.simulationTime })),
     startTime,
     endTime,
     duration,
@@ -127,12 +135,13 @@ function isVector3(obj: unknown): obj is Vector3 {
  */
 export const createTimeSeriesFromPhysicsStates = (
   states: unknown,
-  initialHeight: number = 0,
+  heightReference: SimulationHeightReference | number = {},
+  events: readonly PhysicsEvent[] = [],
 ): TimeSeries | undefined => {
   if (!Array.isArray(states)) return undefined;
 
   const validStates = states.filter(isValidPhysicsObjectState);
   if (validStates.length === 0) return undefined;
 
-  return convertPhysicsStatesToTimeSeries(validStates, initialHeight);
+  return convertPhysicsStatesToTimeSeries(validStates, heightReference, events);
 };

@@ -36,7 +36,10 @@ export async function saveExperiment(
     const { error: profileErr } = await supabase.from('profiles').upsert(
       {
         id: user.id,
-        display_name: user.user_metadata?.display_name || user.email || 'Student Researcher',
+        display_name:
+          user.user_metadata?.display_name ||
+          user.email ||
+          'Student Researcher',
       },
       { onConflict: 'id' }
     );
@@ -87,11 +90,64 @@ export async function getSavedExperiments(): Promise<SavedExperiment[]> {
   return (data as SavedExperiment[]) ?? [];
 }
 
-export async function getExperimentById(id: string): Promise<SavedExperiment | null> {
+export async function getExperimentById(
+  id: string
+): Promise<SavedExperiment | null> {
   const { data, error } = await supabase
     .from('experiments')
     .select('*')
     .eq('id', id)
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data as SavedExperiment;
+}
+
+/**
+ * Backwards-compatible alias used by older code.
+ */
+export async function getExperiments(): Promise<SavedExperiment[]> {
+  return getSavedExperiments();
+}
+
+/**
+ * Backwards-compatible alias used by older code.
+ */
+export async function getExperiment(
+  id: string
+): Promise<SavedExperiment | null> {
+  return getExperimentById(id);
+}
+
+export async function updateExperiment(
+  id: string,
+  updates: {
+    name?: string;
+    description?: string;
+    experimentType?: string;
+    configuration?: Record<string, unknown>;
+  }
+): Promise<SavedExperiment> {
+  const { data, error } = await supabase
+    .from('experiments')
+    .update({
+      ...(updates.name !== undefined && { name: updates.name }),
+      ...(updates.description !== undefined && {
+        description: updates.description,
+      }),
+      ...(updates.experimentType !== undefined && {
+        experiment_type: updates.experimentType,
+      }),
+      ...(updates.configuration !== undefined && {
+        configuration: updates.configuration,
+      }),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .select()
     .single();
 
   if (error) {
@@ -111,4 +167,3 @@ export async function deleteExperiment(id: string): Promise<void> {
     throw error;
   }
 }
-
