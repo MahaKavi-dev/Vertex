@@ -439,7 +439,7 @@ describe("convertPhysicsStateToSnapshot", () => {
   it("converts M2 center height to experiment/reference height when its collider radius is supplied", () => {
     const state: PhysicsObjectState = {
       objectId: "projectile", position: { x: 0, y: 2.18, z: 0 }, velocity: { x: 0, y: 0, z: 0 },
-      acceleration: { x: 0, y: -9.81, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, simulationTime: 0, lifecycle: "READY",
+      acceleration: { x: 0, y: -9.81, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, simulationTime: 0, lifecycle: "READY", lifecycleStatus: "READY", force: { x: 0, y: 0, z: 0 }, isLanded: false, isCompleted: false,
     };
     expect(convertPhysicsStateToSnapshot(state, { colliderRadius: 0.18 }).height).toBeCloseTo(2, 10);
   });
@@ -453,6 +453,10 @@ describe("convertPhysicsStateToSnapshot", () => {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
       simulationTime: 1.0,
       lifecycle: "RUNNING",
+      lifecycleStatus: "RUNNING",
+      force: { x: 0, y: 0, z: 0 },
+      isLanded: false,
+      isCompleted: false,
     };
 
     const snapshot = convertPhysicsStateToSnapshot(state, 0);
@@ -474,6 +478,10 @@ describe("convertPhysicsStateToSnapshot", () => {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
       simulationTime: 0,
       lifecycle: "READY",
+      lifecycleStatus: "READY",
+      force: { x: 0, y: 0, z: 0 },
+      isLanded: false,
+      isCompleted: false,
     };
 
     const snapshot = convertPhysicsStateToSnapshot(state);
@@ -491,6 +499,10 @@ describe("convertPhysicsStateToSnapshot", () => {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
       simulationTime: 0,
       lifecycle: "READY",
+      lifecycleStatus: "READY",
+      force: { x: 0, y: 0, z: 0 },
+      isLanded: false,
+      isCompleted: false,
     };
 
     const snapshot = convertPhysicsStateToSnapshot(state, 10);
@@ -510,6 +522,10 @@ describe("isValidPhysicsObjectState", () => {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
       simulationTime: 0,
       lifecycle: "READY",
+      lifecycleStatus: "READY",
+      force: { x: 0, y: 0, z: 0 },
+      isLanded: false,
+      isCompleted: false,
     };
 
     expect(isValidPhysicsObjectState(state)).toBe(true);
@@ -539,10 +555,14 @@ describe("createTimeSeriesFromPhysicsStates", () => {
   it("carries actual M2 landing events and reference-height snapshots into M3 analysis", () => {
     const state: PhysicsObjectState = {
       objectId: "projectile", position: { x: 4, y: 0.18, z: 0 }, velocity: { x: 2, y: 0, z: 0 },
-      acceleration: { x: 0, y: -9.81, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, simulationTime: 1.25, lifecycle: "COMPLETED",
+      acceleration: { x: 0, y: -9.81, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, simulationTime: 1.25, lifecycle: "COMPLETED", lifecycleStatus: "COMPLETED", force: { x: 0, y: 0, z: 0 }, isLanded: true, isCompleted: true,
     };
-    const timeSeries = createTimeSeriesFromPhysicsStates([state], { colliderRadius: 0.18 }, [{ type: "landing", simulationTime: 1.2, objectAId: "projectile", objectBId: "ground", phase: "started" }]);
+    const timeSeries = createTimeSeriesFromPhysicsStates([state], { colliderRadius: 0.18 }, [
+      { type: "landing", simulationTime: 1.2, data: { source: "ground-impact" } },
+      { type: "completion", simulationTime: 1.2 },
+    ]);
     expect(timeSeries?.snapshots[0].height).toBeCloseTo(0, 10);
+    expect(timeSeries?.events).toEqual([{ type: "landing", time: 1.2, data: { source: "ground-impact" } }]);
     expect(extractMeasurementsFromSimulation(timeSeries!, 0).find((measurement) => measurement.id === "flight_time")?.value).toBe(1.2);
   });
   it("converts array of PhysicsObjectState to TimeSeries", () => {
@@ -556,6 +576,10 @@ describe("createTimeSeriesFromPhysicsStates", () => {
         rotation: { x: 0, y: 0, z: 0, w: 1 },
         simulationTime: 0,
         lifecycle: "RUNNING",
+        lifecycleStatus: "RUNNING",
+        force: { x: 0, y: 0, z: 0 },
+        isLanded: false,
+        isCompleted: false,
       },
       {
         objectId: "p",
@@ -566,6 +590,10 @@ describe("createTimeSeriesFromPhysicsStates", () => {
         rotation: { x: 0, y: 0, z: 0, w: 1 },
         simulationTime: 0.1,
         lifecycle: "RUNNING",
+        lifecycleStatus: "RUNNING",
+        force: { x: 0, y: 0, z: 0 },
+        isLanded: false,
+        isCompleted: false,
       },
     ];
 

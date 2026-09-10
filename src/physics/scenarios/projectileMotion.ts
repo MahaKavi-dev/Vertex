@@ -99,6 +99,7 @@ if (
     this.events.push({
       type: 'landing',
       simulationTime: this.physics.getSimulationTime(),
+      lifecycleStatus: this.physics.getLifecycle(),
       objectAId: PROJECTILE_OBJECT_ID,
       objectBId: GROUND_OBJECT_ID,
       phase: 'started',
