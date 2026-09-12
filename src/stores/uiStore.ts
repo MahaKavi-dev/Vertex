@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { ProjectileMotionConfig } from "../modules/physics/types/experiment";
+import type { ExperimentType } from "../modules/physics/types/genericExperiment";
 import type {
   SimulationMeasurement,
   SimulationSnapshot,
@@ -42,6 +43,8 @@ interface UIState {
   resetKey: number;
   replayKey: number;
   cameraResetKey: number;
+
+  selectedExperiment: ExperimentType;
 
   projectileConfig: ProjectileMotionConfig;
 
@@ -88,6 +91,8 @@ interface UIState {
   setAIError: (error: string | null) => void;
   clearAIState: () => void;
   resetCameraView: () => void;
+
+  setSelectedExperiment: (experiment: ExperimentType) => void;
 
   setProjectileConfig: (
     config: ProjectileMotionConfig
@@ -146,6 +151,8 @@ export const useUIStore = create<UIState>((set) => ({
   resetKey: 0,
   replayKey: 0,
   cameraResetKey: 0,
+
+  selectedExperiment: "projectile_motion",
 
   projectileConfig: {
     mass: 2,
@@ -351,7 +358,19 @@ export const useUIStore = create<UIState>((set) => ({
     set((state) => ({
       cameraResetKey: state.cameraResetKey + 1,
     })),
-
+    setSelectedExperiment: (experiment) =>
+    set({
+      selectedExperiment: experiment,
+      simulationRunning: false,
+      simulationCompleted: false,
+      simulationTime: 0,
+      simulationSnapshots: [],
+      simulationMeasurements: [],
+      simulationError: null,
+      aiExplanation: null,
+      aiLoading: false,
+      aiError: null,
+    }),
   setProjectileConfig: (config) =>
     set((state) => ({
       projectileConfig: config,
@@ -397,4 +416,4 @@ export const useUIStore = create<UIState>((set) => ({
     set({
       experimentDescription: description,
     }),
-}));
+}));
