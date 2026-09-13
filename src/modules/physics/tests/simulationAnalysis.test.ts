@@ -558,8 +558,8 @@ describe("createTimeSeriesFromPhysicsStates", () => {
       acceleration: { x: 0, y: -9.81, z: 0 }, force: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, simulationTime: 1.25, lifecycle: "COMPLETED", lifecycleStatus: "COMPLETED", isLanded: true, isCompleted: true,
     };
     const timeSeries = createTimeSeriesFromPhysicsStates([state], { colliderRadius: 0.18 }, [
-      { type: "landing", simulationTime: 1.2, lifecycleStatus: "COMPLETED", data: { source: "ground-impact" }, objectAId: "projectile", objectBId: "ground", phase: "started" },
-      { type: "completion", simulationTime: 1.2, lifecycleStatus: "COMPLETED" },
+      { type: "landing", simulationTime: 1.2, data: { source: "ground-impact" } },
+      { type: "completion", simulationTime: 1.2 },
     ]);
     expect(timeSeries?.snapshots[0].height).toBeCloseTo(0, 10);
     expect(timeSeries?.events).toEqual([{ type: "landing", time: 1.2, data: { source: "ground-impact" } }]);

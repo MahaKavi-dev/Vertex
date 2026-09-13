@@ -265,10 +265,6 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.listeners.get(eventType)?.delete(listener);
   }
 
-  getGravity(): Vector3 { return copyVector(this.gravity); }
-  getSimulationTime(): number { return this.simulationTime; }
-  getLifecycle(): SimulationLifecycle { return this.lifecycle; }
-
   dispose(): void {
     this.disposed = true;
     this.world?.free(); this.world = undefined; this.bodies.clear(); this.colliders.clear(); this.bodyDefinitions.clear();
