@@ -4,22 +4,45 @@ import {
   Group,
   Vector3,
 } from "three";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { useUIStore } from "../../stores/uiStore";
 import { getProjectileState } from "../physics/PhysicsSimulation";
 
 export default function VelocityVector() {
   const groupRef = useRef<Group>(null);
+  const arrowRef = useRef<ArrowHelper | null>(null);
 
   const simulationRunning = useUIStore(
     (state) => state.simulationRunning
   );
 
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    const arrow = new ArrowHelper(
+      new Vector3(1, 0, 0),
+      new Vector3(0, 0, 0),
+      1,
+      0x22c55e
+    );
+
+    arrowRef.current = arrow;
+    group.add(arrow);
+
+    return () => {
+      group.clear();
+      arrow.dispose();
+      arrowRef.current = null;
+    };
+  }, []);
+
   useFrame(() => {
     const group = groupRef.current;
+    const arrow = arrowRef.current;
 
-    if (!group) return;
+    if (!group || !arrow) return;
 
     const state = getProjectileState();
 
@@ -36,9 +59,8 @@ export default function VelocityVector() {
       state.position.z * scale
     );
 
-    if (!simulationRunning) {
+    if (!simulationRunning && state.simulationTime === 0) {
       group.visible = true;
-      return;
     }
 
     const velocity = new Vector3(
@@ -49,8 +71,6 @@ export default function VelocityVector() {
 
     const speed = velocity.length();
 
-    group.clear();
-
     if (speed < 0.001) {
       group.visible = false;
       return;
@@ -59,20 +79,10 @@ export default function VelocityVector() {
     group.visible = true;
 
     const direction = velocity.normalize();
+    const arrowLength = Math.max(0.5, speed * scale);
 
-    const arrowLength = Math.max(
-      0.5,
-      speed * scale
-    );
-
-    const arrow = new ArrowHelper(
-      direction,
-      new Vector3(0, 0, 0),
-      arrowLength,
-      0x22c55e
-    );
-
-    group.add(arrow);
+    arrow.setDirection(direction);
+    arrow.setLength(arrowLength);
   });
 
   return <group ref={groupRef} />;

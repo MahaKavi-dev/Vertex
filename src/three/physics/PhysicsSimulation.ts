@@ -36,15 +36,7 @@ function setProjectileState(
   currentProjectileState = state;
 }
 
-function setSimulationTime(
-  state: PhysicsObjectState | null
-): void {
-  useUIStore
-    .getState()
-    .setSimulationTime(
-      state?.simulationTime ?? 0
-    );
-}
+
 
 function recordTrajectorySample(
   state: PhysicsObjectState | null
@@ -72,10 +64,14 @@ export function createProjectileSimulation(
   const projectileStates: PhysicsObjectState[] =
     [];
 
+  let lastUISnapshotTime = -1;
+  const UI_SNAPSHOT_INTERVAL = 0.05; // ~20Hz sampling rate for React/Zustand UI
+
   return {
     physics,
 
     initialize: async () => {
+      lastUISnapshotTime = -1;
       projectileTrajectorySamples = [];
       projectileStates.length = 0;
 
@@ -91,10 +87,10 @@ export function createProjectileSimulation(
         .setSimulationMeasurements([]);
 
       setProjectileState(currentState);
-      setSimulationTime(currentState);
 
       if (currentState) {
         projectileStates.push(currentState);
+        lastUISnapshotTime = -1;
 
         const snapshot =
           convertPhysicsStateToSnapshot(
@@ -102,17 +98,17 @@ export function createProjectileSimulation(
             { colliderRadius: 0.18 }
           );
 
-        useUIStore
-          .getState()
-          .setSimulationSnapshots([
-            snapshot,
-          ]);
+        useUIStore.setState({
+          simulationTime: currentState.simulationTime,
+          simulationSnapshots: [snapshot],
+        });
 
         recordTrajectorySample(currentState);
       } else {
-        useUIStore
-          .getState()
-          .setSimulationSnapshots([]);
+        useUIStore.setState({
+          simulationTime: 0,
+          simulationSnapshots: [],
+        });
       }
     },
 
@@ -125,30 +121,41 @@ export function createProjectileSimulation(
         ) ?? null;
 
       setProjectileState(currentState);
-      setSimulationTime(currentState);
 
       if (currentState) {
+        // Full resolution (60Hz) recorded for M3 analysis and trajectory samples
         projectileStates.push(currentState);
-
-        const snapshot =
-          convertPhysicsStateToSnapshot(
-            currentState,
-            { colliderRadius: 0.18 }
-          );
-
-        useUIStore.setState((state) => ({
-          simulationSnapshots: [
-            ...state.simulationSnapshots,
-            snapshot,
-          ],
-        }));
-
         recordTrajectorySample(currentState);
+
+        const isCompleted = scenario.lifecycle === "COMPLETED";
+        const timeSinceLastUI =
+          lastUISnapshotTime < 0
+            ? UI_SNAPSHOT_INTERVAL
+            : currentState.simulationTime - lastUISnapshotTime;
+
+        // Sampled UI update (~20Hz) or final completion step
+        if (isCompleted || timeSinceLastUI >= UI_SNAPSHOT_INTERVAL) {
+          lastUISnapshotTime = currentState.simulationTime;
+
+          const snapshot =
+            convertPhysicsStateToSnapshot(
+              currentState,
+              { colliderRadius: 0.18 }
+            );
+
+          useUIStore.setState((state) => ({
+            simulationTime: currentState!.simulationTime,
+            simulationSnapshots: [
+              ...state.simulationSnapshots,
+              snapshot,
+            ],
+          }));
+        }
       }
 
       /*
        * M3 analysis is performed once the actual
-       * M2 simulation has completed.
+       * M2 simulation has completed using full-resolution states.
        */
       if (
         scenario.lifecycle === "COMPLETED" &&
@@ -211,7 +218,7 @@ export function createProjectileSimulation(
       projectileStates.length = 0;
 
       setProjectileState(null);
-      setSimulationTime(null);
+      useUIStore.getState().setSimulationTime(0);
 
       useUIStore
         .getState()

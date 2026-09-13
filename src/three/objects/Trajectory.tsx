@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Line } from "@react-three/drei";
 import { useUIStore } from "../../stores/uiStore";
 
@@ -8,14 +9,16 @@ export default function Trajectory() {
     (state) => state.simulationSnapshots
   );
 
-  const points = simulationSnapshots.map(
-    (snapshot) =>
-      [
-        snapshot.position.x * SCALE,
-        0.3 + snapshot.position.y * SCALE,
-        snapshot.position.z * SCALE,
-      ] as [number, number, number]
-  );
+  const points = useMemo(() => {
+    return simulationSnapshots.map(
+      (snapshot) =>
+        [
+          snapshot.position.x * SCALE,
+          0.3 + snapshot.position.y * SCALE,
+          snapshot.position.z * SCALE,
+        ] as [number, number, number]
+    );
+  }, [simulationSnapshots]);
 
   if (points.length < 2) {
     return null;

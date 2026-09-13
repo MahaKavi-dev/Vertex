@@ -1,48 +1,68 @@
-import { useEffect,useState  } from "react";
+import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { RotateCcw, ChevronDown } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import {
+  RotateCcw,
+  ChevronDown,
+  Clock,
+  Sliders,
+  Eye,
+  BarChart3,
+  FlaskConical,
+  Sparkles,
+  Activity,
+  Layers,
+} from "lucide-react";
 
 import Toolbar from "../../components/layouts/Toolbar";
 import Sidebar from "../../components/layouts/Sidebar";
-import ExperimentPanel from "../../components/panels/ExperimentPanel";
 import { useUIStore } from "../../stores/uiStore";
 import PhysicsScene from "../../three/scene/PhysicsScene";
 import AnalysisDashboard from "../../components/panels/AnalysisDashboard";
 import SimulationGraphs from "../../components/panels/SimulationGraphs";
 import LiveTelemetry from "../../components/panels/LiveTelemetry";
 import ExperimentHistory from "../../components/panels/ExperimentHistory";
-import {EXPERIMENT_REGISTRY,
-type ExperimentId,
+import AIExplanationPanel from "../../components/panels/AIExplanationPanel";
+import {
+  EXPERIMENT_REGISTRY,
+  getExperimentDefinition,
 } from "../../modules/experiments/experimentRegistry";
+import type { ExperimentType } from "../../modules/physics/types/genericExperiment";
+import "./PhysicsLab.css";
 
-const elements = [
-  {
-    name: "Pendulum",
-    icon: "◉",
-  },
-  {
-    name: "Force",
-    icon: "↗",
-  },
-  {
-    name: "Magnet",
-    icon: "♢",
-  },
-  {
-    name: "Charge",
-    icon: "⚡",
-  },
-  {
-    name: "Incline",
-    icon: "◢",
-  },
-];
+type AnalysisTab = "telemetry" | "measurements" | "graphs" | "ai";
 
 export default function PhysicsLab() {
+  const [searchParams] = useSearchParams();
+  const expParam = searchParams.get("experiment") || searchParams.get("id");
+
   const setSidebarCollapsed = useUIStore((state) => state.setSidebarCollapsed);
   const resetCameraView = useUIStore((state) => state.resetCameraView);
-  const [selectedExperiment, setSelectedExperiment] =
-  useState<ExperimentId>("projectile_motion");
+
+  const selectedExperiment = useUIStore((state) => state.selectedExperiment);
+  const setSelectedExperiment = useUIStore((state) => state.setSelectedExperiment);
+
+  const simulationRunning = useUIStore((state) => state.simulationRunning);
+
+  const projectileConfig = useUIStore((state) => state.projectileConfig);
+  const setProjectileConfig = useUIStore((state) => state.setProjectileConfig);
+
+  const activePanel = useUIStore((state) => state.activePanel);
+  const [activeAnalysisTab, setActiveAnalysisTab] = useState<AnalysisTab>("telemetry");
+
+  // Visual overlay toggles (kept for experiment observation)
+  const [showTrajectory, setShowTrajectory] = useState(true);
+  const [showVectors, setShowVectors] = useState(true);
+  const [showMarkers, setShowMarkers] = useState(true);
+
+  // Sync route param to selected experiment if provided
+  useEffect(() => {
+    if (expParam) {
+      if (expParam === "horizontal_projectile" || expParam === "projectile_motion") {
+        setSelectedExperiment("projectile_motion");
+      }
+    }
+  }, [expParam, setSelectedExperiment]);
 
   useEffect(() => {
     if (window.innerWidth > 850) {
@@ -50,243 +70,221 @@ export default function PhysicsLab() {
     }
   }, [setSidebarCollapsed]);
 
-  const activePanel = useUIStore((state) => state.activePanel);
+  // Lookup active experiment registry definition
+  const expDefinition =
+    getExperimentDefinition(selectedExperiment) ||
+    getExperimentDefinition("horizontal_projectile") ||
+    EXPERIMENT_REGISTRY[0];
+
   const showHistory =
     activePanel === "my-experiments" ||
     activePanel === "recent" ||
     activePanel === "favorites";
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-        background: "var(--vertex-bg)",
-        color: "var(--vertex-text)",
-      }}
-    >
+    <div className="physics-lab-shell">
       {/* TOP TOOLBAR */}
-
       <Toolbar />
 
-      {/* MAIN WORKSPACE */}
-
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: "flex",
-          overflow: "hidden",
-        }}
-      >
-        {/* MAIN SIDEBAR */}
-
+      {/* MAIN WORKSPACE LAYOUT */}
+      <div className="lab-main-workspace">
+        {/* MAIN NAVIGATION SIDEBAR */}
         <Sidebar />
 
-        {/* ELEMENTS PANEL */}
-
-        <aside
-          className="physics-elements"
-          style={{
-            width: "145px",
-            flexShrink: 0,
-            padding: "12px 8px",
-            boxSizing: "border-box",
-            background: "var(--vertex-surface)",
-            borderRight: "1px solid var(--vertex-border)",
-            overflowY: "auto",
-          }}
-        >
-          {/* ELEMENTS */}
-
-          <div
-            style={{
-              color: "#475569",
-              fontSize: "10px",
-              fontWeight: 700,
-              letterSpacing: "0.8px",
-              marginBottom: "8px",
-              paddingLeft: "4px",
-            }}
-          >
-            ELEMENTS
-          </div>
-
-          {elements.map((element) => (
-            <button
-              key={element.name}
-              style={{
-                width: "100%",
-                height: "34px",
-                marginBottom: "4px",
-                border: "1px solid transparent",
-                borderRadius: "5px",
-                background: "var(--vertex-surface-3)",
-                color: "var(--vertex-text-muted)",
-                display: "flex",
-                alignItems: "center",
-                gap: "7px",
-                padding: "0 7px",
-                fontSize: "12px",
-                cursor: "pointer",
-                textAlign: "left",
-                transition: "all 0.15s ease",
-              }}
-              onMouseEnter={(event) => {
-                event.currentTarget.style.background =
-                  "var(--vertex-surface-2)";
-                event.currentTarget.style.borderColor =
-                  "var(--vertex-border)";
-                event.currentTarget.style.color =
-                  "var(--vertex-text-secondary)";
-              }}
-              onMouseLeave={(event) => {
-                event.currentTarget.style.background =
-                  "var(--vertex-surface-3)";
-                event.currentTarget.style.borderColor =
-                  "transparent";
-                event.currentTarget.style.color =
-                  "var(--vertex-text-muted)";
-              }}
-            >
-              <span
-                style={{
-                  width: "15px",
-                  textAlign: "center",
-                  color: "#60a5fa",
-                  flexShrink: 0,
-                }}
-              >
-                {element.icon}
+        {/* EXPERIMENT-CONTEXTUAL CONTROL PANEL (REPLACES GENERIC ELEMENTS) */}
+        <aside className="contextual-experiment-sidebar">
+          {/* CARD 1: EXPERIMENT METADATA */}
+          <div className="contextual-card">
+            <div className="contextual-card-title">
+              <FlaskConical size={13} />
+              <span>Experiment</span>
+            </div>
+            <div className="exp-meta-header">
+              <h3 className="exp-meta-name">{expDefinition.name}</h3>
+              <span className="exp-meta-category">{expDefinition.categoryName}</span>
+            </div>
+            <div className="exp-badges-row">
+              <span className="difficulty-tag">{expDefinition.difficulty}</span>
+              <span className="time-tag">
+                <Clock size={11} /> {expDefinition.estimatedTime}
               </span>
-
-              <span>{element.name}</span>
-            </button>
-          ))}
-
-          {/* MODELS */}
-
-          <div
-            style={{
-              marginTop: "20px",
-              color: "#475569",
-              fontSize: "10px",
-              fontWeight: 700,
-              letterSpacing: "0.8px",
-              marginBottom: "8px",
-              paddingLeft: "4px",
-            }}
-          >
-            MODELS
+            </div>
           </div>
 
-          <div
-            style={{
-              padding: "8px",
-              borderRadius: "5px",
-              background: "var(--vertex-surface-2)",
-              border: "1px solid var(--vertex-border-soft)",
-              color: "var(--vertex-text-muted)",
-              fontSize: "12px",
-              lineHeight: 1.5,
-            }}
-          >
-            Browse pre-built models
-          </div>
-
-          <button
-            style={{
-              width: "100%",
-              marginTop: "5px",
-              padding: "8px",
-              borderRadius: "5px",
-              background: "var(--vertex-input-bg)",
-              border: "1px solid var(--vertex-border-soft)",
-              color: "var(--vertex-blue-light)",
-              fontSize: "8px",
-              cursor: "pointer",
-              textAlign: "left",
-              lineHeight: 1.4,
-            }}
-          >
-            Projectile Motion →
-          </button>
-        </aside>
-
-        {/* 3D WORKSPACE */}
-
-        <main
-          className="physics-workspace"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            minHeight: 0,
-            position: "relative",
-            overflow: "hidden",
-            background: "var(--vertex-workspace-bg)",
-          }}
-        >
-          {/* EXPERIMENT SELECTOR & WORKSPACE INFO */}
-
-          <div
-            className="workspace-info"
-            style={{
-              position: "absolute",
-              top: "12px",
-              left: "12px",
-              zIndex: 10,
-              padding: "6px 10px",
-              borderRadius: "6px",
-              background: "color-mix(in srgb, var(--vertex-surface, #0f172a) 90%, transparent)",
-              border: "1px solid var(--vertex-border, rgba(51, 65, 85, 0.45))",
-              backdropFilter: "blur(6px)",
-              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            <div
-              style={{
-                fontSize: "8px",
-                fontWeight: 700,
-                letterSpacing: "0.6px",
-                color: "#64748b",
-                userSelect: "none",
-              }}
-            >
-              EXPERIMENT
+          {/* CARD 2: SETUP / INITIAL PARAMETERS */}
+          <div className="contextual-card">
+            <div className="contextual-card-title">
+              <Sliders size={13} />
+              <span>Setup Parameters</span>
             </div>
 
-            <div
-              style={{
-                position: "relative",
-                display: "flex",
-                alignItems: "center",
-                marginTop: "2px",
-              }}
-            >
+            <div className="param-input-group">
+              <div className="param-label-row">
+                <span>Initial Height (y₀)</span>
+                <span className="param-val-readout">{projectileConfig.initialHeight} m</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={50}
+                step={1}
+                value={projectileConfig.initialHeight}
+                onChange={(e) =>
+                  setProjectileConfig({
+                    ...projectileConfig,
+                    initialHeight: Number(e.target.value),
+                  })
+                }
+                className="param-slider"
+                disabled={simulationRunning}
+              />
+            </div>
+
+            <div className="param-input-group">
+              <div className="param-label-row">
+                <span>Initial Speed (v₀)</span>
+                <span className="param-val-readout">{projectileConfig.initialVelocity} m/s</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={50}
+                step={1}
+                value={projectileConfig.initialVelocity}
+                onChange={(e) =>
+                  setProjectileConfig({
+                    ...projectileConfig,
+                    initialVelocity: Number(e.target.value),
+                  })
+                }
+                className="param-slider"
+                disabled={simulationRunning}
+              />
+            </div>
+
+            <div className="param-input-group">
+              <div className="param-label-row">
+                <span>Gravity (g)</span>
+                <span className="param-val-readout">{projectileConfig.gravity} m/s²</span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={25}
+                step={0.1}
+                value={projectileConfig.gravity}
+                onChange={(e) =>
+                  setProjectileConfig({
+                    ...projectileConfig,
+                    gravity: Number(e.target.value),
+                  })
+                }
+                className="param-slider"
+                disabled={simulationRunning}
+              />
+            </div>
+          </div>
+
+          {/* CARD 3: OBSERVE / VISUAL OVERLAYS */}
+          <div className="contextual-card">
+            <div className="contextual-card-title">
+              <Eye size={13} />
+              <span>Observation Toggles</span>
+            </div>
+
+            <div className="observe-toggle-row">
+              <span>Trajectory Line</span>
+              <label className="toggle-switch">
+                <input
+                  type="checkbox"
+                  checked={showTrajectory}
+                  onChange={(e) => setShowTrajectory(e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+
+            <div className="observe-toggle-row">
+              <span>Velocity Vectors</span>
+              <label className="toggle-switch">
+                <input
+                  type="checkbox"
+                  checked={showVectors}
+                  onChange={(e) => setShowVectors(e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+
+            <div className="observe-toggle-row">
+              <span>Distance Markers</span>
+              <label className="toggle-switch">
+                <input
+                  type="checkbox"
+                  checked={showMarkers}
+                  onChange={(e) => setShowMarkers(e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+          </div>
+
+          {/* CARD 4: ANALYZE / PANEL SWITCHER */}
+          <div className="contextual-card">
+            <div className="contextual-card-title">
+              <BarChart3 size={13} />
+              <span>Analysis Views</span>
+            </div>
+
+            <div className="analyze-tab-buttons">
+              <button
+                type="button"
+                className={`analyze-tab-btn ${activeAnalysisTab === "telemetry" ? "active" : ""}`}
+                onClick={() => setActiveAnalysisTab("telemetry")}
+              >
+                <Activity size={12} /> Telemetry
+              </button>
+
+              <button
+                type="button"
+                className={`analyze-tab-btn ${activeAnalysisTab === "measurements" ? "active" : ""}`}
+                onClick={() => setActiveAnalysisTab("measurements")}
+              >
+                <Layers size={12} /> Results
+              </button>
+
+              <button
+                type="button"
+                className={`analyze-tab-btn ${activeAnalysisTab === "graphs" ? "active" : ""}`}
+                onClick={() => setActiveAnalysisTab("graphs")}
+              >
+                <BarChart3 size={12} /> Graphs
+              </button>
+
+              <button
+                type="button"
+                className={`analyze-tab-btn ${activeAnalysisTab === "ai" ? "active" : ""}`}
+                onClick={() => setActiveAnalysisTab("ai")}
+              >
+                <Sparkles size={12} /> AI Guide
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* CENTER 3D WORKSPACE */}
+        <main className="center-3d-workspace">
+          {/* EXPERIMENT SELECTOR OVERLAY */}
+          <div className="workspace-experiment-card">
+            <div className="workspace-card-label">EXPERIMENT</div>
+            <div className="workspace-select-wrapper">
               <select
                 value={selectedExperiment}
                 onChange={(event) =>
-                  setSelectedExperiment(event.target.value as ExperimentId)
+                  setSelectedExperiment(event.target.value as ExperimentType)
                 }
                 aria-label="Select experiment"
-                style={{
-                  appearance: "none",
-                  WebkitAppearance: "none",
-                  background: "transparent",
-                  border: "none",
-                  outline: "none",
-                  color: "#cbd5e1",
-                  fontSize: "11px",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  paddingRight: "16px",
-                  fontFamily: "inherit",
-                }}
+                className="workspace-exp-select"
               >
                 {EXPERIMENT_REGISTRY.map((experiment) => (
                   <option
@@ -294,8 +292,8 @@ export default function PhysicsLab() {
                     value={experiment.id}
                     disabled={!experiment.available}
                     style={{
-                      background: "#0f172a",
-                      color: experiment.available ? "#cbd5e1" : "#64748b",
+                      background: "var(--vertex-surface, #0f172a)",
+                      color: experiment.available ? "var(--vertex-text, #cbd5e1)" : "var(--vertex-text-muted, #64748b)",
                     }}
                   >
                     {experiment.name}
@@ -303,60 +301,20 @@ export default function PhysicsLab() {
                   </option>
                 ))}
               </select>
-              <ChevronDown
-                size={11}
-                style={{
-                  position: "absolute",
-                  right: 0,
-                  pointerEvents: "none",
-                  color: "#64748b",
-                }}
-              />
+              <ChevronDown size={11} className="workspace-select-icon" />
             </div>
           </div>
 
-          {/* CAMERA CONTROLS & HELP */}
-
-          <div
-            className="workspace-camera-controls"
-            style={{
-              position: "absolute",
-              top: "12px",
-              right: "12px",
-              zIndex: 5,
-              padding: "5px 9px",
-              borderRadius: "6px",
-              background: "color-mix(in srgb, var(--vertex-surface, #0f172a) 90%, transparent)",
-              border: "1px solid var(--vertex-border, rgba(51, 65, 85, 0.45))",
-              color: "var(--vertex-text, #94a3b8)",
-              fontSize: "9px",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
-              backdropFilter: "blur(6px)",
-            }}
-          >
-            <span style={{ color: "#64748b", userSelect: "none" }}>
+          {/* CAMERA CONTROLS & HELP OVERLAY */}
+          <div className="workspace-camera-card">
+            <span className="camera-hint-text">
               Drag: Orbit · Right-drag: Pan · Scroll: Zoom
             </span>
 
             <button
               onClick={resetCameraView}
               title="Reset 3D camera view"
-              style={{
-                padding: "3px 7px",
-                borderRadius: "4px",
-                background: "var(--vx-primary, #3b82f6)",
-                color: "#ffffff",
-                border: "none",
-                fontSize: "9px",
-                fontWeight: 600,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
+              className="camera-reset-btn"
             >
               <RotateCcw size={10} />
               <span>Reset View</span>
@@ -364,7 +322,6 @@ export default function PhysicsLab() {
           </div>
 
           {/* 3D CANVAS */}
-
           <Canvas
             camera={{
               position: [7, 4.5, 7],
@@ -375,91 +332,54 @@ export default function PhysicsLab() {
             <PhysicsScene />
           </Canvas>
 
-          {/* ASK VERTEX */}
-
-          <div
-            className="physics-ask"
-            style={{
-              position: "absolute",
-              left: "50%",
-              bottom: "14px",
-              transform: "translateX(-50%)",
-              width: "min(520px, 70%)",
-              height: "42px",
-              zIndex: 10,
-              display: "flex",
-              alignItems: "center",
-              padding: "0 5px 0 12px",
-              boxSizing: "border-box",
-              background:
-                "color-mix(in srgb, var(--vertex-surface) 92%, transparent)",
-              border: "1px solid var(--vertex-border)",
-              borderRadius: "8px",
-              boxShadow:
-                "0 10px 35px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(59, 130, 246, 0.04)",
-              backdropFilter: "blur(8px)",
-            }}
-          >
-            <span
-              style={{
-                color: "#60a5fa",
-                marginRight: "9px",
-                fontSize: "13px",
-              }}
-            >
-              ✦
-            </span>
+          {/* ASK VERTEX PROMPT BAR */}
+          <div className="workspace-ask-bar">
+            <span className="ask-sparkle-icon">✦</span>
 
             <input
               type="text"
-              placeholder="Ask VERTEX what you want to do..."
-              style={{
-                flex: 1,
-                minWidth: 0,
-                border: "none",
-                outline: "none",
-                background: "transparent",
-                color: "#cbd5e1",
-                fontSize: "11px",
-              }}
+              placeholder="Ask VERTEX what you want to analyze in this simulation..."
+              className="ask-input-field"
             />
 
             <button
-              style={{
-                width: "32px",
-                height: "32px",
-                border: "none",
-                borderRadius: "6px",
-                background: "#3b82f6",
-                color: "white",
-                cursor: "pointer",
-                fontSize: "12px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+              aria-label="Submit question to VERTEX AI"
+              className="ask-submit-btn"
             >
               ↑
             </button>
           </div>
         </main>
 
-        {/* RIGHT EXPERIMENT PANEL */}
+        {/* RIGHT ANALYSIS SIDEBAR */}
+        <div className="right-analysis-sidebar">
+          {activeAnalysisTab === "telemetry" && (
+            <>
+              <LiveTelemetry />
+              <AnalysisDashboard />
+            </>
+          )}
 
-        <div
-          className="physics-right-panel"
-          style={{
-            width: "280px",
-            flexShrink: 0,
-            background: "var(--vertex-surface)",
-            borderLeft: "1px solid var(--vertex-border)",
-            overflowY: "auto",
-          }}
-        >
-          <ExperimentPanel />
-          <AnalysisDashboard />
-          <LiveTelemetry />
-          <SimulationGraphs />
+          {activeAnalysisTab === "measurements" && (
+            <>
+              <AnalysisDashboard />
+              <LiveTelemetry />
+            </>
+          )}
+
+          {activeAnalysisTab === "graphs" && (
+            <>
+              <SimulationGraphs />
+              <LiveTelemetry />
+            </>
+          )}
+
+          {activeAnalysisTab === "ai" && (
+            <>
+              <AIExplanationPanel />
+              <LiveTelemetry />
+            </>
+          )}
         </div>
       </div>
 

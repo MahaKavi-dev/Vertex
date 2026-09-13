@@ -34,10 +34,6 @@ export default function Projectile() {
     (state) => state.completeSimulation
   );
 
-  const setSimulationTime = useUIStore(
-    (state) => state.setSimulationTime
-  );
-
   const pauseSimulation = useUIStore(
     (state) => state.pauseSimulation
   );
@@ -117,7 +113,7 @@ export default function Projectile() {
     if (simulation.getLifecycle() === "RUNNING") {
       simulation.pause();
     }
-
+    accumulatorRef.current = 0;
     return;
   }
 
@@ -125,24 +121,30 @@ export default function Projectile() {
 
   const fixedTimeStep = 1 / 60;
   const scale = 0.08;
+  const maxSubSteps = 5;
 
-  accumulatorRef.current += delta;
+  // Clamp delta to prevent startup hitches and tab switch frame stalls
+  const clampedDelta = Math.min(delta, 0.1);
+  accumulatorRef.current += clampedDelta;
 
-  while (accumulatorRef.current >= fixedTimeStep) {
+  let subSteps = 0;
+  while (accumulatorRef.current >= fixedTimeStep && subSteps < maxSubSteps) {
     simulation.update();
     accumulatorRef.current -= fixedTimeStep;
+    subSteps += 1;
 
     if (simulation.getLifecycle() === "COMPLETED") {
       break;
     }
   }
 
+  if (subSteps >= maxSubSteps) {
+    accumulatorRef.current = 0;
+  }
+
   const state = simulation.getState();
 
   if (!state) return;
-
-  // M2 is the source of truth for simulation time.
-  setSimulationTime(state.simulationTime);
 
   projectile.position.set(
     state.position.x * scale,

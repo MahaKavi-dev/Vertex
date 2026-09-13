@@ -3,6 +3,9 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Home from "./pages/Home/Home";
 import PhysicsLab from "./pages/PhysicsLab/PhysicsLab";
+import Physics from "./pages/Physics/Physics";
+import Experiments from "./pages/Experiments/Experiments";
+import ExperimentDetail from "./pages/ExperimentDetail/ExperimentDetail";
 import Welcome from "./pages/Auth/Welcome";
 import Login from "./pages/Auth/Login";
 import Signup from "./pages/Auth/Signup";
@@ -41,6 +44,18 @@ function App() {
 
         <Route
           path="/physics"
+          element={<Physics />}
+        />
+        <Route
+          path="/physics/experiments"
+          element={<Experiments />}
+        />
+        <Route
+          path="/physics/experiments/:experimentId"
+          element={<ExperimentDetail />}
+        />
+        <Route
+          path="/physics/lab"
           element={<PhysicsLab />}
         />
 
