@@ -326,6 +326,10 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     return [...this.colliders].find(([, collider]) => collider.handle === handle)?.[0];
   }
 
+  private hasColliderForBody(objectId: string): boolean {
+    return [...this.colliderDefinitions.values()].some((definition) => definition.bodyId === objectId);
+  }
+
   private toVector(value: { x: number; y: number; z: number }): Vector3 {
     return { x: value.x, y: value.y, z: value.z };
   }
@@ -390,8 +394,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
       const state = this.getObjectState(objectId);
       if (!state) continue;
       const runtime = this.runtimeFlags.get(objectId) ?? { isLanded: false, isCompleted: false, lastSampleTime: -Infinity };
-      const hasCollider = [...this.colliderDefinitions.values()].some((definition) => definition.bodyId === objectId);
-      if (hasCollider && !runtime.isLanded && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
+      if (this.hasColliderForBody(objectId) && !runtime.isLanded && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
         runtime.isLanded = true;
         const landingEvent: PhysicsEvent = {
           type: 'landing',

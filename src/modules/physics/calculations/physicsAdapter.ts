@@ -74,9 +74,17 @@ export const convertPhysicsStatesToTimeSeries = (
 
   return {
     snapshots,
-    events: events
-      .filter((event): event is PhysicsEvent & { type: "landing" | "collision" } => event.type === "landing" || event.type === "collision")
-      .map((event): import("../types/timeSeries").SimulationEvent => ({ type: event.type, time: event.simulationTime })),
+    events: events.flatMap((event): import("../types/timeSeries").SimulationEvent[] => {
+      if ((event.type !== "landing" && event.type !== "collision") || !Number.isFinite(event.simulationTime)) {
+        return [];
+      }
+
+      return [{
+        type: event.type,
+        time: event.simulationTime,
+        ...(event.data === undefined ? {} : { data: event.data }),
+      }];
+    }),
     startTime,
     endTime,
     duration,
