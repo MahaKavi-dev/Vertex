@@ -151,3 +151,16 @@ export async function saveCompletedRun(
     result.result
   );
 }
+
+export async function saveCompletedGenericRun(
+  experimentId: string,
+  resultData: Record<string, unknown>,
+  inputData: Record<string, unknown> = {}
+) {
+  return saveRun(
+    experimentId,
+    'COMPLETED',
+    inputData,
+    resultData
+  );
+}

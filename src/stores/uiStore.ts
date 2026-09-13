@@ -7,6 +7,7 @@ import type {
 } from "../modules/physics/types/timeSeries";
 import type { SavedExperiment } from "../lib/experiments";
 import type { SavedRun } from "../lib/runs";
+import { getDefaultConfigForExperiment } from "../modules/experiments/experimentConfigSchemas";
 
 type Theme = "dark" | "light";
 
@@ -47,6 +48,7 @@ interface UIState {
   selectedExperiment: ExperimentType;
 
   projectileConfig: ProjectileMotionConfig;
+  genericConfig: Record<string, unknown>;
 
   experimentName: string;
   experimentDescription: string;
@@ -96,6 +98,10 @@ interface UIState {
 
   setProjectileConfig: (
     config: ProjectileMotionConfig
+  ) => void;
+
+  setGenericConfig: (
+    config: Record<string, unknown>
   ) => void;
 
   loadExperimentConfig: (experiment: {
@@ -162,6 +168,7 @@ export const useUIStore = create<UIState>((set) => ({
     initialHeight: 0,
     airResistance: 0,
   },
+  genericConfig: getDefaultConfigForExperiment("projectile_motion"),
 
   experimentName: "Projectile Motion Experiment",
   experimentDescription: "",
@@ -358,9 +365,10 @@ export const useUIStore = create<UIState>((set) => ({
     set((state) => ({
       cameraResetKey: state.cameraResetKey + 1,
     })),
-    setSelectedExperiment: (experiment) =>
+  setSelectedExperiment: (experiment) =>
     set({
       selectedExperiment: experiment,
+      genericConfig: getDefaultConfigForExperiment(experiment),
       simulationRunning: false,
       simulationCompleted: false,
       simulationTime: 0,
@@ -371,6 +379,20 @@ export const useUIStore = create<UIState>((set) => ({
       aiLoading: false,
       aiError: null,
     }),
+  setGenericConfig: (config) =>
+    set((state) => ({
+      genericConfig: config,
+      simulationRunning: false,
+      simulationCompleted: false,
+      simulationTime: 0,
+      simulationSnapshots: [],
+      simulationMeasurements: [],
+      simulationError: null,
+      aiExplanation: null,
+      aiLoading: false,
+      aiError: null,
+      replayKey: state.replayKey + 1,
+    })),
   setProjectileConfig: (config) =>
     set((state) => ({
       projectileConfig: config,
