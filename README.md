@@ -58,6 +58,37 @@ Reset rebuilds the world, clears trajectory samples, clears events, returns the 
 
 The Rapier world remains an implementation detail of M2 and is not exposed to the application layer.
 
+### Scenario architecture
+
+M2 exposes `ExperimentScenario` as the lifecycle boundary for scenario implementations. It provides initialization, start/pause/resume/reset/restart, fixed-step execution, snapshots, trajectories, event draining, and disposal. `ExperimentScenarioRegistry` accepts an opaque M3 configuration and maps an experiment ID to an M2 scenario builder.
+
+The registry currently contains one validated entry:
+
+- Fully implemented: `projectile_motion`, including gravity, initial height, launch angle, mass, air resistance, ground collision, landing, completion, reset, restart, and trajectory output.
+- Partially implemented: falling-block support and generic Rapier collision/contact runtime capabilities.
+- Planned: the remaining 24 experiment scenario builders.
+
+M2 intentionally does not define the missing configuration or result contracts for those experiments. The exact M3 contract needed before registering them is a discriminated `ExperimentConfiguration` keyed by experiment ID, with validated parameters for body setup, forces, contacts, rotation, constraints, springs, damping, and wave sampling. M3 also needs to define the corresponding `ExperimentResult`; M2 will provide snapshots, trajectories, and normalized events for those calculations.
+
+### Public scenario usage
+
+```ts
+const scenario = createExperimentScenario('projectile_motion', validatedConfiguration);
+await scenario.initialize();
+scenario.start();
+const snapshot = scenario.step();
+const samples = scenario.getTrajectory();
+const events = scenario.drainEvents();
+scenario.dispose();
+```
+
+Unsupported experiment IDs fail explicitly. This prevents an experiment name from being presented as implemented before its physics and tests exist.
+
+### Known limitations
+
+- The runtime exposes collision events and rigid-body angular state, but torque, springs, pendulum constraints, inclined-plane helpers, and controlled wave sampling are not yet scenario capabilities.
+- The full project typecheck is currently blocked by existing M3 analysis tests that construct the pre-Day-5 state and event shapes. Those M3-owned files were not changed by M2.
+
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:

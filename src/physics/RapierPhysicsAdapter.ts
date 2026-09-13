@@ -190,12 +190,6 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.lastForce.clear();
     this.lastAcceleration.clear();
     this.lifecycle = 'READY';
-    this.trajectorySamples.clear();
-    this.events.length = 0;
-    this.runtimeFlags.clear();
-    for (const objectId of this.bodies.keys()) this.runtimeFlags.set(objectId, { isLanded: false, isCompleted: false, lastSampleTime: -Infinity });
-    this.lastForce.clear();
-    this.lastAcceleration.clear();
   }
 
   getObjectState(objectId: string): PhysicsObjectState | undefined {
@@ -229,6 +223,10 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     });
   }
 
+  getGravity(): Vector3 { return copyVector(this.gravity); }
+  getSimulationTime(): number { return this.simulationTime; }
+  getLifecycle(): SimulationLifecycle { return this.lifecycle; }
+
   getSnapshot(): PhysicsSnapshot {
     return { lifecycle: this.lifecycle, simulationTime: this.simulationTime, objects: this.getAllObjectStates() };
   }
@@ -243,33 +241,6 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.events = [];
     return events;
   }
-
-  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[] {
-    return [...(this.trajectorySamples.get(objectId) ?? [])];
-  }
-
-  getAllTrajectorySamples(): PhysicsTrajectorySample[] {
-    return [...this.bodies.keys()].flatMap((objectId) => this.getTrajectorySamples(objectId));
-  }
-
-  getEvents(): PhysicsEvent[] {
-    return [...this.events];
-  }
-
-  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void {
-    const listeners = this.listeners.get(eventType) ?? new Set();
-    listeners.add(listener);
-    this.listeners.set(eventType, listeners);
-    return () => this.off(eventType, listener);
-  }
-
-  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void {
-    this.listeners.get(eventType)?.delete(listener);
-  }
-
-  getGravity(): Vector3 { return copyVector(this.gravity); }
-  getSimulationTime(): number { return this.simulationTime; }
-  getLifecycle(): SimulationLifecycle { return this.lifecycle; }
 
   getTrajectorySamples(objectId: string): PhysicsTrajectorySample[] {
     return [...(this.trajectorySamples.get(objectId) ?? [])];
@@ -419,7 +390,8 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
       const state = this.getObjectState(objectId);
       if (!state) continue;
       const runtime = this.runtimeFlags.get(objectId) ?? { isLanded: false, isCompleted: false, lastSampleTime: -Infinity };
-      if (!runtime.isLanded && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
+      const hasCollider = [...this.colliderDefinitions.values()].some((definition) => definition.bodyId === objectId);
+      if (hasCollider && !runtime.isLanded && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
         runtime.isLanded = true;
         const landingEvent: PhysicsEvent = {
           type: 'landing',

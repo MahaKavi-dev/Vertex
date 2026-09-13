@@ -1,6 +1,7 @@
 import type { ProjectileMotionConfig } from '../../modules/physics/types/experiment';
 import { VertexPhysics } from '../VertexPhysics';
 import type { PhysicsEvent, PhysicsObjectState, PhysicsSnapshot, SimulationLifecycle } from '../types';
+import type { ExperimentScenario } from './ExperimentScenario';
 
 export const PROJECTILE_OBJECT_ID = 'projectile';
 const GROUND_OBJECT_ID = 'ground';
@@ -16,7 +17,7 @@ export interface ProjectileMotionScenarioOptions {
  * A reusable Rapier-backed projectile experiment. It consumes M3's configuration
  * but deliberately returns raw state/events rather than measurements or results.
  */
-export class ProjectileMotionScenario {
+export class ProjectileMotionScenario implements ExperimentScenario {
   readonly physics: VertexPhysics;
   private events: PhysicsEvent[] = [];
   private landingEmitted = false;
@@ -99,6 +100,7 @@ if (
     this.events.push({
       type: 'landing',
       simulationTime: this.physics.getSimulationTime(),
+      lifecycleStatus: this.physics.getLifecycle(),
       objectAId: PROJECTILE_OBJECT_ID,
       objectBId: GROUND_OBJECT_ID,
       phase: 'started',
@@ -117,6 +119,8 @@ if (
   }
 
   get snapshot(): PhysicsSnapshot { return this.physics.getSnapshot(); }
+  getState(): PhysicsSnapshot { return this.snapshot; }
+  getTrajectory() { return this.physics.getAllTrajectorySamples(); }
   get lifecycle(): SimulationLifecycle { return this.physics.getLifecycle(); }
   get projectileState(): PhysicsObjectState | undefined { return this.physics.getObjectState(PROJECTILE_OBJECT_ID); }
   drainEvents(): PhysicsEvent[] {
