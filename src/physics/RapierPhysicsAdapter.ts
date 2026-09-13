@@ -223,6 +223,10 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     });
   }
 
+  getGravity(): Vector3 { return copyVector(this.gravity); }
+  getSimulationTime(): number { return this.simulationTime; }
+  getLifecycle(): SimulationLifecycle { return this.lifecycle; }
+
   getSnapshot(): PhysicsSnapshot {
     return { lifecycle: this.lifecycle, simulationTime: this.simulationTime, objects: this.getAllObjectStates() };
   }
@@ -394,12 +398,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
       const state = this.getObjectState(objectId);
       if (!state) continue;
       const runtime = this.runtimeFlags.get(objectId) ?? { isLanded: false, isCompleted: false, lastSampleTime: -Infinity };
-      if (
-        !runtime.isLanded &&
-        this.hasColliderForBody(objectId) &&
-        state.position.y <= 0.05 &&
-        state.velocity.y <= 0.05
-      ) {
+      if (this.hasColliderForBody(objectId) && !runtime.isLanded && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
         runtime.isLanded = true;
         const landingEvent: PhysicsEvent = {
           type: 'landing',
