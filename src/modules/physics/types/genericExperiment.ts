@@ -43,7 +43,35 @@ export type GenericExperimentStatus = "completed" | "pending" | "running" | "err
  * Defines what experiment types are available.
  * Extensible for future experiments.
  */
-export type ExperimentType = "projectile_motion" | "inclined_plane";
+export type ExperimentType =
+  | "horizontal_projectile"
+  | "angled_projectile"
+  | "vertical_throw"
+  | "elevated_projectile"
+  | "falling_object"
+  | "constant_force"
+  | "different_masses"
+  | "opposing_forces"
+  | "frictionless_incline"
+  | "incline_with_friction"
+  | "critical_angle"
+  | "work_done"
+  | "potential_to_kinetic"
+  | "spring_potential"
+  | "elastic_collision"
+  | "inelastic_collision"
+  | "ball_vs_wall"
+  | "uniform_circular_motion"
+  | "rotational_motion"
+  | "torque_and_balance"
+  | "lever_experiment"
+  | "spring_mass_oscillator"
+  | "simple_pendulum"
+  | "damped_oscillation"
+  | "wave_motion"
+  // Legacy/Alias identifiers
+  | "projectile_motion"
+  | "inclined_plane";
 
 /**
  * **Generic Experiment Contract**
