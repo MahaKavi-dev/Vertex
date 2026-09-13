@@ -1,5 +1,12 @@
-import type { PhysicsEvent, PhysicsObjectState, Vector3 } from "../../../physics/types";
+import type { PhysicsObjectState, Vector3 } from "../../../physics/types";
 import type { SimulationHeightReference, SimulationSnapshot, TimeSeries } from "../types/timeSeries";
+
+/** Minimal event shape accepted from M2; M3 does not expose M2's event contract. */
+export interface SimulationEventInput {
+  type: string;
+  simulationTime: number;
+  data?: Record<string, unknown>;
+}
 
 const normalizeHeightReference = (
   heightReference: SimulationHeightReference | number,
@@ -47,13 +54,13 @@ export const convertPhysicsStateToSnapshot = (
  * Convert array of M2 PhysicsObjectState to M3 TimeSeries.
  *
  * @param states - Array of physics states from M2 simulation (in chronological order)
- * @param initialHeight - Starting height of projectile
+ * @param heightReference - Converts collider-center positions to reference height
  * @returns TimeSeries ready for M3 measurement analysis
  */
 export const convertPhysicsStatesToTimeSeries = (
   states: readonly PhysicsObjectState[],
   heightReference: SimulationHeightReference | number = {},
-  events: readonly PhysicsEvent[] = [],
+  events: readonly SimulationEventInput[] = [],
 ): TimeSeries => {
   if (states.length === 0) {
     return {
@@ -74,16 +81,24 @@ export const convertPhysicsStatesToTimeSeries = (
 
   return {
     snapshots,
-    events: events.flatMap((event): import("../types/timeSeries").SimulationEvent[] => {
-      if ((event.type !== "landing" && event.type !== "collision") || !Number.isFinite(event.simulationTime)) {
-        return [];
-      }
+ events: events.flatMap(
+  (event): import("../types/timeSeries").SimulationEvent[] => {
+    if (
+      (event.type !== "landing" && event.type !== "collision") ||
+      !Number.isFinite(event.simulationTime)
+    ) {
+      return [];
+    }
 
-      return [{
+    return [
+      {
         type: event.type,
         time: event.simulationTime,
         ...(event.data === undefined ? {} : { data: event.data }),
-      }];
+      },
+    ];
+  },
+),
     }),
     startTime,
     endTime,
@@ -137,13 +152,13 @@ function isVector3(obj: unknown): obj is Vector3 {
  * Safe wrapper that validates input before conversion.
  *
  * @param states - Raw physics states (unvalidated)
- * @param initialHeight - Starting height
+ * @param heightReference - Converts collider-center positions to reference height
  * @returns TimeSeries or undefined if input is invalid
  */
 export const createTimeSeriesFromPhysicsStates = (
   states: unknown,
   heightReference: SimulationHeightReference | number = {},
-  events: readonly PhysicsEvent[] = [],
+  events: readonly SimulationEventInput[] = [],
 ): TimeSeries | undefined => {
   if (!Array.isArray(states)) return undefined;
 

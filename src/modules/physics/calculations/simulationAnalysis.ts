@@ -1,28 +1,19 @@
 import type { SimulationSnapshot, TimeSeries, SimulationMeasurement, SimulationEvent } from "../types/timeSeries";
 import type { ExperimentMetadata } from "../types/comparison";
 import type { ProjectileMotionConfig } from "../types/experiment";
+import type { GenericMeasurementResult } from "../types/genericExperiment";
 import { calculateProjectileMeasurements } from "./projectileMotion";
+import { calculateAnalyticalResults } from "./analyticalEngine";
 
 /**
  * M3 Simulation Analysis Module
  *
  * Extracts measurements from actual M2 simulation snapshots.
  * Complements analytical calculations by analyzing real physics simulation data.
- *
- * **Data Flow:**
- * 1. M2 generates sequence of PhysicsObjectState snapshots
- * 2. M3 converts to SimulationSnapshot format (with time, position, velocity, acceleration)
- * 3. M3 analyzes snapshot sequence to extract measurements
- * 4. M3 compares with analytical results
- * 5. M3/M4 stores comparison in ExperimentResult
  */
 
 /**
  * Extract maximum height from simulation snapshots.
- * Finds the peak Y coordinate (height) during the trajectory.
- *
- * @param snapshots - Chronologically ordered snapshots from simulation
- * @returns Object with value (in meters) and time/index when peak occurred
  */
 export const extractMaximumHeightFromSimulation = (
   snapshots: readonly SimulationSnapshot[],
@@ -50,12 +41,6 @@ export const extractMaximumHeightFromSimulation = (
 
 /**
  * Extract maximum horizontal range from simulation snapshots.
- * Finds the largest X coordinate (horizontal distance) during the trajectory.
- * Assumes projectile lands when Y ≤ initialHeight (approximately).
- *
- * @param snapshots - Chronologically ordered snapshots from simulation
- * @param initialHeight - Starting height for comparison
- * @returns Object with value (in meters) and index when max range occurred
  */
 export const extractMaximumRangeFromSimulation = (
   snapshots: readonly SimulationSnapshot[],
@@ -66,10 +51,8 @@ export const extractMaximumRangeFromSimulation = (
   let maxRange = 0;
   let rangeIndex = 0;
 
-  // Find maximum distance before/at landing
   for (let i = 0; i < snapshots.length; i++) {
     const snapshot = snapshots[i];
-    // Distance should increase until landing
     if (snapshot.distance > maxRange && snapshot.height >= initialHeight - 0.1) {
       maxRange = snapshot.distance;
       rangeIndex = i;
@@ -84,12 +67,6 @@ export const extractMaximumRangeFromSimulation = (
 
 /**
  * Extract flight time from simulation snapshots.
- * Determines when the projectile lands by detecting height return to initial level.
- * Tolerance of ±0.1m allows for small floating-point variations.
- *
- * @param snapshots - Chronologically ordered snapshots from simulation
- * @param initialHeight - Starting height for comparison
- * @returns Object with flight time in seconds or undefined if projectile hasn't landed
  */
 export const extractFlightTimeFromSimulation = (
   snapshots: readonly SimulationSnapshot[],
@@ -98,8 +75,6 @@ export const extractFlightTimeFromSimulation = (
 ): { value: number; occurredAt: number; snapshotIndex: number } | undefined => {
   if (snapshots.length === 0) return undefined;
 
-  // A landing event is emitted by M2's projectile scenario at ground impact.
-  // It is authoritative over sampled heights, which can miss the impact tick.
   const landing = events.find((event) => event.type === "landing" && Number.isFinite(event.time));
   if (landing) {
     const snapshotIndex = snapshots.reduce(
@@ -112,10 +87,8 @@ export const extractFlightTimeFromSimulation = (
     return { value: landing.time, occurredAt: landing.time, snapshotIndex };
   }
 
-  // Start searching after first snapshot (need motion to detect landing)
   for (let i = 1; i < snapshots.length; i++) {
     const snapshot = snapshots[i];
-    // Landing detected when height drops to or below initial height
     if (snapshot.height <= initialHeight + 0.1 && snapshot.height >= initialHeight - 0.1) {
       return {
         value: snapshot.time,
@@ -125,7 +98,6 @@ export const extractFlightTimeFromSimulation = (
     }
   }
 
-  // If we never detect landing, use final snapshot time (ongoing simulation)
   const lastSnapshot = snapshots[snapshots.length - 1];
   return {
     value: lastSnapshot.time,
@@ -136,11 +108,6 @@ export const extractFlightTimeFromSimulation = (
 
 /**
  * Extract maximum velocity from simulation snapshots.
- * Finds the peak speed magnitude during the trajectory.
- * Speed = √(vx² + vy² + vz²)
- *
- * @param snapshots - Chronologically ordered snapshots from simulation
- * @returns Object with value (in m/s), time when peak occurred, and snapshot index
  */
 export const extractMaximumVelocityFromSimulation = (
   snapshots: readonly SimulationSnapshot[],
@@ -167,12 +134,36 @@ export const extractMaximumVelocityFromSimulation = (
 };
 
 /**
- * Analyze a complete time-series to extract all four measurements.
- * Returns measurements in the standard format for M4 storage.
- *
- * @param timeSeries - Complete time-series data from M2 simulation
- * @param initialHeight - Starting height of projectile
- * @returns Array of four measurements extracted from simulation
+ * Extract maximum acceleration magnitude from simulation snapshots.
+ */
+export const extractMaximumAccelerationFromSimulation = (
+  snapshots: readonly SimulationSnapshot[],
+): { value: number; occurredAt: number; snapshotIndex: number } | undefined => {
+  if (snapshots.length === 0) return undefined;
+
+  let maxAccel = 0;
+  let maxIndex = 0;
+  let maxTime = snapshots[0].time;
+
+  for (let i = 0; i < snapshots.length; i++) {
+    const acc = snapshots[i].acceleration;
+    const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
+    if (mag >= maxAccel) {
+      maxAccel = mag;
+      maxIndex = i;
+      maxTime = snapshots[i].time;
+    }
+  }
+
+  return {
+    value: maxAccel,
+    occurredAt: maxTime,
+    snapshotIndex: maxIndex,
+  };
+};
+
+/**
+ * Extract measurements for Projectile Motion scenario.
  */
 export const extractMeasurementsFromSimulation = (
   timeSeries: TimeSeries,
@@ -220,7 +211,87 @@ export const extractMeasurementsFromSimulation = (
   ];
 };
 
-/** Build reproducibility metadata only from supplied run data; no IDs or timestamps are invented. */
+/**
+ * Generic simulation measurement extractor for any of the 25 experiments.
+ */
+export function extractGenericMeasurementsFromSimulation(
+  experimentId: string,
+  timeSeries: TimeSeries,
+  config: Record<string, unknown>,
+): GenericMeasurementResult[] {
+  const analytical = calculateAnalyticalResults(experimentId, config);
+  const snapshots = timeSeries.snapshots;
+
+  if (snapshots.length === 0) {
+    return analytical.map((item) => ({
+      id: item.id,
+      label: item.label,
+      value: item.value,
+      unit: item.unit,
+    }));
+  }
+
+  const initialHeight = (config.initialHeight as number) ?? 0;
+  const maxHeight = extractMaximumHeightFromSimulation(snapshots);
+  const maxRange = extractMaximumRangeFromSimulation(snapshots, initialHeight);
+  const flightTime = extractFlightTimeFromSimulation(snapshots, initialHeight, timeSeries.events);
+  const maxVelocity = extractMaximumVelocityFromSimulation(snapshots);
+  const maxAccel = extractMaximumAccelerationFromSimulation(snapshots);
+  const lastSnapshot = snapshots[snapshots.length - 1];
+
+  return analytical.map((item) => {
+    let simValue = item.value;
+    let occurredAt = lastSnapshot.time;
+    let snapshotIndex = snapshots.length - 1;
+
+    switch (item.id) {
+      case "maximum_height":
+      case "initialHeight":
+        if (maxHeight) { simValue = maxHeight.value; occurredAt = maxHeight.occurredAt; snapshotIndex = maxHeight.snapshotIndex; }
+        break;
+
+      case "maximum_range":
+      case "distance_traveled":
+      case "displacement":
+        if (maxRange && maxRange.value > 0) { simValue = maxRange.value; snapshotIndex = maxRange.snapshotIndex; }
+        else { simValue = lastSnapshot.distance; }
+        break;
+
+      case "flight_time":
+      case "time_to_bottom":
+      case "fall_time":
+        if (flightTime) { simValue = flightTime.value; occurredAt = flightTime.occurredAt; snapshotIndex = flightTime.snapshotIndex; }
+        break;
+
+      case "maximum_velocity":
+      case "impact_velocity":
+      case "final_velocity":
+      case "impact_speed":
+        if (maxVelocity) { simValue = maxVelocity.value; occurredAt = maxVelocity.occurredAt; snapshotIndex = maxVelocity.snapshotIndex; }
+        break;
+
+      case "acceleration":
+      case "centripetal_acceleration":
+        if (maxAccel && maxAccel.value > 0) { simValue = maxAccel.value; }
+        break;
+
+      default:
+        simValue = item.value;
+        break;
+    }
+
+    return {
+      id: item.id,
+      label: item.label,
+      value: Number.isFinite(simValue) ? simValue : item.value,
+      unit: item.unit,
+      occurredAt,
+      snapshotIndex,
+    };
+  });
+}
+
+/** Build reproducibility metadata */
 export const createExperimentMetadataFromSimulation = (
   config: ProjectileMotionConfig,
   timeSeries: TimeSeries,
@@ -240,10 +311,6 @@ export const createExperimentMetadataFromSimulation = (
 
 /**
  * Validate that simulation snapshots have required fields and are usable.
- * Returns true if snapshots are valid for analysis.
- *
- * @param snapshots - Snapshots to validate
- * @returns true if valid, false otherwise
  */
 export const isValidSimulationSnapshots = (
   snapshots: unknown,

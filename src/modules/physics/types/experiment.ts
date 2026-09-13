@@ -101,6 +101,8 @@ export type ExperimentStatus = "completed";
  * 6. M4 stores final ExperimentResult in Supabase
  */
 export interface ExperimentResult {
+  /** Allows the frozen result object to cross the M4 JSON persistence boundary. */
+  [key: string]: unknown;
   experiment: "projectile_motion";
   version: "1.0";
   status: ExperimentStatus;

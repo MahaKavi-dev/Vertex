@@ -1,432 +1,217 @@
-import { Link } from "react-router-dom";
 import "./Home.css";
-import { useUIStore } from "../../stores/uiStore";
-
-const subjects = [
-  {
-    name: "Physics",
-    subtitle: "Motion · Forces · Energy",
-    icon: "⚛",
-    className: "physics-card",
-    status: "8 Experiments",
-    available: true,
-  },
-  {
-    name: "Chemistry",
-    subtitle: "Molecules · Reactions · Solutions",
-    icon: "⚗",
-    className: "chemistry-card",
-    status: "Coming Soon",
-    available: false,
-  },
-  {
-    name: "Mechanisms",
-    subtitle: "Gear & Pulley · Train",
-    icon: "⚙",
-    className: "mechanics-card",
-    status: "Coming Soon",
-    available: false,
-  },
-];
+import Sidebar from "../../components/layouts/Sidebar";
+import Toolbar from "../../components/layouts/Toolbar";
+import { ExploreVertexSection } from "./components/ExploreVertexSection";
+import { ActivityItem } from "./components/ActivityItem";
+import { AskVertexSurface } from "./components/AskVertexSurface";
+import { UpcomingFutureBanner } from "./components/UpcomingFutureBanner";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 
 const recentActivities = [
   {
-    icon: "⚛",
     title: "Projectile motion simulation",
-    description: "Physics · Modified angle and velocity",
     time: "2 hours ago",
-    type: "physics",
+    type: "physics" as const,
+    detail: "Projectile Motion · 20 m/s · 45°",
+    graphic: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 18 Q10 4 20 9" />
+        <path d="M3 18 Q12 2 21 18" strokeDasharray="2.5 2.5" />
+        <circle cx="14" cy="7" r="2.2" />
+      </svg>
+    ),
   },
   {
-    icon: "⚗",
-    title: "Titration lab",
-    description: "Chemistry · Added notes",
-    time: "1 day ago",
-    type: "chemistry",
-  },
-  {
-    icon: "⚙",
-    title: "Vector fields",
-    description: "Mechanisms · Edited parameters",
-    time: "3 days ago",
-    type: "mechanics",
-  },
-  {
-    icon: "⚛",
     title: "Free fall experiment",
-    description: "Physics · Completed simulation",
     time: "5 days ago",
-    type: "physics",
+    type: "physics" as const,
+    detail: "Free Fall · Gravity · 9.81 m/s²",
+    graphic: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3v15" />
+        <path d="M8.5 14.5L12 18l3.5-3.5" />
+        <circle cx="12" cy="6" r="2" />
+      </svg>
+    ),
   },
 ];
 
 export default function Home() {
-const theme = useUIStore(
-  (state) => state.theme
-);
-
-const toggleTheme = useUIStore(
-  (state) => state.toggleTheme
-);
-
-const darkMode = theme === "dark";
-
   return (
     <div className="home-page">
-
-      {/* SIDEBAR */}
-
-      <aside className="home-sidebar">
-
-        <div className="home-logo">
-          <div className="home-logo-icon">V</div>
-
-          <div>
-            <div className="home-logo-title">
-              VERTEX
-            </div>
-
-            <div className="home-logo-subtitle">
-              VIRTUAL LABORATORY
-            </div>
-          </div>
-        </div>
-
-        <button className="create-button">
-          <span className="create-plus">+</span>
-          Create
-        </button>
-
-        <div className="sidebar-section">
-
-          <div className="sidebar-heading">
-            SUBJECTS
-          </div>
-
-          <Link
-            to="/physics"
-            className="sidebar-item active"
-          >
-            <span>⚛</span>
-            <span>Physics</span>
-          </Link>
-
-          <div className="sidebar-item">
-            <span>⚗</span>
-            <span>Chemistry</span>
-          </div>
-
-          <div className="sidebar-item">
-            <span>⚙</span>
-            <span>Mechanisms</span>
-          </div>
-
-        </div>
-
-        <div className="sidebar-section">
-
-          <div className="sidebar-heading">
-            MY LAB
-          </div>
-
-          <div className="sidebar-item">
-            <span>▣</span>
-            <span>My Experiments</span>
-          </div>
-
-          <div className="sidebar-item">
-            <span>◷</span>
-            <span>Recent</span>
-          </div>
-
-          <div className="sidebar-item">
-            <span>☆</span>
-            <span>Favorites</span>
-          </div>
-
-        </div>
-
-        <div className="sidebar-bottom">
-
-          <div className="sidebar-item">
-            <span>⚙</span>
-            <span>Settings</span>
-          </div>
-
-          <div className="user-profile">
-
-            <div className="user-avatar">
-              K
-            </div>
-
-            <div className="user-info">
-              <strong>
-                Student Researcher
-              </strong>
-
-              <span>
-                VERTEX User
-              </span>
-            </div>
-
-            <span className="user-arrow">
-              ›
-            </span>
-
-          </div>
-
-        </div>
-
-      </aside>
-
-
-      {/* MAIN */}
-
-      <main className="home-main">
-
-        {/* TOP BAR */}
-
-        <header className="home-topbar">
-
-          <div className="topbar-brand">
-
-            <span className="topbar-sun">
-              ☼
-            </span>
-
-            <div>
-              <strong>
-                VERTEX
-              </strong>
-
-              <span>
-                Interactive · Experiments · Real Understanding
-              </span>
-            </div>
-
-          </div>
-
-          <div className="topbar-actions">
-
-            <div className="search-box">
-
-              <span>
-                ⌕
-              </span>
-
-              <input
-                type="text"
-                placeholder="Search experiments..."
-              />
-
-              <kbd>
-                Ctrl K
-              </kbd>
-
-            </div>
-
-            {/* THEME BUTTON */}
-
-            <button
-              className="topbar-icon theme-button"
-              onClick={toggleTheme}
-              title={
-                darkMode
-                  ? "Switch to light mode"
-                  : "Switch to dark mode"
-              }
-            >
-              {darkMode ? "☀" : "☾"}
-            </button>
-
-            <button className="topbar-icon">
-              ♧
-            </button>
-
-          </div>
-
-        </header>
-
-
-        {/* CONTENT */}
-
-        <div className="home-content">
-
-          <section className="welcome-section">
-
-            <div className="welcome-small">
-              Welcome back,
-            </div>
-
-            <h1>
-              What are we exploring today?
-            </h1>
-
-            <p>
-              Choose a subject, start an experiment,
-              or ask VERTEX for help.
-            </p>
-
-          </section>
-
-
-          {/* ASK VERTEX */}
-
-          <section className="ask-box">
-
-            <div className="ask-icon">
-              ✦
-            </div>
-
-            <input
-              type="text"
-              placeholder="Ask VERTEX what you want to do..."
-            />
-
-            <button>
-              Ask
-            </button>
-
-          </section>
-
-
-          {/* SUBJECTS */}
-
-          <section className="subjects-section">
-
-            <div className="section-header">
-
-              <div className="section-title">
-                SUBJECTS
-              </div>
-
-              <button className="view-all">
-                View all →
-              </button>
-
-            </div>
-
-
-            <div className="subject-grid">
-
-              {subjects.map((subject) => {
-
-                const cardContent = (
-                  <>
-                    <div className="subject-card-top">
-
-                      <div className="subject-icon">
-                        {subject.icon}
-                      </div>
-
-                      <div className="subject-arrow">
-                        →
-                      </div>
-
-                    </div>
-
-                    <div className="subject-name">
-                      {subject.name}
-                    </div>
-
-                    <div className="subject-description">
-                      {subject.subtitle}
-                    </div>
-
-                    <div className="subject-status">
-                      {subject.available
-                        ? subject.status
-                        : subject.status}
-                    </div>
-                  </>
-                );
-
-                return subject.available ? (
-                  <Link
-                    key={subject.name}
-                    to="/physics"
-                    className={`subject-card ${subject.className}`}
-                  >
-                    {cardContent}
-                  </Link>
-                ) : (
-                  <div
-                    key={subject.name}
-                    className={`subject-card ${subject.className}`}
-                  >
-                    {cardContent}
-                  </div>
-                );
-              })}
-
-            </div>
-
-          </section>
-
-
-          {/* RECENT ACTIVITY */}
-
-          <section className="recent-section">
-
-            <div className="section-header">
-
-              <div className="section-title">
-                RECENT ACTIVITY
-              </div>
-
-              <button className="view-all">
-                View all →
-              </button>
-
-            </div>
-
-            <div className="activity-list">
-
-              {recentActivities.map((activity) => (
-
-                <div
-                  key={activity.title}
-                  className="activity-item"
-                >
-
-                  <div
-                    className={`activity-icon ${activity.type}`}
-                  >
-                    {activity.icon}
+      <Sidebar />
+
+      <div className="home-shell">
+        <Toolbar />
+
+        <main className="home-main">
+          <div className="home-content">
+            <div className="home-container">
+
+              {/* =====================================================
+                  HERO
+                  ===================================================== */}
+              <section className="home-hero">
+
+                <div className="home-hero-glow home-hero-glow-one" />
+                <div className="home-hero-glow home-hero-glow-two" />
+
+                <div className="home-hero-copy">
+                  <div className="home-eyebrow">
+                    <span className="home-eyebrow-dot" />
+                    WELCOME BACK
                   </div>
 
-                  <div className="activity-info">
+                  <h1>
+                    What would you like
+                    <br className="home-desktop-break" />
+                    to explore?
+                  </h1>
 
-                    <strong>
-                      {activity.title}
-                    </strong>
-
-                    <span>
-                      {activity.description}
-                    </span>
-
-                  </div>
-
-                  <div className="activity-time">
-                    {activity.time}
-                  </div>
-
-                  <div className="activity-arrow">
-                    ›
-                  </div>
-
+                  <p>
+                    Discover interactive experiments, deepen your
+                    understanding, and bring science to life.
+                  </p>
                 </div>
 
-              ))}
+                {/* Decorative scientific landscape */}
+                <div className="home-hero-art" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 620 180"
+                    preserveAspectRatio="none"
+                  >
+                    <defs>
+                      <linearGradient
+                        id="heroWaveA"
+                        x1="0"
+                        y1="0"
+                        x2="1"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="var(--vx-primary)"
+                          stopOpacity="0.18"
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="var(--vx-primary)"
+                          stopOpacity="0"
+                        />
+                      </linearGradient>
+
+                      <linearGradient
+                        id="heroWaveB"
+                        x1="0"
+                        y1="0"
+                        x2="1"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="var(--vx-cyan)"
+                          stopOpacity="0.12"
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="var(--vx-primary)"
+                          stopOpacity="0"
+                        />
+                      </linearGradient>
+                    </defs>
+
+                    <path
+                      d="M0 150 L90 105 L160 125 L245 62 L320 105 L405 48 L480 85 L550 35 L620 62 L620 180 L0 180Z"
+                      fill="url(#heroWaveA)"
+                    />
+
+                    <path
+                      d="M70 180 L145 120 L215 145 L300 80 L365 118 L445 72 L520 110 L620 55 L620 180Z"
+                      fill="url(#heroWaveB)"
+                    />
+
+                    <path
+                      d="M0 151 L90 106 L160 126 L245 63 L320 106 L405 49 L480 86 L550 36 L620 63"
+                      fill="none"
+                      stroke="var(--vx-primary)"
+                      strokeOpacity="0.12"
+                      strokeWidth="1"
+                    />
+
+                    <circle
+                      cx="470"
+                      cy="76"
+                      r="2"
+                      fill="var(--vx-primary)"
+                      opacity="0.45"
+                    />
+
+                    <circle
+                      cx="522"
+                      cy="52"
+                      r="1.5"
+                      fill="var(--vx-cyan)"
+                      opacity="0.4"
+                    />
+                  </svg>
+
+                  <div className="home-quote">
+                    <span>
+                      “Science is not just a body of knowledge,
+                      <br />
+                      but a way of thinking.”
+                    </span>
+                    <strong>— CARL SAGAN</strong>
+                  </div>
+                </div>
+              </section>
+
+              {/* =====================================================
+                  EXPLORE VERTEX
+                  ===================================================== */}
+              <ExploreVertexSection />
+
+              {/* =====================================================
+                  ASK VERTEX
+                  ===================================================== */}
+              <AskVertexSurface />
+
+              {/* =====================================================
+                  RECENT ACTIVITY
+                  ===================================================== */}
+              <section className="home-section home-activity-section">
+                <div className="home-section-heading">
+                  <div>
+                    <h2>Recent Activity</h2>
+                    <p>Your latest laboratory work.</p>
+                  </div>
+
+                  <Link to="/physics">
+                    View all
+                    <ArrowRight size={14} />
+                  </Link>
+                </div>
+
+                <div className="home-activity-list">
+                  {recentActivities.map((activity) => (
+                    <ActivityItem
+                      key={activity.title}
+                      {...activity}
+                    />
+                  ))}
+                </div>
+              </section>
+
+              {/* =====================================================
+                  FUTURE
+                  ===================================================== */}
+              <UpcomingFutureBanner />
 
             </div>
-
-          </section>
-
-        </div>
-
-      </main>
-
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

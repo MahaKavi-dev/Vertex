@@ -1,9 +1,19 @@
+import { useEffect,useState  } from "react";
 import { Canvas } from "@react-three/fiber";
+import { RotateCcw, ChevronDown } from "lucide-react";
 
 import Toolbar from "../../components/layouts/Toolbar";
 import Sidebar from "../../components/layouts/Sidebar";
 import ExperimentPanel from "../../components/panels/ExperimentPanel";
+import { useUIStore } from "../../stores/uiStore";
 import PhysicsScene from "../../three/scene/PhysicsScene";
+import AnalysisDashboard from "../../components/panels/AnalysisDashboard";
+import SimulationGraphs from "../../components/panels/SimulationGraphs";
+import LiveTelemetry from "../../components/panels/LiveTelemetry";
+import ExperimentHistory from "../../components/panels/ExperimentHistory";
+import {EXPERIMENT_REGISTRY,
+type ExperimentId,
+} from "../../modules/experiments/experimentRegistry";
 
 const elements = [
   {
@@ -29,10 +39,27 @@ const elements = [
 ];
 
 export default function PhysicsLab() {
+  const setSidebarCollapsed = useUIStore((state) => state.setSidebarCollapsed);
+  const resetCameraView = useUIStore((state) => state.resetCameraView);
+  const [selectedExperiment, setSelectedExperiment] =
+  useState<ExperimentId>("projectile_motion");
+
+  useEffect(() => {
+    if (window.innerWidth > 850) {
+      setSidebarCollapsed(true);
+    }
+  }, [setSidebarCollapsed]);
+
+  const activePanel = useUIStore((state) => state.activePanel);
+  const showHistory =
+    activePanel === "my-experiments" ||
+    activePanel === "recent" ||
+    activePanel === "favorites";
+
   return (
     <div
       style={{
-        width: "100vw",
+        width: "100%",
         height: "100vh",
         display: "flex",
         flexDirection: "column",
@@ -202,7 +229,7 @@ export default function PhysicsLab() {
             background: "var(--vertex-workspace-bg)",
           }}
         >
-          {/* WORKSPACE LABEL */}
+          {/* EXPERIMENT SELECTOR & WORKSPACE INFO */}
 
           <div
             className="workspace-info"
@@ -210,51 +237,130 @@ export default function PhysicsLab() {
               position: "absolute",
               top: "12px",
               left: "12px",
-              zIndex: 5,
-              padding: "7px 10px",
-              borderRadius: "5px",
-              background: "rgba(15, 23, 42, 0.88)",
-              border: "1px solid rgba(51, 65, 85, 0.65)",
-              fontSize: "8px",
-              color: "#64748b",
-              pointerEvents: "none",
+              zIndex: 10,
+              padding: "6px 10px",
+              borderRadius: "6px",
+              background: "color-mix(in srgb, var(--vertex-surface, #0f172a) 90%, transparent)",
+              border: "1px solid var(--vertex-border, rgba(51, 65, 85, 0.45))",
               backdropFilter: "blur(6px)",
+              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
+              display: "flex",
+              flexDirection: "column",
             }}
           >
-            <div>PHYSICS WORKSPACE</div>
-
-            <strong
+            <div
               style={{
-                display: "block",
-                marginTop: "2px",
-                color: "#cbd5e1",
-                fontSize: "10px",
+                fontSize: "8px",
+                fontWeight: 700,
+                letterSpacing: "0.6px",
+                color: "#64748b",
+                userSelect: "none",
               }}
             >
-              Projectile Motion
-            </strong>
+              EXPERIMENT
+            </div>
+
+            <div
+              style={{
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
+                marginTop: "2px",
+              }}
+            >
+              <select
+                value={selectedExperiment}
+                onChange={(event) =>
+                  setSelectedExperiment(event.target.value as ExperimentId)
+                }
+                aria-label="Select experiment"
+                style={{
+                  appearance: "none",
+                  WebkitAppearance: "none",
+                  background: "transparent",
+                  border: "none",
+                  outline: "none",
+                  color: "#cbd5e1",
+                  fontSize: "11px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  paddingRight: "16px",
+                  fontFamily: "inherit",
+                }}
+              >
+                {EXPERIMENT_REGISTRY.map((experiment) => (
+                  <option
+                    key={experiment.id}
+                    value={experiment.id}
+                    disabled={!experiment.available}
+                    style={{
+                      background: "#0f172a",
+                      color: experiment.available ? "#cbd5e1" : "#64748b",
+                    }}
+                  >
+                    {experiment.name}
+                    {!experiment.available ? " — Coming Soon" : ""}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={11}
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  pointerEvents: "none",
+                  color: "#64748b",
+                }}
+              />
+            </div>
           </div>
 
-          {/* CAMERA HELP */}
+          {/* CAMERA CONTROLS & HELP */}
 
           <div
-            className="workspace-help"
+            className="workspace-camera-controls"
             style={{
               position: "absolute",
               top: "12px",
               right: "12px",
               zIndex: 5,
-              padding: "7px 10px",
-              borderRadius: "5px",
-              background: "rgba(15, 23, 42, 0.75)",
-              border: "1px solid rgba(51, 65, 85, 0.45)",
-              color: "#64748b",
-              fontSize: "8px",
-              pointerEvents: "none",
+              padding: "5px 9px",
+              borderRadius: "6px",
+              background: "color-mix(in srgb, var(--vertex-surface, #0f172a) 90%, transparent)",
+              border: "1px solid var(--vertex-border, rgba(51, 65, 85, 0.45))",
+              color: "var(--vertex-text, #94a3b8)",
+              fontSize: "9px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
               backdropFilter: "blur(6px)",
             }}
           >
-            Drag to orbit · Scroll to zoom
+            <span style={{ color: "#64748b", userSelect: "none" }}>
+              Drag: Orbit · Right-drag: Pan · Scroll: Zoom
+            </span>
+
+            <button
+              onClick={resetCameraView}
+              title="Reset 3D camera view"
+              style={{
+                padding: "3px 7px",
+                borderRadius: "4px",
+                background: "var(--vx-primary, #3b82f6)",
+                color: "#ffffff",
+                border: "none",
+                fontSize: "9px",
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+              }}
+            >
+              <RotateCcw size={10} />
+              <span>Reset View</span>
+            </button>
           </div>
 
           {/* 3D CANVAS */}
@@ -340,8 +446,24 @@ export default function PhysicsLab() {
 
         {/* RIGHT EXPERIMENT PANEL */}
 
-        <ExperimentPanel />
+        <div
+          className="physics-right-panel"
+          style={{
+            width: "280px",
+            flexShrink: 0,
+            background: "var(--vertex-surface)",
+            borderLeft: "1px solid var(--vertex-border)",
+            overflowY: "auto",
+          }}
+        >
+          <ExperimentPanel />
+          <AnalysisDashboard />
+          <LiveTelemetry />
+          <SimulationGraphs />
+        </div>
       </div>
+
+      {showHistory && <ExperimentHistory />}
     </div>
   );
 }
