@@ -37,6 +37,7 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     categoryName: "Kinematics & Projectile Motion",
     order: 1,
     status: "connected",
+    available: true,
   },
   {
     id: "angled_projectile",
@@ -45,8 +46,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "kinematics",
     categoryName: "Kinematics & Projectile Motion",
     order: 2,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "vertical_throw",
@@ -55,8 +56,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "kinematics",
     categoryName: "Kinematics & Projectile Motion",
     order: 3,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "elevated_projectile",
@@ -65,8 +66,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "kinematics",
     categoryName: "Kinematics & Projectile Motion",
     order: 4,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
 
   // ─────────────────────────────────────────
@@ -79,8 +80,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "dynamics",
     categoryName: "Newtonian Dynamics",
     order: 5,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "constant_force",
@@ -89,8 +90,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "dynamics",
     categoryName: "Newtonian Dynamics",
     order: 6,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "different_masses",
@@ -99,8 +100,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "dynamics",
     categoryName: "Newtonian Dynamics",
     order: 7,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "opposing_forces",
@@ -109,8 +110,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "dynamics",
     categoryName: "Newtonian Dynamics",
     order: 8,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
 
   // ─────────────────────────────────────────
@@ -123,8 +124,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "inclined_plane",
     categoryName: "Inclined Plane",
     order: 9,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "incline_with_friction",
@@ -133,8 +134,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "inclined_plane",
     categoryName: "Inclined Plane",
     order: 10,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "critical_angle",
@@ -143,8 +144,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "inclined_plane",
     categoryName: "Inclined Plane",
     order: 11,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
 
   // ─────────────────────────────────────────
@@ -157,8 +158,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "work_energy_power",
     categoryName: "Work, Energy & Power",
     order: 12,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "potential_to_kinetic",
@@ -167,8 +168,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "work_energy_power",
     categoryName: "Work, Energy & Power",
     order: 13,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "spring_potential",
@@ -177,8 +178,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "work_energy_power",
     categoryName: "Work, Energy & Power",
     order: 14,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
 
   // ─────────────────────────────────────────
@@ -191,8 +192,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "momentum_collisions",
     categoryName: "Momentum & Collisions",
     order: 15,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "inelastic_collision",
@@ -201,8 +202,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "momentum_collisions",
     categoryName: "Momentum & Collisions",
     order: 16,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "ball_vs_wall",
@@ -211,8 +212,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "momentum_collisions",
     categoryName: "Momentum & Collisions",
     order: 17,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
 
   // ─────────────────────────────────────────
@@ -225,8 +226,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "circular_rotational",
     categoryName: "Circular & Rotational",
     order: 18,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "rotational_motion",
@@ -235,8 +236,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "circular_rotational",
     categoryName: "Circular & Rotational",
     order: 19,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "torque_and_balance",
@@ -245,8 +246,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "circular_rotational",
     categoryName: "Circular & Rotational",
     order: 20,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "lever_experiment",
@@ -255,8 +256,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "circular_rotational",
     categoryName: "Circular & Rotational",
     order: 21,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
 
   // ─────────────────────────────────────────
@@ -269,8 +270,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "oscillations_waves",
     categoryName: "Oscillations & Waves",
     order: 22,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "simple_pendulum",
@@ -279,8 +280,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "oscillations_waves",
     categoryName: "Oscillations & Waves",
     order: 23,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "damped_oscillation",
@@ -289,8 +290,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "oscillations_waves",
     categoryName: "Oscillations & Waves",
     order: 24,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
   {
     id: "wave_motion",
@@ -299,8 +300,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "oscillations_waves",
     categoryName: "Oscillations & Waves",
     order: 25,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
   },
 ];
 
@@ -355,4 +356,5 @@ export const EXPERIMENT_CATEGORIES = [
     count: 4,
   },
 ] as const;
+
 export type ExperimentId = ExperimentType | string;
