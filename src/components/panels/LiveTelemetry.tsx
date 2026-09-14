@@ -21,15 +21,15 @@ function TelemetryRow({
         justifyContent: "space-between",
         alignItems: "center",
         gap: "10px",
-        padding: "7px 0",
-        borderBottom:
-          "1px solid var(--vertex-border-soft)",
+        padding: "8px 0",
+        borderBottom: "1px solid var(--vertex-border-soft, rgba(51, 65, 85, 0.25))",
       }}
     >
       <span
         style={{
-          color: "var(--vertex-text-muted)",
-          fontSize: "9px",
+          color: "var(--vertex-text-muted, #94a3b8)",
+          fontSize: "0.78rem",
+          fontWeight: 500,
         }}
       >
         {label}
@@ -37,8 +37,8 @@ function TelemetryRow({
 
       <span
         style={{
-          color: "var(--vertex-text)",
-          fontSize: "9px",
+          color: "var(--vertex-text, #f8fafc)",
+          fontSize: "0.78rem",
           fontWeight: 600,
           textAlign: "right",
           fontVariantNumeric: "tabular-nums",
@@ -51,28 +51,24 @@ function TelemetryRow({
 }
 
 export default function LiveTelemetry() {
-  const snapshots = useUIStore(
-    (state) => state.simulationSnapshots
-  );
-
-  const latestSnapshot =
-    snapshots[snapshots.length - 1];
+  const snapshots = useUIStore((state) => state.simulationSnapshots);
+  const latestSnapshot = snapshots[snapshots.length - 1];
 
   return (
     <section
       style={{
-        padding: "14px",
-        borderBottom:
-          "1px solid var(--vertex-border)",
+        padding: "16px 14px",
+        borderBottom: "1px solid var(--vertex-border, rgba(51, 65, 85, 0.45))",
       }}
     >
       <div
         style={{
-          color: "var(--vertex-text-secondary)",
-          fontSize: "10px",
+          color: "var(--vertex-text-muted, #64748b)",
+          fontSize: "0.72rem",
           fontWeight: 700,
-          letterSpacing: "0.8px",
+          letterSpacing: "0.08em",
           marginBottom: "10px",
+          textTransform: "uppercase",
         }}
       >
         LIVE TELEMETRY
@@ -82,18 +78,15 @@ export default function LiveTelemetry() {
         <div
           style={{
             padding: "12px",
-            borderRadius: "6px",
-            background:
-              "var(--vertex-surface-2)",
-            border:
-              "1px solid var(--vertex-border-soft)",
-            color: "var(--vertex-text-muted)",
-            fontSize: "9px",
+            borderRadius: "8px",
+            background: "var(--vertex-surface-2, #1e293b)",
+            border: "1px solid var(--vertex-border-soft, rgba(51, 65, 85, 0.3))",
+            color: "var(--vertex-text-muted, #94a3b8)",
+            fontSize: "0.78rem",
             lineHeight: 1.5,
           }}
         >
-          Start the simulation to view live
-          telemetry.
+          Start the simulation to view live telemetry.
         </div>
       ) : (
         <div>

@@ -68,70 +68,64 @@ export default function AnalysisDashboard() {
   return (
     <section
       style={{
-        padding: "14px",
-        borderBottom:
-          "1px solid var(--vertex-border)",
+        padding: "16px 14px",
+        borderBottom: "1px solid var(--vertex-border, rgba(51, 65, 85, 0.45))",
       }}
     >
       <div
         style={{
-          color:
-            "var(--vertex-text-secondary)",
-          fontSize: "10px",
+          color: "var(--vertex-text-muted, #64748b)",
+          fontSize: "0.72rem",
           fontWeight: 700,
-          letterSpacing: "0.8px",
+          letterSpacing: "0.08em",
           marginBottom: "10px",
+          textTransform: "uppercase",
         }}
       >
-        ANALYSIS
+        ANALYSIS RESULTS
       </div>
 
       {snapshots.length === 0 ? (
         <div
           style={{
             padding: "12px",
-            borderRadius: "6px",
-            background:
-              "var(--vertex-surface-2)",
-            border:
-              "1px solid var(--vertex-border-soft)",
-            color:
-              "var(--vertex-text-muted)",
-            fontSize: "9px",
+            borderRadius: "8px",
+            background: "var(--vertex-surface-2, #1e293b)",
+            border: "1px solid var(--vertex-border-soft, rgba(51, 65, 85, 0.3))",
+            color: "var(--vertex-text-muted, #94a3b8)",
+            fontSize: "0.78rem",
             lineHeight: 1.5,
           }}
         >
-          Run the simulation to generate
-          analysis results.
+          Run the simulation to generate analysis results.
         </div>
       ) : (
         <div
           className="analysis-grid"
           style={{
             display: "grid",
-            gridTemplateColumns:
-              "1fr 1fr",
-            gap: "7px",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "8px",
           }}
         >
           {cards.map((card) => (
             <div
               key={card.label}
               style={{
-                padding: "10px",
-                borderRadius: "6px",
-                background:
-                  "var(--vertex-surface-2)",
-                border:
-                  "1px solid var(--vertex-border-soft)",
+                padding: "10px 12px",
+                borderRadius: "8px",
+                background: "var(--vertex-surface-2, #1e293b)",
+                border: "1px solid var(--vertex-border-soft, rgba(51, 65, 85, 0.35))",
+                display: "flex",
+                flexDirection: "column",
+                gap: "4px",
               }}
             >
               <div
                 style={{
-                  color:
-                    "var(--vertex-text-muted)",
-                  fontSize: "9px",
-                  marginBottom: "5px",
+                  color: "var(--vertex-text-muted, #94a3b8)",
+                  fontSize: "0.72rem",
+                  fontWeight: 500,
                 }}
               >
                 {card.label}
@@ -139,22 +133,23 @@ export default function AnalysisDashboard() {
 
               <div
                 style={{
-                  color:
-                    "var(--vertex-text)",
-                  fontSize: "17px",
+                  color: "var(--vertex-text, #f8fafc)",
+                  fontSize: "1.15rem",
                   fontWeight: 700,
-                  lineHeight: 1,
+                  lineHeight: 1.2,
+                  fontVariantNumeric: "tabular-nums",
+                  display: "flex",
+                  alignItems: "baseline",
+                  gap: "4px",
                 }}
               >
                 {formatValue(card.value)}
 
                 <span
                   style={{
-                    marginLeft: "4px",
-                    color:
-                      "var(--vertex-text-muted)",
-                    fontSize: "9px",
-                    fontWeight: 500,
+                    color: "var(--vertex-blue-light, #60a5fa)",
+                    fontSize: "0.7rem",
+                    fontWeight: 600,
                   }}
                 >
                   {card.unit}

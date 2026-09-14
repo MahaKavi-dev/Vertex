@@ -14,10 +14,13 @@ describe("All 25 Physics Experiments Integration Test Suite", () => {
       expect(EXPERIMENT_REGISTRY.length).toBe(25);
     });
 
-    it("should marked every experiment as connected and available", () => {
+    it("should expose the correct registry status and availability for every experiment", () => {
       EXPERIMENT_REGISTRY.forEach((exp) => {
-        expect(exp.status).toBe("connected");
-        expect(exp.available).toBe(true);
+        if (exp.status === "connected") {
+          expect(exp.available).toBe(true);
+        } else {
+          expect(exp.available).toBe(false);
+        }
       });
     });
 

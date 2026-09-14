@@ -119,9 +119,12 @@ const getInitialTheme = (): Theme => {
     return "light";
   }
 
-  return localStorage.getItem("vertex-theme") === "dark"
-    ? "dark"
-    : "light";
+  const storedTheme = localStorage.getItem("vertex-theme");
+  if (storedTheme === "dark" || storedTheme === "light") {
+    return storedTheme;
+  }
+
+  return "light";
 };
 
 export const useUIStore = create<UIState>((set) => ({
