@@ -5,7 +5,12 @@ export default function LaunchAngle() {
   const angle = useUIStore(
     (state) => state.projectileConfig.launchAngle
   );
+  const initialHeight = useUIStore(
+    (state) => state.projectileConfig.initialHeight
+  );
 
+  const scale = 0.08;
+  const yLaunch = 0.3 + (initialHeight + 0.18) * scale;
   const length = 1.2;
   const radians = (angle * Math.PI) / 180;
 
@@ -15,8 +20,8 @@ export default function LaunchAngle() {
   return (
     <Line
       points={[
-        [0, 1, 0],
-        [endX, 1 + endY, 0],
+        [0, yLaunch, 0],
+        [endX, yLaunch + endY, 0],
       ]}
       color="#f59e0b"
       lineWidth={2}

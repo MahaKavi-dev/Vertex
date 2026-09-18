@@ -7,6 +7,7 @@ import Projectile from "../objects/Projectile";
 import Trajectory from "../objects/Trajectory";
 import VelocityVector from "../objects/VelocityVector";
 import LaunchAngle from "../objects/LaunchAngle";
+import LaunchPlatform from "../objects/LaunchPlatform";
 import LaunchMarker from "../objects/LaunchMarker";
 import LandingMarker from "../objects/LandingMarker";
 
@@ -178,6 +179,7 @@ export default function PhysicsScene() {
           SIMULATION
           ================================================= */}
 
+      <LaunchPlatform />
       <LaunchMarker />
       <LandingMarker />
 

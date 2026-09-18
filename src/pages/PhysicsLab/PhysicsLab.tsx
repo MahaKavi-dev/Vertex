@@ -183,6 +183,13 @@ export default function PhysicsLab() {
                 disabled={simulationRunning}
               />
             </div>
+
+            <div className="param-input-group">
+              <div className="param-label-row">
+                <span>Launch Angle (θ)</span>
+                <span className="param-val-readout">0° · Horizontal</span>
+              </div>
+            </div>
           </div>
 
           {/* CARD 3: OBSERVE / VISUAL OVERLAYS */}

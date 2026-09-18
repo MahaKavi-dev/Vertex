@@ -65,7 +65,7 @@ export default function Projectile() {
         if (projectileRef.current) {
           projectileRef.current.position.set(
             0,
-            0.3 + config.initialHeight * scale,
+            0.3 + (config.initialHeight + 0.18) * scale,
             0
           );
         }
@@ -162,12 +162,18 @@ export default function Projectile() {
       ref={projectileRef}
       position={[
         0,
-        0.3 + config.initialHeight * 0.08,
+        0.3 + (config.initialHeight+0.18) * 0.08,
         0,
       ]}
     >
       <sphereGeometry args={[0.18, 32, 32]} />
-      <meshStandardMaterial color="#3b82f6" />
+      <meshStandardMaterial
+        color="#ef4444"
+        roughness={0.15}
+        metalness={0.15}
+        emissive="#7f1d1d"
+        emissiveIntensity={0.15}
+      />
     </mesh>
   );
 }

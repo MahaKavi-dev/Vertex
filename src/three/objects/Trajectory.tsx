@@ -3,6 +3,7 @@ import { Line } from "@react-three/drei";
 import { useUIStore } from "../../stores/uiStore";
 
 const SCALE = 0.08;
+const GROUND_Y = 0.3;
 
 export default function Trajectory() {
   const simulationSnapshots = useUIStore(
@@ -14,7 +15,7 @@ export default function Trajectory() {
       (snapshot) =>
         [
           snapshot.position.x * SCALE,
-          0.3 + snapshot.position.y * SCALE,
+          GROUND_Y + snapshot.position.y * SCALE,
           snapshot.position.z * SCALE,
         ] as [number, number, number]
     );
@@ -27,8 +28,12 @@ export default function Trajectory() {
   return (
     <Line
       points={points}
-      color="#3b82f6"
-      lineWidth={2}
+      color="#1687ff"
+      lineWidth={4}
+      dashed
+      dashScale={5}
+      dashSize={0.22}
+      gapSize={0.16}
     />
   );
 }

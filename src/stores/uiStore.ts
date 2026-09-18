@@ -166,9 +166,9 @@ export const useUIStore = create<UIState>((set) => ({
   projectileConfig: {
     mass: 2,
     initialVelocity: 20,
-    launchAngle: 45,
+    launchAngle: 0,
     gravity: 9.81,
-    initialHeight: 0,
+    initialHeight: 10,
     airResistance: 0,
   },
   genericConfig: getDefaultConfigForExperiment("projectile_motion"),
@@ -369,9 +369,17 @@ export const useUIStore = create<UIState>((set) => ({
       cameraResetKey: state.cameraResetKey + 1,
     })),
   setSelectedExperiment: (experiment) =>
-    set({
+    set((state) => ({
       selectedExperiment: experiment,
       genericConfig: getDefaultConfigForExperiment(experiment),
+      projectileConfig:
+        experiment === "horizontal_projectile" || experiment === "projectile_motion"
+          ? {
+              ...state.projectileConfig,
+              launchAngle: 0,
+              initialHeight: state.projectileConfig.initialHeight || 10,
+            }
+          : state.projectileConfig,
       simulationRunning: false,
       simulationCompleted: false,
       simulationTime: 0,
@@ -381,7 +389,7 @@ export const useUIStore = create<UIState>((set) => ({
       aiExplanation: null,
       aiLoading: false,
       aiError: null,
-    }),
+    })),
   setGenericConfig: (config) =>
     set((state) => ({
       genericConfig: config,

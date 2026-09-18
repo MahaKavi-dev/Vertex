@@ -77,18 +77,30 @@ export default function SaveExperimentDialog({
       );
 
       if (
-        simulationCompleted &&
-        simulationMeasurements.length > 0 &&
-        savedExp?.id
-      ) {
-        const { saveRun } = await import("../../lib/runs");
-        await saveRun(
-          savedExp.id,
-          "completed",
-          config as unknown as Record<string, unknown>,
-          { measurements: simulationMeasurements }
-        );
-      }
+          simulationCompleted &&
+          simulationMeasurements.length > 0 &&
+          savedExp?.id
+        ) {
+          const { saveCompletedRun } = await import("../../lib/runs");
+
+          const experiment = {
+            experiment: "projectile_motion" as const,
+            version: "1.0" as const,
+            mass: config.mass,
+            initialVelocity: config.initialVelocity,
+            launchAngle: config.launchAngle,
+            gravity: config.gravity,
+            initialHeight: config.initialHeight,
+            airResistance: config.airResistance,
+          };
+
+          await saveCompletedRun(
+            savedExp.id,
+            experiment,
+            simulationMeasurements,
+            config as unknown as Record<string, unknown>
+          );
+        }
 
       setExperimentName(trimmedName);
       setExperimentDescription(description.trim());
