@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 
 import Home from "./pages/Home/Home";
 import PhysicsLab from "./pages/PhysicsLab/PhysicsLab";
@@ -82,6 +82,11 @@ function App() {
         <Route
           path="/onboarding"
           element={<Onboarding />}
+        />
+
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
         />
       </Routes>
     </BrowserRouter>
