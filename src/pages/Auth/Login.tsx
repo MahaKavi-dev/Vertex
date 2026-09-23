@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, LogIn, ArrowRight } from "lucide-react";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { Input, Button, Divider } from "../../components/ui";
-import { signIn } from "../../lib/auth";
+import { signIn, signInWithGoogle } from "../../lib/auth";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -12,6 +12,19 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const handleGoogleLogin = async () => {
+  try {
+    setLoading(true);
+    setError("");
+
+    await signInWithGoogle();
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "";
+    setError(msg || "Unable to sign in with Google. Please try again.");
+    setLoading(false);
+  }
+};
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,6 +116,17 @@ export default function Login() {
 
       <Divider />
 
+      <Button
+  type="button"
+  variant="outline"
+  size="md"
+  onClick={handleGoogleLogin}
+  disabled={loading}
+  style={{ width: "100%" }}
+>
+  Continue with Google
+</Button>
+
       <div style={{ display: "flex", flexDirection: "column", gap: "8px", textAlign: "center" }}>
         <Button
           type="button"
@@ -125,3 +149,4 @@ export default function Login() {
     </AuthLayout>
   );
 }
+
