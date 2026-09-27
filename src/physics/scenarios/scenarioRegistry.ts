@@ -1,4 +1,5 @@
 import type { ExperimentScenario } from './ExperimentScenario';
+import { GenericPhysicsScenario } from './genericPhysicsScenario';
 import { ProjectileMotionScenario } from './projectileMotion';
 import type { ProjectileMotionConfig } from '../../modules/physics/types/experiment';
 
@@ -28,10 +29,47 @@ export class ExperimentScenarioRegistry {
 
 export const experimentScenarioRegistry = new ExperimentScenarioRegistry();
 
-experimentScenarioRegistry.register(
+const scenarioIds = [
+  'horizontal_projectile',
+  'angled_projectile',
+  'vertical_throw',
+  'elevated_projectile',
+  'falling_object',
+  'constant_force',
+  'different_masses',
+  'opposing_forces',
+  'frictionless_incline',
+  'incline_with_friction',
+  'critical_angle',
+  'work_done',
+  'potential_to_kinetic',
+  'spring_potential',
+  'elastic_collision',
+  'inelastic_collision',
+  'ball_vs_wall',
+  'uniform_circular_motion',
+  'rotational_motion',
+  'torque_and_balance',
+  'lever_experiment',
+  'spring_mass_oscillator',
+  'simple_pendulum',
+  'damped_oscillation',
+  'wave_motion',
   'projectile_motion',
-  (configuration) => new ProjectileMotionScenario(configuration as ProjectileMotionConfig),
-);
+  'inclined_plane',
+] as const;
+
+for (const experimentId of scenarioIds) {
+  experimentScenarioRegistry.register(
+    experimentId,
+    (configuration) => {
+      if (experimentId === 'projectile_motion' || experimentId === 'horizontal_projectile' || experimentId === 'angled_projectile' || experimentId === 'vertical_throw' || experimentId === 'elevated_projectile') {
+        return new ProjectileMotionScenario(configuration as ProjectileMotionConfig);
+      }
+      return new GenericPhysicsScenario(experimentId, (configuration ?? {}) as Record<string, unknown>);
+    },
+  );
+}
 
 export const createExperimentScenario = (
   experimentId: string,
