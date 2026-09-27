@@ -1,4 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { getCurrentUser } from "../../lib/auth";
 import {
   Atom,
   FlaskConical,
@@ -17,7 +19,29 @@ import { Button, Badge } from "../ui";
 
 export default function Sidebar() {
   const location = useLocation();
+  const [userName, setUserName] = useState("Student Researcher");
+  const [userEmail, setUserEmail] = useState("");
 
+  useEffect(() => {
+    getCurrentUser()
+      .then((user) => {
+        if (!user) return;
+
+        setUserEmail(user.email || "");
+
+        setUserName(
+          user.user_metadata?.display_name ||
+          user.user_metadata?.full_name ||
+          user.user_metadata?.name ||
+          user.email ||
+          "Student Researcher"
+        );
+      })
+      .catch(() => {
+        setUserName("Student Researcher");
+        setUserEmail("");
+      });
+  }, []);
   const activePanel = useUIStore((state) => state.activePanel);
   const setActivePanel = useUIStore((state) => state.setActivePanel);
 
@@ -511,7 +535,7 @@ export default function Sidebar() {
                 flexShrink: 0,
               }}
             >
-              K
+              {userName.charAt(0).toUpperCase()}
             </div>
 
             {!sidebarCollapsed && (
@@ -526,7 +550,7 @@ export default function Sidebar() {
                     textOverflow: "ellipsis",
                   }}
                 >
-                  Student Researcher
+                  {userName}
                 </span>
                 <span
                   style={{
@@ -537,7 +561,7 @@ export default function Sidebar() {
                     textOverflow: "ellipsis",
                   }}
                 >
-                  VERTEX User
+                  {userEmail}
                 </span>
               </div>
             )}

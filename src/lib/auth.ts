@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase } from "./supabase";
 
 export async function signUp(
   email: string,
@@ -17,13 +17,28 @@ export async function signUp(
 
   if (error) throw error;
 
+  return data;
+}
+
+export async function verifyEmailOtp(email: string, token: string) {
+  const { data, error } = await supabase.auth.verifyOtp({
+    email,
+    token,
+    type: "signup",
+  });
+
+  if (error) throw error;
+
   if (data.user) {
-    await supabase.from('profiles').upsert(
+    await supabase.from("profiles").upsert(
       {
         id: data.user.id,
-        display_name: displayName || email || 'Student Researcher',
+        display_name:
+          data.user.user_metadata?.display_name ||
+          data.user.email ||
+          "Student Researcher",
       },
-      { onConflict: 'id' }
+      { onConflict: "id" }
     );
   }
 
@@ -40,18 +55,21 @@ export async function signIn(email: string, password: string) {
 
   if (data.user) {
     const { data: profile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('id', data.user.id)
+      .from("profiles")
+      .select("id")
+      .eq("id", data.user.id)
       .maybeSingle();
 
     if (!profile) {
-      await supabase.from('profiles').upsert(
+      await supabase.from("profiles").upsert(
         {
           id: data.user.id,
-          display_name: data.user.user_metadata?.display_name || data.user.email || 'Student Researcher',
+          display_name:
+            data.user.user_metadata?.display_name ||
+            data.user.email ||
+            "Student Researcher",
         },
-        { onConflict: 'id' }
+        { onConflict: "id" }
       );
     }
   }
@@ -72,14 +90,18 @@ export async function getCurrentUser() {
   } = await supabase.auth.getUser();
 
   if (error) throw error;
+
   return user;
 }
 
 export async function signInWithGoogle() {
   const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
+    provider: "google",
     options: {
       redirectTo: window.location.origin,
+      queryParams: {
+        prompt: "select_account",
+      },
     },
   });
 
