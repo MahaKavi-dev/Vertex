@@ -6,7 +6,6 @@ import {
   RotateCcw,
   ChevronDown,
   Clock,
-  Sliders,
   Eye,
   BarChart3,
   FlaskConical,
@@ -23,7 +22,10 @@ import AnalysisDashboard from "../../components/panels/AnalysisDashboard";
 import SimulationGraphs from "../../components/panels/SimulationGraphs";
 import LiveTelemetry from "../../components/panels/LiveTelemetry";
 import ExperimentHistory from "../../components/panels/ExperimentHistory";
+import GenericExperimentConfigPanel from "../../components/panels/GenericExperimentConfigPanel";
+import "../../components/panels/GenericExperimentConfigPanel.css";
 import AIExplanationPanel from "../../components/panels/AIExplanationPanel";
+import { generateAIExplanation } from "../../lib/ai";
 import {
   EXPERIMENT_REGISTRY,
   getExperimentDefinition,
@@ -43,13 +45,21 @@ export default function PhysicsLab() {
   const selectedExperiment = useUIStore((state) => state.selectedExperiment);
   const setSelectedExperiment = useUIStore((state) => state.setSelectedExperiment);
 
-  const simulationRunning = useUIStore((state) => state.simulationRunning);
-
-  const projectileConfig = useUIStore((state) => state.projectileConfig);
-  const setProjectileConfig = useUIStore((state) => state.setProjectileConfig);
+  const simulationError = useUIStore((state) => state.simulationError);
+  const simulationInitializing = useUIStore((state) => state.simulationInitializing);
+  const simulationCompleted = useUIStore((state) => state.simulationCompleted);
+  const simulationMeasurements = useUIStore((state) => state.simulationMeasurements);
+  const genericConfig = useUIStore((state) => state.genericConfig);
+  const experimentName = useUIStore((state) => state.experimentName);
+  const experimentDescription = useUIStore((state) => state.experimentDescription);
+  const setAILoading = useUIStore((state) => state.setAILoading);
+  const setAIError = useUIStore((state) => state.setAIError);
+  const setAIExplanation = useUIStore((state) => state.setAIExplanation);
+  const resetSimulation = useUIStore((state) => state.resetSimulation);
 
   const activePanel = useUIStore((state) => state.activePanel);
   const [activeAnalysisTab, setActiveAnalysisTab] = useState<AnalysisTab>("telemetry");
+  const [aiQuestion, setAiQuestion] = useState("");
 
   // Visual overlay toggles (kept for experiment observation)
   const [showTrajectory, setShowTrajectory] = useState(true);
@@ -58,10 +68,13 @@ export default function PhysicsLab() {
 
   // Sync route param to selected experiment if provided
   useEffect(() => {
-    if (expParam) {
-      if (expParam === "horizontal_projectile" || expParam === "projectile_motion") {
-        setSelectedExperiment("projectile_motion");
-      }
+    if (!expParam) return;
+    if (expParam === "projectile_motion") {
+      setSelectedExperiment("projectile_motion");
+      return;
+    }
+    if (getExperimentDefinition(expParam)) {
+      setSelectedExperiment(expParam as ExperimentType);
     }
   }, [expParam, setSelectedExperiment]);
 
@@ -81,6 +94,32 @@ export default function PhysicsLab() {
     activePanel === "my-experiments" ||
     activePanel === "recent" ||
     activePanel === "favorites";
+
+  const submitAIQuestion = async () => {
+    const question = aiQuestion.trim();
+    if (!question || !simulationCompleted || simulationMeasurements.length === 0) return;
+
+    try {
+      setAILoading(true);
+      setAIError(null);
+      const explanation = await generateAIExplanation(
+        {
+          name: experimentName.trim() || expDefinition.name,
+          description: experimentDescription.trim() || expDefinition.description,
+          experiment_type: selectedExperiment,
+          configuration: genericConfig,
+        },
+        { measurements: simulationMeasurements as unknown as Array<Record<string, unknown>> },
+        question,
+      );
+      setAIExplanation(explanation);
+      setActiveAnalysisTab("ai");
+    } catch (error) {
+      setAIError(error instanceof Error ? error.message : "Unable to answer the question right now.");
+    } finally {
+      setAILoading(false);
+    }
+  };
 
   return (
     <div className="physics-lab-shell">
@@ -112,86 +151,8 @@ export default function PhysicsLab() {
             </div>
           </div>
 
-          {/* CARD 2: SETUP / INITIAL PARAMETERS */}
-          <div className="contextual-card">
-            <div className="contextual-card-title">
-              <Sliders size={13} />
-              <span>Setup Parameters</span>
-            </div>
-
-            <div className="param-input-group">
-              <div className="param-label-row">
-                <span>Initial Height (y₀)</span>
-                <span className="param-val-readout">{projectileConfig.initialHeight} m</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={50}
-                step={1}
-                value={projectileConfig.initialHeight}
-                onChange={(e) =>
-                  setProjectileConfig({
-                    ...projectileConfig,
-                    initialHeight: Number(e.target.value),
-                  })
-                }
-                className="param-slider"
-                disabled={simulationRunning}
-              />
-            </div>
-
-            <div className="param-input-group">
-              <div className="param-label-row">
-                <span>Initial Speed (v₀)</span>
-                <span className="param-val-readout">{projectileConfig.initialVelocity} m/s</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={50}
-                step={1}
-                value={projectileConfig.initialVelocity}
-                onChange={(e) =>
-                  setProjectileConfig({
-                    ...projectileConfig,
-                    initialVelocity: Number(e.target.value),
-                  })
-                }
-                className="param-slider"
-                disabled={simulationRunning}
-              />
-            </div>
-
-            <div className="param-input-group">
-              <div className="param-label-row">
-                <span>Gravity (g)</span>
-                <span className="param-val-readout">{projectileConfig.gravity} m/s²</span>
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={25}
-                step={0.1}
-                value={projectileConfig.gravity}
-                onChange={(e) =>
-                  setProjectileConfig({
-                    ...projectileConfig,
-                    gravity: Number(e.target.value),
-                  })
-                }
-                className="param-slider"
-                disabled={simulationRunning}
-              />
-            </div>
-
-            <div className="param-input-group">
-              <div className="param-label-row">
-                <span>Launch Angle (θ)</span>
-                <span className="param-val-readout">0° · Horizontal</span>
-              </div>
-            </div>
-          </div>
+          {/* CARD 2: GENERIC EXPERIMENT CONFIGURATION */}
+          <GenericExperimentConfigPanel />
 
           {/* CARD 3: OBSERVE / VISUAL OVERLAYS */}
           <div className="contextual-card">
@@ -340,19 +301,48 @@ export default function PhysicsLab() {
             <PhysicsScene />
           </Canvas>
 
+          {simulationInitializing && (
+            <div className="physics-runtime-loading" role="status" aria-live="polite">
+              <div className="physics-loading-spinner" />
+              <strong>Preparing experiment</strong>
+              <span>Initializing the physics scene...</span>
+            </div>
+          )}
+
+          {simulationError && (
+            <div className="physics-runtime-error" role="alert">
+              <div>
+                <strong>Simulation error</strong>
+                <span>{simulationError}</span>
+              </div>
+              <button type="button" onClick={resetSimulation}>Reset</button>
+            </div>
+          )}
+
           {/* ASK VERTEX PROMPT BAR */}
           <div className="workspace-ask-bar">
             <span className="ask-sparkle-icon">✦</span>
 
             <input
               type="text"
-              placeholder="Ask VERTEX what you want to analyze in this simulation..."
+              placeholder={simulationCompleted ? "Ask VERTEX about these results..." : "Run the experiment first, then ask VERTEX a question..."}
               className="ask-input-field"
+              value={aiQuestion}
+              disabled={!simulationCompleted || simulationMeasurements.length === 0}
+              onChange={(event) => setAiQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void submitAIQuestion();
+                }
+              }}
             />
 
             <button
               aria-label="Submit question to VERTEX AI"
               className="ask-submit-btn"
+              disabled={!simulationCompleted || simulationMeasurements.length === 0 || !aiQuestion.trim()}
+              onClick={() => void submitAIQuestion()}
             >
               ↑
             </button>

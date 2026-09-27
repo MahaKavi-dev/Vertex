@@ -7,6 +7,7 @@ import type {
   PhysicsStateListener,
   PhysicsTrajectorySample,
   PhysicsWorldOptions,
+  Quaternion,
   RigidBodyOptions,
   SimulationLifecycle,
   Vector3,
@@ -19,6 +20,9 @@ export interface PhysicsAdapter {
   removeRigidBody(objectId: string): void;
   createCollider(options: ColliderOptions): void;
   setLinearVelocity(objectId: string, velocity: Vector3): void;
+  setPosition(objectId: string, position: Vector3): void;
+  setRotation(objectId: string, rotation: Quaternion): void;
+  setAngularVelocity(objectId: string, angularVelocity: Vector3): void;
   /** Adds a persistent world-space force in newtons. */
   applyForce(objectId: string, force: Vector3): void;
   /** Applies an instantaneous world-space impulse in newton-seconds. */

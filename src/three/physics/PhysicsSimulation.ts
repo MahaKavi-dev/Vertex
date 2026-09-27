@@ -59,6 +59,12 @@ function recordTrajectorySample(
     y: state.position.y,
     z: state.position.z,
   });
+
+  // Prevent an abandoned/long-running simulation from retaining an
+  // unbounded trajectory array.
+  if (projectileTrajectorySamples.length > 6000) {
+    projectileTrajectorySamples.splice(0, projectileTrajectorySamples.length - 6000);
+  }
 }
 
 export function createProjectileSimulation(
@@ -251,6 +257,12 @@ export function createGenericSimulation(
 
   let currentState: PhysicsObjectState | null = null;
   const objectStates: PhysicsObjectState[] = [];
+  // Physics runs at 60 Hz, but React/Zustand consumers do not need a state
+  // update on every physics tick. Sampling prevents the lab UI from doing
+  // progressively more work as the simulation history grows.
+  let lastUISnapshotTime = -1;
+  const UI_SNAPSHOT_INTERVAL = 0.05; // ~20 Hz
+  const MAX_UI_SNAPSHOTS = 1200; // bounded UI history (~60 seconds)
 
   return {
     physics,
@@ -258,6 +270,7 @@ export function createGenericSimulation(
     initialize: async () => {
       projectileTrajectorySamples = [];
       objectStates.length = 0;
+      lastUISnapshotTime = -1;
 
       await scenario.initialize();
 
@@ -265,7 +278,6 @@ export function createGenericSimulation(
 
       useUIStore.getState().setSimulationMeasurements([]);
       setProjectileState(currentState);
-      setSimulationTime(currentState);
 
       if (currentState) {
         objectStates.push(currentState);
@@ -283,15 +295,40 @@ export function createGenericSimulation(
       currentState = physics.getObjectState(PRIMARY_OBJECT_ID) ?? null;
 
       setProjectileState(currentState);
-      setSimulationTime(currentState);
 
       if (currentState) {
         objectStates.push(currentState);
-        const snapshot = convertPhysicsStateToSnapshot(currentState, { colliderRadius: 0.18 });
+        // Keep analysis history bounded so a scenario that runs longer than
+        // expected cannot grow memory indefinitely.
+        if (objectStates.length > 12000) {
+          objectStates.splice(0, objectStates.length - 12000);
+        }
 
-        useUIStore.setState((state) => ({
-          simulationSnapshots: [...state.simulationSnapshots, snapshot],
-        }));
+        // Keep full-resolution physics data for M3 analysis, but publish the
+        // render/telemetry history at ~20 Hz. Appending a Zustand snapshot at
+        // every 60 Hz frame caused all graph/trajectory subscribers to rerender
+        // continuously and eventually made the browser unresponsive.
+        const isCompleted = scenario.lifecycle === "COMPLETED";
+        const timeSinceLastUI =
+          lastUISnapshotTime < 0
+            ? UI_SNAPSHOT_INTERVAL
+            : currentState.simulationTime - lastUISnapshotTime;
+
+        if (isCompleted || timeSinceLastUI >= UI_SNAPSHOT_INTERVAL) {
+          lastUISnapshotTime = currentState.simulationTime;
+          const snapshot = convertPhysicsStateToSnapshot(currentState, { colliderRadius: 0.18 });
+
+          useUIStore.setState((state) => {
+            const nextSnapshots = [...state.simulationSnapshots, snapshot];
+            return {
+              simulationTime: currentState!.simulationTime,
+              simulationSnapshots:
+                nextSnapshots.length > MAX_UI_SNAPSHOTS
+                  ? nextSnapshots.slice(-MAX_UI_SNAPSHOTS)
+                  : nextSnapshots,
+            };
+          });
+        }
 
         recordTrajectorySample(currentState);
       }
@@ -339,6 +376,7 @@ export function createGenericSimulation(
       currentState = null;
       projectileTrajectorySamples = [];
       objectStates.length = 0;
+      lastUISnapshotTime = -1;
 
       setProjectileState(null);
       setSimulationTime(null);

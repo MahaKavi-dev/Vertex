@@ -23,7 +23,8 @@ import {
 } from "../../modules/experiments/experimentRegistry";
 
 import { useUIStore } from "../../stores/uiStore";
-import { validateProjectileMotionConfig } from "../../modules/physics/validation/experimentValidator";
+import type { ExperimentType } from "../../modules/physics/types/genericExperiment";
+import { validateGenericExperimentConfig } from "../../modules/physics/validation/genericValidator";
 import type { ProjectileMotionConfig } from "../../modules/physics/types/experiment";
 
 import ExperimentVideoPlayer from "./components/ExperimentVideoPlayer";
@@ -120,6 +121,7 @@ export default function ExperimentDetail() {
 
   const projectileConfig = useUIStore((state) => state.projectileConfig);
   const setProjectileConfig = useUIStore((state) => state.setProjectileConfig);
+  const genericConfig = useUIStore((state) => state.genericConfig);
   const setSelectedExperiment = useUIStore((state) => state.setSelectedExperiment);
 
   let experiment = experimentId
@@ -142,20 +144,11 @@ export default function ExperimentDetail() {
     experiment?.id === "horizontal_projectile" ||
     experiment?.id === "projectile_motion";
 
-  // For horizontal_projectile specifically, fix launch angle to 0° and air resistance to 0
   useEffect(() => {
-    if (isConnected && experiment?.id === "horizontal_projectile") {
-      setSelectedExperiment("projectile_motion");
-      const currentConfig = useUIStore.getState().projectileConfig;
-      if (currentConfig.launchAngle !== 0 || currentConfig.airResistance !== 0) {
-        setProjectileConfig({
-          ...currentConfig,
-          launchAngle: 0,
-          airResistance: 0,
-        });
-      }
+    if (experiment) {
+      setSelectedExperiment(experiment.id as ExperimentType);
     }
-  }, [isConnected, experiment?.id, setSelectedExperiment, setProjectileConfig]);
+  }, [experiment?.id, setSelectedExperiment]);
 
   if (!experiment) {
     return (
@@ -183,9 +176,9 @@ export default function ExperimentDetail() {
     );
   }
 
-  // Validate current projectile config if connected
+  // Validate the active experiment configuration against its generic schema.
   const validation = isConnected
-    ? validateProjectileMotionConfig(projectileConfig)
+    ? validateGenericExperimentConfig(experiment.id, genericConfig)
     : { valid: true, errors: [] };
 
   const updateParam = (key: keyof ProjectileMotionConfig, val: number) => {
@@ -199,8 +192,8 @@ export default function ExperimentDetail() {
 
   const handleLaunch = () => {
     if (isConnected && validation.valid) {
-      setSelectedExperiment("projectile_motion");
-      navigate("/physics/lab");
+      setSelectedExperiment(experiment!.id as ExperimentType);
+      navigate(`/physics/lab?experiment=${encodeURIComponent(experiment!.id)}`);
     }
   };
 

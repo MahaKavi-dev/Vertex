@@ -141,12 +141,15 @@ export function calculateAnalyticalResults(
 
     case "critical_angle": {
       const muStatic = getNum("staticFriction", 0.5);
+      const angleDeg = getNum("angle", 25);
       const criticalAngleRad = Math.atan(muStatic);
       const criticalAngleDeg = (criticalAngleRad * 180) / Math.PI;
-
+      const isSliding = angleDeg >= criticalAngleDeg;
       return [
         { id: "critical_angle", label: "Critical Incline Angle", value: criticalAngleDeg, unit: "°" },
+        { id: "current_angle", label: "Current Incline Angle", value: angleDeg, unit: "°" },
         { id: "static_friction_coeff", label: "Static Friction (μs)", value: muStatic, unit: "" },
+        { id: "sliding_state", label: "Sliding State", value: isSliding ? 1 : 0, unit: "(0=stuck, 1=sliding)" },
       ];
     }
 

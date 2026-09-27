@@ -37,7 +37,32 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     this.landingEmitted = false;
 
     const gravityVal = typeof this.config.gravity === "number" ? this.config.gravity : 9.81;
-    const gravityVec = { x: 0, y: -gravityVal, z: 0 };
+    const horizontalOnlyExperiments = new Set([
+      "constant_force", "opposing_forces", "work_done", "spring_potential",
+      "elastic_collision", "inelastic_collision", "ball_vs_wall", "uniform_circular_motion",
+      "rotational_motion", "torque_and_balance", "lever_experiment", "spring_mass_oscillator",
+      "damped_oscillation", "wave_motion", "simple_pendulum",
+      "frictionless_incline", "incline_with_friction", "critical_angle",
+    ]);
+    const effectiveGravity = horizontalOnlyExperiments.has(this.experimentId) ? 0 : gravityVal;
+    const gravityVec = { x: 0, y: -effectiveGravity, z: 0 };
+
+    const configuredDuration = typeof this.config.duration === "number" ? this.config.duration : undefined;
+    const defaultDuration = new Set([
+      "constant_force", "opposing_forces", "work_done", "rotational_motion",
+      "torque_and_balance", "lever_experiment", "wave_motion", "spring_mass_oscillator", "damped_oscillation",
+      "elastic_collision", "inelastic_collision", "ball_vs_wall",
+      "uniform_circular_motion", "frictionless_incline", "incline_with_friction", "critical_angle",
+    ]).has(this.experimentId) ? 5 : undefined;
+    if (this.options.duration === undefined) {
+      this.options.duration = configuredDuration ?? defaultDuration;
+    }
+    if (this.options.completeOnGroundImpact === undefined && [
+      "uniform_circular_motion", "rotational_motion", "torque_and_balance", "lever_experiment",
+      "spring_mass_oscillator", "simple_pendulum", "damped_oscillation", "wave_motion",
+    ].includes(this.experimentId)) {
+      this.options.completeOnGroundImpact = false;
+    }
 
     await this.physics.initialize({
       gravity: gravityVec,
@@ -191,6 +216,25 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       return;
     }
 
+    if (this.experimentId === "frictionless_incline" || this.experimentId === "incline_with_friction" || this.experimentId === "critical_angle") {
+      this.physics.createRigidBody({
+        objectId: PRIMARY_OBJECT_ID,
+        type: "dynamic",
+        mass,
+        position: { x: -5, y: 5, z: 0 },
+        velocity: { x: 0, y: 0, z: 0 },
+      });
+      this.physics.createCollider({
+        objectId: "primary-collider",
+        bodyId: PRIMARY_OBJECT_ID,
+        shape: "ball",
+        dimensions: radius,
+        restitution: 0,
+        friction: 0,
+      });
+      return;
+    }
+
     if (this.experimentId === "uniform_circular_motion") {
       const radiusVal = typeof this.config.radius === "number" ? this.config.radius : 5;
       const speed = typeof this.config.speed === "number" ? this.config.speed : 10;
@@ -198,7 +242,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
         objectId: PRIMARY_OBJECT_ID,
         type: "dynamic",
         mass: mass,
-        position: { x: radiusVal, y: 0, z: 0 },
+        position: { x: radiusVal, y: 3, z: 0 },
         velocity: { x: 0, y: speed, z: 0 },
       });
       this.physics.createCollider({
@@ -213,16 +257,13 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     }
 
     if (this.experimentId === "rotational_motion") {
-      const inertia = typeof this.config.inertia === "number" ? this.config.inertia : 4;
-      const torque = typeof this.config.torque === "number" ? this.config.torque : 20;
-      const alpha = torque / Math.max(inertia, 1e-6);
       this.physics.createRigidBody({
         objectId: PRIMARY_OBJECT_ID,
         type: "dynamic",
         mass: mass,
         position: { x: 0, y: 1, z: 0 },
         velocity: { x: 0, y: 0, z: 0 },
-        angularVelocity: { x: 0, y: 0, z: alpha },
+        angularVelocity: { x: 0, y: 0, z: 0 },
       });
       this.physics.createCollider({
         objectId: "primary-collider",
@@ -278,11 +319,17 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     }
 
     const defaultHeight = this.experimentId === "falling_object" ? initialHeight : Math.max(initialHeight, 0);
+    const springDisplacement = typeof this.config.displacement === "number"
+      ? this.config.displacement
+      : (typeof this.config.amplitude === "number" ? this.config.amplitude : 0);
+    const initialDisplacement = this.experimentId === "spring_potential" || this.experimentId === "spring_mass_oscillator" || this.experimentId === "damped_oscillation"
+      ? springDisplacement
+      : 0;
     this.physics.createRigidBody({
       objectId: PRIMARY_OBJECT_ID,
       type: "dynamic",
       mass,
-      position: { x: 0, y: defaultHeight + radius, z: 0 },
+      position: { x: initialDisplacement, y: defaultHeight + radius, z: 0 },
       velocity: { x: vx, y: vy, z: 0 },
     });
     this.physics.createCollider({
@@ -309,12 +356,14 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     for (let index = 0; index < steps && this.lifecycle === "RUNNING"; index += 1) {
       this.applyScenarioForces();
       this.physics.step();
+      this.applyKinematicTargets();
 
       const events = this.physics.drainEvents();
       this.events.push(...events);
 
       const state = this.primaryState;
-      if (state && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
+      const completeOnGroundImpact = this.options.completeOnGroundImpact ?? true;
+      if (completeOnGroundImpact && state && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
         if (!this.landingEmitted) {
           this.events.push({
             type: "landing",
@@ -326,9 +375,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
           this.landingEmitted = true;
         }
 
-        if (this.options.completeOnGroundImpact !== false) {
-          this.physics.complete();
-        }
+        this.physics.complete();
       }
 
       if (this.options.duration !== undefined && this.physics.getSimulationTime() >= this.options.duration) {
@@ -340,9 +387,6 @@ export class GenericPhysicsScenario implements ExperimentScenario {
   }
 
   private applyScenarioForces(): void {
-    const state = this.primaryState;
-    const mass = typeof this.config.mass === "number" ? this.config.mass : 1;
-    const gravity = typeof this.config.gravity === "number" ? this.config.gravity : 9.81;
 
     if (this.experimentId === "constant_force") {
       const F = typeof this.config.appliedForce === "number" ? this.config.appliedForce : 0;
@@ -358,31 +402,6 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       const net = F1 - F2;
       if (net !== 0) {
         this.physics.applyForce(PRIMARY_OBJECT_ID, { x: net, y: 0, z: 0 });
-      }
-      return;
-    }
-
-    if (this.experimentId === "frictionless_incline" || this.experimentId === "incline_with_friction") {
-      const angleDeg = typeof this.config.angle === "number" ? this.config.angle : 30;
-      const mu = typeof this.config.friction === "number" ? this.config.friction : 0;
-      const theta = (angleDeg * Math.PI) / 180;
-      const downhill = mass * gravity * (Math.sin(theta) - mu * Math.cos(theta));
-      if (state) {
-        this.physics.applyForce(PRIMARY_OBJECT_ID, { x: downhill, y: 0, z: 0 });
-      }
-      return;
-    }
-
-    if (this.experimentId === "critical_angle") {
-      const mu = typeof this.config.staticFriction === "number" ? this.config.staticFriction : 0.5;
-      const theta = Math.atan(mu);
-      const angleDeg = (theta * 180) / Math.PI;
-      const accel = mass * gravity * (Math.sin(theta) - mu * Math.cos(theta));
-      if (state) {
-        this.physics.applyForce(PRIMARY_OBJECT_ID, { x: Math.max(accel, 0), y: 0, z: 0 });
-      }
-      if (this.config.angle && typeof this.config.angle === "number" && this.config.angle >= angleDeg) {
-        this.physics.applyForce(PRIMARY_OBJECT_ID, { x: 0.001, y: 0, z: 0 });
       }
       return;
     }
@@ -403,54 +422,113 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       return;
     }
 
+  }
+
+  /**
+   * Applies exact closed-form targets for experiments whose physical model is
+   * better represented as a constrained/continuous system than as a free rigid body.
+   * This keeps the Rapier runtime stable while making the educational motion match
+   * the equations shown in the result panel.
+   */
+  private applyKinematicTargets(): void {
+    const t = this.physics.getSimulationTime();
+    const mass = typeof this.config.mass === "number" ? this.config.mass : 1;
+
+    if (this.experimentId === "frictionless_incline" || this.experimentId === "incline_with_friction" || this.experimentId === "critical_angle") {
+      const angleDeg = typeof this.config.angle === "number" ? this.config.angle : 30;
+      const gravity = typeof this.config.gravity === "number" ? this.config.gravity : 9.81;
+      const theta = (angleDeg * Math.PI) / 180;
+      const mu = this.experimentId === "frictionless_incline" ? 0 : (typeof this.config.friction === "number" ? this.config.friction : (typeof this.config.staticFriction === "number" ? this.config.staticFriction : 0));
+      const critical = this.experimentId === "critical_angle" ? Math.atan(typeof this.config.staticFriction === "number" ? this.config.staticFriction : 0.5) : 0;
+      const sliding = this.experimentId !== "critical_angle" || theta >= critical;
+      const acceleration = sliding ? Math.max(0, gravity * (Math.sin(theta) - mu * Math.cos(theta))) : 0;
+      const length = typeof this.config.length === "number" ? this.config.length : 10;
+      const travel = Math.min(0.5 * acceleration * t * t, length);
+      const speed = acceleration > 0 && travel < length ? acceleration * t : 0;
+      const start = { x: -5, y: 5, z: 0 };
+      this.physics.setPosition(PRIMARY_OBJECT_ID, { x: start.x + travel * Math.cos(theta), y: start.y - travel * Math.sin(theta), z: 0 });
+      this.physics.setLinearVelocity(PRIMARY_OBJECT_ID, { x: speed * Math.cos(theta), y: -speed * Math.sin(theta), z: 0 });
+      return;
+    }
+
     if (this.experimentId === "uniform_circular_motion") {
       const radius = typeof this.config.radius === "number" ? this.config.radius : 5;
       const speed = typeof this.config.speed === "number" ? this.config.speed : 10;
-      const centripetalForce = (mass * speed * speed) / Math.max(radius, 1e-6);
-      this.physics.applyForce(PRIMARY_OBJECT_ID, { x: -centripetalForce, y: 0, z: 0 });
+      const omega = speed / Math.max(radius, 1e-6);
+      const centerY = 3;
+      const theta = omega * t;
+      const position = { x: radius * Math.cos(theta), y: centerY + radius * Math.sin(theta), z: 0 };
+      const velocity = { x: -speed * Math.sin(theta), y: speed * Math.cos(theta), z: 0 };
+      this.physics.setPosition(PRIMARY_OBJECT_ID, position);
+      this.physics.setLinearVelocity(PRIMARY_OBJECT_ID, velocity);
       return;
     }
 
     if (this.experimentId === "simple_pendulum") {
+      const length = typeof this.config.length === "number" ? this.config.length : 2;
       const angleDeg = typeof this.config.initialAngle === "number" ? this.config.initialAngle : 15;
-      const theta = (angleDeg * Math.PI) / 180;
-      const tangentForce = -mass * gravity * Math.sin(theta);
-      this.physics.applyForce(PRIMARY_OBJECT_ID, { x: tangentForce, y: 0, z: 0 });
-      return;
-    }
-
-    if (this.experimentId === "wave_motion") {
-      const f = typeof this.config.frequency === "number" ? this.config.frequency : 2;
-      const A = typeof this.config.amplitude === "number" ? this.config.amplitude : 0.5;
-      const t = this.physics.getSimulationTime();
-      const waveForce = mass * A * Math.sin(2 * Math.PI * f * t) * 2;
-      this.physics.applyForce(PRIMARY_OBJECT_ID, { x: waveForce, y: 0, z: 0 });
+      const gravity = typeof this.config.gravity === "number" ? this.config.gravity : 9.81;
+      const theta0 = (angleDeg * Math.PI) / 180;
+      const omega0 = Math.sqrt(gravity / Math.max(length, 1e-6));
+      const theta = theta0 * Math.cos(omega0 * t);
+      const thetaDot = -theta0 * omega0 * Math.sin(omega0 * t);
+      const pivotY = 3;
+      const position = { x: length * Math.sin(theta), y: pivotY - length * Math.cos(theta), z: 0 };
+      const velocity = { x: length * Math.cos(theta) * thetaDot, y: length * Math.sin(theta) * thetaDot, z: 0 };
+      this.physics.setPosition(PRIMARY_OBJECT_ID, position);
+      this.physics.setLinearVelocity(PRIMARY_OBJECT_ID, velocity);
       return;
     }
 
     if (this.experimentId === "spring_mass_oscillator" || this.experimentId === "damped_oscillation") {
       const k = typeof this.config.springConstant === "number" ? this.config.springConstant : 100;
       const b = typeof this.config.dampingCoefficient === "number" ? this.config.dampingCoefficient : (typeof this.config.damping === "number" ? this.config.damping : 0);
-      if (state) {
-        const x = state.position.x;
-        const vx = state.velocity.x;
-        const springForce = -k * x - b * vx;
-        this.physics.applyForce(PRIMARY_OBJECT_ID, { x: springForce, y: 0, z: 0 });
+      const amplitude = typeof this.config.amplitude === "number" ? this.config.amplitude : (typeof this.config.initialDisplacement === "number" ? this.config.initialDisplacement : 0.5);
+      const gamma = b / (2 * Math.max(mass, 1e-6));
+      const omega0 = Math.sqrt(k / Math.max(mass, 1e-6));
+      const omegaD = Math.sqrt(Math.max(omega0 * omega0 - gamma * gamma, 0));
+      let x: number;
+      let vx: number;
+      if (this.experimentId === "spring_mass_oscillator" || omegaD <= 0) {
+        const phase = omega0 * t;
+        x = amplitude * Math.cos(phase);
+        vx = -amplitude * omega0 * Math.sin(phase);
+      } else {
+        const envelope = Math.exp(-gamma * t);
+        const phase = omegaD * t;
+        x = amplitude * envelope * Math.cos(phase);
+        vx = amplitude * envelope * (-gamma * Math.cos(phase) - omegaD * Math.sin(phase));
       }
+      const y = 1;
+      this.physics.setPosition(PRIMARY_OBJECT_ID, { x, y, z: 0 });
+      this.physics.setLinearVelocity(PRIMARY_OBJECT_ID, { x: vx, y: 0, z: 0 });
       return;
     }
 
-    if (this.experimentId === "falling_object" || this.experimentId === "vertical_throw" || this.experimentId === "elevated_projectile") {
-      if (state) {
-        this.physics.applyForce(PRIMARY_OBJECT_ID, { x: 0, y: 0, z: 0 });
-      }
+    if (this.experimentId === "wave_motion") {
+      const frequency = typeof this.config.frequency === "number" ? this.config.frequency : 2;
+      const amplitude = typeof this.config.amplitude === "number" ? this.config.amplitude : 0.5;
+      const wavelength = typeof this.config.wavelength === "number" ? this.config.wavelength : 4;
+      const omega = 2 * Math.PI * frequency;
+      const k = 2 * Math.PI / Math.max(wavelength, 1e-6);
+      const phase = -omega * t;
+      const y = 1 + amplitude * Math.sin(phase);
+      const vy = -amplitude * omega * Math.cos(phase);
+      this.physics.setPosition(PRIMARY_OBJECT_ID, { x: 0, y, z: 0 });
+      this.physics.setLinearVelocity(PRIMARY_OBJECT_ID, { x: 0, y: vy, z: 0 });
+      void k;
       return;
     }
 
-    if (this.experimentId === "different_masses") {
-      const sideForce = this.primaryState ? this.primaryState.position.x * 0.1 : 0;
-      this.physics.applyForce(PRIMARY_OBJECT_ID, { x: sideForce, y: 0, z: 0 });
-      return;
+    if (this.experimentId === "rotational_motion") {
+      const torque = typeof this.config.torque === "number" ? this.config.torque : 20;
+      const inertia = typeof this.config.inertia === "number" ? this.config.inertia : (typeof this.config.momentOfInertia === "number" ? this.config.momentOfInertia : 4);
+      const alpha = torque / Math.max(inertia, 1e-6);
+      const theta = 0.5 * alpha * t * t;
+      const hz = Math.sin(theta / 2);
+      const hw = Math.cos(theta / 2);
+      this.physics.setAngularVelocity(PRIMARY_OBJECT_ID, { x: 0, y: 0, z: alpha * t });
+      this.physics.setRotation(PRIMARY_OBJECT_ID, { x: 0, y: 0, z: hz, w: hw });
     }
   }
 

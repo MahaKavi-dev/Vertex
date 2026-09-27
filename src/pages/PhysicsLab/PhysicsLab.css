@@ -441,3 +441,76 @@ input:checked + .toggle-slider:before {
     display: none;
   }
 }
+
+
+.physics-runtime-error {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 25;
+  width: min(420px, calc(100% - 32px));
+  padding: 13px 14px;
+  border: 1px solid rgba(239, 68, 68, .28);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--vx-surface, #0f172a) 94%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 16px 40px rgba(0,0,0,.28);
+  color: var(--vx-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.physics-runtime-error div { display: grid; gap: 3px; min-width: 0; }
+.physics-runtime-error strong { font-size: 11px; color: #fca5a5; }
+.physics-runtime-error span { font-size: 10px; color: var(--vx-text-muted); line-height: 1.4; }
+.physics-runtime-error button { flex: 0 0 auto; border: 1px solid var(--vx-border); border-radius: 6px; background: var(--vx-surface-subtle); color: var(--vx-text); padding: 7px 10px; cursor: pointer; font-size: 10px; font-weight: 650; }
+
+.physics-runtime-loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 24;
+  min-width: 210px;
+  padding: 16px 18px;
+  border: 1px solid var(--vx-border, rgba(148, 163, 184, 0.2));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--vx-surface, #0f172a) 92%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 45px rgba(0,0,0,.25);
+  color: var(--vx-text);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.physics-runtime-loading strong { font-size: 12px; }
+.physics-runtime-loading span { font-size: 10px; color: var(--vx-text-muted); }
+.physics-loading-spinner {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--vx-border);
+  border-top-color: var(--vx-primary);
+  animation: vertex-spin .8s linear infinite;
+}
+
+@keyframes vertex-spin { to { transform: rotate(360deg); } }
+
+.ask-submit-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.ask-input-field:disabled { opacity: .65; cursor: not-allowed; }
+
+@media (max-width: 700px) {
+  .physics-lab-shell { min-width: 0; }
+  .lab-main-workspace { min-width: 0; }
+  .center-3d-workspace { min-width: 0; }
+  .workspace-ask-bar { left: 10px; right: 10px; }
+  .workspace-camera-card { left: 10px; right: 10px; max-width: calc(100% - 20px); }
+  .camera-hint-text { display: none; }
+}

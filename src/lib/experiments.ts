@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import type { ProjectileMotionConfig } from '../modules/physics/types/experiment';
 
 export interface SavedExperiment {
   id: string;
@@ -7,7 +6,7 @@ export interface SavedExperiment {
   name: string;
   description: string | null;
   experiment_type: string;
-  configuration: ProjectileMotionConfig;
+  configuration: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }

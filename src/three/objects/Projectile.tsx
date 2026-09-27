@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
 
@@ -26,8 +26,23 @@ export default function Projectile() {
     (state) => state.replayKey
   );
 
-  const config = useUIStore(
-    (state) => state.projectileConfig
+  const selectedExperiment = useUIStore((state) => state.selectedExperiment);
+  const projectileConfig = useUIStore((state) => state.projectileConfig);
+  const genericConfig = useUIStore((state) => state.genericConfig);
+
+  // Keep the simulation configuration referentially stable. Creating a new
+  // object on every render made the initialization effect tear down and
+  // recreate the Rapier world continuously because `config` was an effect
+  // dependency. Zustand updates from the simulation then amplified that into
+  // an infinite setup/render loop that could freeze the browser.
+  const config = useMemo(
+    () => ({
+      ...projectileConfig,
+      ...(["horizontal_projectile", "angled_projectile", "vertical_throw", "elevated_projectile", "projectile_motion"].includes(selectedExperiment)
+        ? genericConfig
+        : {}),
+    }),
+    [projectileConfig, genericConfig, selectedExperiment],
   );
 
   const completeSimulation = useUIStore(

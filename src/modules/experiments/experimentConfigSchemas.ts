@@ -155,9 +155,10 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     fields: [
       { name: "mass", label: "Mass", unit: "kg", type: "number", default: 2, min: 0.1, max: 100, step: 0.1, description: "Block mass" },
       { name: "staticFriction", label: "Static Friction (μs)", unit: "", type: "number", default: 0.5, min: 0.01, max: 2.0, step: 0.01, description: "Coefficient of static friction" },
+      { name: "angle", label: "Incline Angle", unit: "°", type: "number", default: 25, min: 0, max: 89, step: 1, description: "Current incline angle to compare with the critical angle" },
       { name: "gravity", label: "Gravity", unit: "m/s²", type: "number", default: 9.81, min: 0.1, max: 50, step: 0.01, description: "Gravity" },
     ],
-    defaultConfig: { mass: 2, staticFriction: 0.5, gravity: 9.81 },
+    defaultConfig: { mass: 2, staticFriction: 0.5, angle: 25, gravity: 9.81 },
   },
 
   // 12. Work Done

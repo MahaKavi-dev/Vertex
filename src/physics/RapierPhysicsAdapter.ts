@@ -107,6 +107,18 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.requireDynamicBody(objectId).setLinvel(velocity, true);
   }
 
+  setPosition(objectId: string, position: Vector3): void {
+    this.requireDynamicBody(objectId).setTranslation(position, true);
+  }
+
+  setRotation(objectId: string, rotation: Quaternion): void {
+    this.requireDynamicBody(objectId).setRotation(rotation, true);
+  }
+
+  setAngularVelocity(objectId: string, angularVelocity: Vector3): void {
+    this.requireDynamicBody(objectId).setAngvel(angularVelocity, true);
+  }
+
   applyForce(objectId: string, force: Vector3): void {
     const body = this.requireDynamicBody(objectId);
     body.addForce(force, true);
