@@ -1,3 +1,4 @@
+import SettingsPanel from "../../components/panels/SettingsPanel";
 import { useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { useSearchParams } from "react-router-dom";
@@ -384,6 +385,8 @@ export default function PhysicsLab() {
       </div>
 
       {showHistory && <ExperimentHistory />}
+
+      {activePanel === "settings" && <SettingsPanel />}
     </div>
   );
 }

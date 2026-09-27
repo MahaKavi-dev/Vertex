@@ -1,9 +1,21 @@
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { User, Mail, Lock, ShieldCheck, UserPlus } from "lucide-react";
+import {
+  User,
+  Mail,
+  Lock,
+  ShieldCheck,
+  UserPlus,
+  KeyRound,
+} from "lucide-react";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { Input, Button, Divider } from "../../components/ui";
-import { signUp, signInWithGoogle } from "../../lib/auth";
+import {
+  signUp,
+  verifyEmailOtp,
+  signInWithGoogle,
+} from "../../lib/auth";
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -12,8 +24,12 @@ export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [otp, setOtp] = useState("");
+
+  const [verificationStep, setVerificationStep] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   const handleGoogleSignup = async () => {
     try {
@@ -23,13 +39,20 @@ export default function Signup() {
       await signInWithGoogle();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "";
-      setError(msg || "Unable to sign up with Google. Please try again.");
+
+      setError(
+        msg || "Unable to sign up with Google. Please try again."
+      );
+
       setLoading(false);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    setError("");
+    setMessage("");
 
     if (!displayName.trim()) {
       setError("Please enter your name.");
@@ -53,29 +76,179 @@ export default function Signup() {
 
     try {
       setLoading(true);
-      setError("");
 
-      await signUp(email.trim(), password, displayName.trim());
+      await signUp(
+        email.trim(),
+        password,
+        displayName.trim()
+      );
 
-      navigate("/onboarding", {
-        state: { displayName: displayName.trim() },
-      });
+      setVerificationStep(true);
+
+      setMessage(
+        "A 8-digit verification code has been sent to your email address."
+      );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "";
 
-      if (msg.includes("supabase") || msg.includes("supabaseUrl")) {
-        navigate("/onboarding", {
-          state: {
-            displayName: displayName.trim() || "Student Researcher",
-          },
-        });
-      } else {
-        setError(msg || "Failed to create account. Please try again.");
-      }
+      setError(
+        msg || "Failed to create account. Please try again."
+      );
     } finally {
       setLoading(false);
     }
   };
+
+  const handleVerify = async (e: FormEvent) => {
+    e.preventDefault();
+
+    setError("");
+    setMessage("");
+
+    if (!/^\d{8}$/.test(otp)) {
+      setError("Please enter the 8-digit verification code.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      await verifyEmailOtp(email.trim(), otp);
+
+      setMessage(
+        "Email verified successfully. You can now log in."
+      );
+
+      setTimeout(() => {
+        navigate("/login");
+      }, 1000);
+    } catch (err: unknown) {
+      console.error(err);
+
+      setError("Invalid or expired verification code.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (verificationStep) {
+    return (
+      <AuthLayout
+        title="Verify your email"
+        subtitle="Enter the verification code sent to your email"
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "var(--vx-space-4)",
+          }}
+        >
+          <div
+            style={{
+              textAlign: "center",
+              padding: "12px",
+              color: "var(--vx-text-subtle)",
+              fontSize: "13px",
+              lineHeight: "1.5",
+            }}
+          >
+            We sent a 8-digit verification code to
+            <br />
+            <strong
+              style={{
+                color: "var(--vx-text)",
+                wordBreak: "break-word",
+              }}
+            >
+              {email}
+            </strong>
+          </div>
+
+          <form
+            onSubmit={handleVerify}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--vx-space-3)",
+            }}
+          >
+            <Input
+              label="Verification Code"
+              type="text"
+              placeholder="Enter 8-digit code"
+              value={otp}
+              onChange={(e) =>
+                setOtp(e.target.value.replace(/\D/g, ""))
+              }
+              leftIcon={<KeyRound size={16} />}
+              maxLength={8}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+            />
+
+            {error && (
+              <div
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: "var(--vx-radius-sm)",
+                  background: "rgba(239, 68, 68, 0.12)",
+                  border: "1px solid var(--vx-danger)",
+                  color: "var(--vx-danger)",
+                  fontSize: "12px",
+                  lineHeight: "1.4",
+                }}
+              >
+                {error}
+              </div>
+            )}
+
+            {message && (
+              <div
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: "var(--vx-radius-sm)",
+                  background: "rgba(34, 197, 94, 0.12)",
+                  border: "1px solid var(--vx-success)",
+                  color: "var(--vx-success)",
+                  fontSize: "12px",
+                  lineHeight: "1.4",
+                }}
+              >
+                {message}
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={loading}
+              icon={<ShieldCheck size={16} />}
+              style={{
+                width: "100%",
+                height: "48px",
+                fontWeight: 600,
+              }}
+            >
+              {loading ? "Verifying..." : "Verify Email"}
+            </Button>
+          </form>
+
+          <div
+            style={{
+              textAlign: "center",
+              fontSize: "12px",
+              color: "var(--vx-text-subtle)",
+            }}
+          >
+            Check your spam or junk folder if you don't see the email.
+          </div>
+        </div>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout
@@ -114,7 +287,6 @@ export default function Signup() {
           Continue with Google
         </Button>
 
-        {/* Divider */}
         <Divider />
 
         {/* Signup Form */}
@@ -166,7 +338,6 @@ export default function Signup() {
             required
           />
 
-          {/* Error */}
           {error && (
             <div
               style={{
@@ -183,7 +354,6 @@ export default function Signup() {
             </div>
           )}
 
-          {/* Create Account */}
           <Button
             type="submit"
             variant="primary"
