@@ -111,7 +111,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     const body = this.requireDynamicBody(objectId);
     body.addForce(force, true);
     this.lastForce.set(objectId, { x: force.x, y: force.y, z: force.z });
-    const mass = body.mass();
+    const mass = this.getMass(body, objectId);
     const acceleration = mass > 0 ? { x: force.x / mass, y: force.y / mass, z: force.z / mass } : copyVector(origin);
     this.lastAcceleration.set(objectId, acceleration);
   }
@@ -119,7 +119,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   applyImpulse(objectId: string, impulse: Vector3): void {
     const body = this.requireDynamicBody(objectId);
     body.applyImpulse(impulse, true);
-    const mass = body.mass();
+    const mass = this.getMass(body, objectId);
     if (mass > 0) {
       this.lastAcceleration.set(objectId, {
         x: impulse.x / mass,
@@ -340,7 +340,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   }
 
   private getForceForBody(body: RAPIER.RigidBody, objectId: string): Vector3 {
-    const mass = body.mass();
+    const mass = this.getMass(body, objectId);
     const gravityForce = { x: 0, y: this.gravity.y * mass, z: 0 };
     const existing = this.lastForce.get(objectId);
     if (!existing) return gravityForce;
@@ -352,12 +352,17 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   }
 
   private getAccelerationForBody(body: RAPIER.RigidBody, objectId: string, force: Vector3): Vector3 {
-    const mass = body.mass();
+    const mass = this.getMass(body, objectId);
     const stored = this.lastAcceleration.get(objectId);
     if (!stored) {
       return mass > 0 ? { x: force.x / mass, y: force.y / mass, z: force.z / mass } : { x: 0, y: 0, z: 0 };
     }
     return { x: stored.x, y: stored.y, z: stored.z };
+  }
+
+  private getMass(body: RAPIER.RigidBody, objectId: string): number {
+    const mass = body.mass();
+    return mass > 0 ? mass : this.bodyDefinitions.get(objectId)?.mass ?? 0;
   }
 
   private recordTrajectorySamples(): void {
