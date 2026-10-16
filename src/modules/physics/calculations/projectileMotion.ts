@@ -136,7 +136,7 @@ export const calculateMeasurementResults = (
  * @returns Complete ExperimentResult or undefined if invalid
  */
 export const calculateProjectileResult = (
-  experiment: ExperimentResult["configuration"] & {
+  experiment: ProjectileMotionConfig & {
     experiment?: "projectile_motion";
     version?: "1.0";
   },

@@ -1,4 +1,19 @@
 import type { ComparisonData, GenericMeasurementResult } from "../types/genericExperiment";
+import { validateGenericExperimentConfig } from "../validation/genericValidator";
+
+const requiredM3ExperimentIds = new Set([
+  "horizontal_projectile",
+  "angled_projectile",
+  "vertical_throw",
+  "elevated_projectile",
+  "falling_object",
+  "constant_force",
+  "different_masses",
+  "opposing_forces",
+  "frictionless_incline",
+  "incline_with_friction",
+  "critical_angle",
+]);
 
 export interface AnalyticalMeasurement {
   id: string;
@@ -11,6 +26,13 @@ export function calculateAnalyticalResults(
   experimentId: string,
   config: Record<string, unknown>,
 ): AnalyticalMeasurement[] {
+  if (
+    requiredM3ExperimentIds.has(experimentId)
+    && !validateGenericExperimentConfig(experimentId, config).valid
+  ) {
+    return [];
+  }
+
   const getNum = (key: string, fallback = 0): number => {
     const val = config[key];
     return typeof val === "number" && Number.isFinite(val) ? val : fallback;
@@ -111,7 +133,7 @@ export function calculateAnalyticalResults(
         { id: "net_force", label: "Net Force", value: netForce, unit: "N" },
         { id: "acceleration", label: "Acceleration", value: acceleration, unit: "m/s²" },
         { id: "final_velocity", label: "Final Velocity", value: finalVelocity, unit: "m/s" },
-        { id: "distance_traveled", label: "Distance Traveled", value: distance, unit: "m" },
+        { id: "distance_traveled", label: "Distance Traveled", value: Math.abs(distance), unit: "m" },
       ];
     }
 
@@ -128,14 +150,14 @@ export function calculateAnalyticalResults(
       const aParallel = g * Math.sin(rad);
       const netAccel = Math.max(0, aParallel - mu * aNormal);
 
-      const timeToBottom = netAccel > 0 ? Math.sqrt((2 * L) / netAccel) : Infinity;
+      const timeToBottom = netAccel > 0 ? Math.sqrt((2 * L) / netAccel) : 0;
       const finalVelocity = netAccel > 0 ? Math.sqrt(2 * netAccel * L) : 0;
 
       return [
         { id: "acceleration", label: "Acceleration", value: netAccel, unit: "m/s²" },
         { id: "final_velocity", label: "Final Velocity", value: finalVelocity, unit: "m/s" },
         { id: "time_to_bottom", label: "Time to Bottom", value: Number.isFinite(timeToBottom) ? timeToBottom : 0, unit: "s" },
-        { id: "distance_traveled", label: "Distance Traveled", value: L, unit: "m" },
+        { id: "distance_traveled", label: "Distance Traveled", value: netAccel > 0 ? L : 0, unit: "m" },
       ];
     }
 

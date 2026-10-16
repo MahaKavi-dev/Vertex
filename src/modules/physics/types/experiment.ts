@@ -1,3 +1,5 @@
+import type { GenericMeasurementResult } from "./genericExperiment";
+
 /**
  * **M3 Projectile Motion Configuration - V1 Frozen Contract**
  *
@@ -100,7 +102,7 @@ export type ExperimentStatus = "completed";
  * 5. M3/M4 compares M2 simulation vs M3 analytical results
  * 6. M4 stores final ExperimentResult in Supabase
  */
-export interface ExperimentResult {
+export interface ProjectileMotionResultContract {
   /** Allows the frozen result object to cross the M4 JSON persistence boundary. */
   [key: string]: unknown;
   experiment: "projectile_motion";
@@ -110,6 +112,32 @@ export interface ExperimentResult {
   configuration: ProjectileMotionConfig;
   measurements: readonly MeasurementResult[];
 }
+
+export type RequiredM3ExperimentId =
+  | "horizontal_projectile"
+  | "angled_projectile"
+  | "vertical_throw"
+  | "elevated_projectile"
+  | "falling_object"
+  | "constant_force"
+  | "different_masses"
+  | "opposing_forces"
+  | "frictionless_incline"
+  | "incline_with_friction"
+  | "critical_angle";
+
+export interface AnalyticalExperimentResult {
+  [key: string]: unknown;
+  experiment: RequiredM3ExperimentId;
+  version: "1.0";
+  status: ExperimentStatus;
+  calculationModel: string;
+  configuration: Readonly<Record<string, number | boolean>>;
+  measurements: readonly GenericMeasurementResult[];
+}
+
+/** Shared persistence shape; the projectile-motion V1 payload remains unchanged. */
+export type ExperimentResult = ProjectileMotionResultContract | AnalyticalExperimentResult;
 
 /**
  * Validation error field identifier.
