@@ -4,54 +4,67 @@ const openai = new OpenAI({
   apiKey: Deno.env.get("OPENAI_API_KEY"),
 });
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
   try {
     if (req.method !== "POST") {
-      return new Response("Method not allowed", { status: 405 });
+      return new Response("Method not allowed", {
+        status: 405,
+        headers: corsHeaders,
+      });
     }
 
     const body = await req.json();
 
     const { question, experiment, result } = body;
 
-    if (
-      typeof question !== "string" ||
-      !question.trim() ||
-      !experiment ||
-      !result
-    ) {
+    if (!experiment || !result) {
       return new Response(
         JSON.stringify({
-          error: "Invalid request. question, experiment and result are required.",
+          error: "Invalid request. experiment and result are required.",
         }),
         {
           status: 400,
-          headers: { "Content-Type": "application/json" },
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
     }
+
+    const promptQuestion =
+      typeof question === "string" && question.trim().length > 0
+        ? question.trim()
+        : "Explain the physics principles, behavior, and results observed in this experiment.";
 
     const response = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       messages: [
         {
-         role: "system",
-  content:
-    "You are an educational physics lab assistant. " +
-    "Use the provided experiment configuration and result as the source of truth. " +
-    "Never invent, modify, or assume measurements, values, or experimental results. " +
-    "Do not override the provided physics calculations. " +
-    "You may explain the physics concepts behind the provided result, " +
-    "but clearly distinguish explanation from calculated data. " +
-    "If the provided experiment data or result is missing or insufficient, " +
-    "clearly state that there is not enough information to answer.",
+          role: "system",
+          content:
+            "You are an educational physics lab assistant. " +
+            "Use the provided experiment configuration and result as the source of truth. " +
+            "Never invent, modify, or assume measurements, values, or experimental results. " +
+            "Do not override the provided physics calculations. " +
+            "You may explain the physics concepts behind the provided result, " +
+            "but clearly distinguish explanation from calculated data. " +
+            "If the provided experiment data or result is missing or insufficient, " +
+            "clearly state that there is not enough information to answer.",
         },
         {
           role: "user",
           content: `Answer this question about the experiment:
 
 Question:
-${question}
+${promptQuestion}
 
 Experiment:
 ${JSON.stringify(experiment)}
@@ -66,7 +79,7 @@ ${JSON.stringify(result)}`,
       response.choices[0]?.message?.content ?? "";
 
     return new Response(JSON.stringify({ explanation }), {
-      headers: { "Content-Type": "application/json" },
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
     console.error("AI explainer error:", error);
@@ -77,7 +90,7 @@ ${JSON.stringify(result)}`,
       }),
       {
         status: 500,
-        headers: { "Content-Type": "application/json" },
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
   }

@@ -14,7 +14,8 @@ export interface AIExplanationPayload {
 
 export async function generateAIExplanation(
   experiment: AIExplanationPayload['experiment'],
-  result: AIExplanationPayload['result']
+  result: AIExplanationPayload['result'],
+  question?: string
 ): Promise<string> {
   if (!experiment || !result || !result.measurements || result.measurements.length === 0) {
     throw new Error('Complete simulation measurements are required to generate an AI explanation.');
@@ -25,6 +26,7 @@ export async function generateAIExplanation(
       body: {
         experiment,
         result,
+        ...(question ? { question } : {}),
       },
     });
 
