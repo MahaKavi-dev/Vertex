@@ -5,18 +5,7 @@ import type { Group, Mesh, Object3D } from "three";
 import { useUIStore } from "../../stores/uiStore";
 import { createGenericSimulation } from "../physics/PhysicsSimulation";
 import type { PhysicsObjectState, Vector3 } from "../../physics/types";
-
-const GENERIC_EXPERIMENTS = new Set([
-  "falling_object", "constant_force", "different_masses", "opposing_forces",
-  "frictionless_incline", "incline_with_friction", "critical_angle", "work_done",
-  "potential_to_kinetic", "spring_potential", "elastic_collision", "inelastic_collision",
-  "ball_vs_wall", "uniform_circular_motion", "rotational_motion", "torque_and_balance",
-  "lever_experiment", "spring_mass_oscillator", "simple_pendulum", "damped_oscillation", "wave_motion",
-]);
-
-export function isGenericExperiment(experimentId: string) {
-  return GENERIC_EXPERIMENTS.has(experimentId);
-}
+import { isGenericExperiment } from "../constants/genericExperiments";
 
 const SCALE = 0.08;
 const GROUND_Y = 0.3;
@@ -31,18 +20,40 @@ function worldPosition(target: PhysicsObjectState | Vector3 | undefined) {
   ] as const;
 }
 
-function SpringVisual({ extension }: { extension: number }) {
-  const length = Math.max(0.8, 1.6 + extension * 0.7);
+function SpringVisual({ initialExtension = 0, bobRef }: { initialExtension?: number; bobRef?: React.RefObject<Object3D | null> }) {
+  const meshRef = useRef<Mesh>(null);
+
+  useFrame(() => {
+    if (meshRef.current) {
+      const ext = bobRef?.current ? bobRef.current.position.x / SCALE : initialExtension;
+      const length = Math.max(0.8, 1.6 + ext * 0.7);
+      meshRef.current.scale.set(1, length / 1.6, 1);
+      meshRef.current.position.set(-length / 2, 0.35, 0);
+    }
+  });
+
   return (
-    <mesh position={[-length / 2, 0.35, 0]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.035, 0.035, length, 10]} />
+    <mesh ref={meshRef} position={[-0.8, 0.35, 0]} rotation={[0, 0, Math.PI / 2]}>
+      <cylinderGeometry args={[0.035, 0.035, 1.6, 10]} />
       <meshStandardMaterial roughness={0.45} metalness={0.3} />
     </mesh>
   );
 }
 
-function PendulumVisual({ position }: { position: readonly [number, number, number] }) {
-  const pivotWorld = worldPosition({ x: 0, y: 3, z: 0 });
+function PendulumVisual({ bobRef }: { bobRef: React.RefObject<Object3D | null> }) {
+  const pivotWorld: [number, number, number] = [0, GROUND_Y + 3 * SCALE, 0];
+  const lineRef = useRef<{ geometry?: { setPositions?: (positions: number[]) => void } }>(null);
+
+  useFrame(() => {
+    if (lineRef.current?.geometry?.setPositions && bobRef.current) {
+      const bobPos = bobRef.current.position;
+      lineRef.current.geometry.setPositions([
+        pivotWorld[0], pivotWorld[1], pivotWorld[2],
+        bobPos.x, bobPos.y, bobPos.z,
+      ]);
+    }
+  });
+
   return (
     <>
       <mesh position={pivotWorld}>
@@ -50,7 +61,8 @@ function PendulumVisual({ position }: { position: readonly [number, number, numb
         <meshStandardMaterial roughness={0.25} metalness={0.6} color="#64748b" />
       </mesh>
       <Line
-        points={[pivotWorld, position]}
+        ref={lineRef as never}
+        points={[pivotWorld, [0, GROUND_Y, 0]]}
         color="#60a5fa"
         lineWidth={2.5}
       />
@@ -114,15 +126,32 @@ function LeverVisual() {
   );
 }
 
-function WaveGuide({ time, amplitude, frequency }: { time: number; amplitude: number; frequency: number }) {
-  const points: [number, number, number][] = [];
+function WaveGuide({ amplitude, frequency }: { amplitude: number; frequency: number }) {
+  const lineRef = useRef<{ geometry?: { setPositions?: (positions: number[]) => void } }>(null);
   const amp = Math.min(1.2, Math.max(0.15, amplitude));
+  const freq = Math.max(0.5, frequency);
+
+  const initialPoints: [number, number, number][] = [];
   for (let i = -24; i <= 24; i += 1) {
     const x = i * 0.12;
-    const y = 0.7 + amp * Math.sin((i / 24) * Math.PI * 2 * Math.max(0.5, frequency) - time * frequency * 2);
-    points.push([x, y, 0]);
+    const y = 0.7 + amp * Math.sin((i / 24) * Math.PI * 2 * freq);
+    initialPoints.push([x, y, 0]);
   }
-  return <Line points={points} color="#a78bfa" lineWidth={2} />;
+
+  useFrame(({ clock }) => {
+    if (lineRef.current?.geometry?.setPositions) {
+      const time = clock.getElapsedTime();
+      const flat: number[] = [];
+      for (let i = -24; i <= 24; i += 1) {
+        const x = i * 0.12;
+        const y = 0.7 + amp * Math.sin((i / 24) * Math.PI * 2 * freq - time * freq * 2);
+        flat.push(x, y, 0);
+      }
+      lineRef.current.geometry.setPositions(flat);
+    }
+  });
+
+  return <Line ref={lineRef as never} points={initialPoints} color="#a78bfa" lineWidth={2} />;
 }
 
 export default function GenericPhysicsObject() {
@@ -131,8 +160,6 @@ export default function GenericPhysicsObject() {
   const secondaryRef = useRef<Mesh>(null);
   const simulationRef = useRef<ReturnType<typeof createGenericSimulation> | null>(null);
   const accumulatorRef = useRef(0);
-  const latestPrimaryRef = useRef<PhysicsObjectState | undefined>(undefined);
-  const latestSecondaryRef = useRef<PhysicsObjectState | undefined>(undefined);
 
   const selectedExperiment = useUIStore((state) => state.selectedExperiment);
   const genericConfig = useUIStore((state) => state.genericConfig);
@@ -180,8 +207,6 @@ export default function GenericPhysicsObject() {
       simulationRef.current?.clearState();
       simulationRef.current?.physics.dispose();
       simulationRef.current = null;
-      latestPrimaryRef.current = undefined;
-      latestSecondaryRef.current = undefined;
     };
   }, [selectedExperiment, genericConfig, resetKey, replayKey, pauseSimulation, setSimulationError, setSimulationInitializing]);
 
@@ -211,22 +236,18 @@ export default function GenericPhysicsObject() {
       accumulatorRef.current = 0;
     }
 
-    latestPrimaryRef.current = simulation.getState() ?? undefined;
-    latestSecondaryRef.current = simulation.physics.getObjectState("secondary_body");
+    const primaryState = simulation.getState() ?? undefined;
+    const secondaryState = simulation.physics.getObjectState("secondary_body");
 
     const primary = primaryRef.current;
     const secondary = secondaryRef.current;
-    if (primary) {
-      const state = latestPrimaryRef.current;
-      if (state) {
-        const position = worldPosition(state);
-        primary.position.set(...position);
-        primary.quaternion.set(state.rotation.x, state.rotation.y, state.rotation.z, state.rotation.w);
-      }
+    if (primary && primaryState) {
+      const position = worldPosition(primaryState);
+      primary.position.set(...position);
+      primary.quaternion.set(primaryState.rotation.x, primaryState.rotation.y, primaryState.rotation.z, primaryState.rotation.w);
     }
-    if (secondary) {
-      const state = latestSecondaryRef.current;
-      if (state) secondary.position.set(...worldPosition(state));
+    if (secondary && secondaryState) {
+      secondary.position.set(...worldPosition(secondaryState));
     }
 
     if (simulation.getLifecycle() === "COMPLETED") completeSimulation();
@@ -234,8 +255,6 @@ export default function GenericPhysicsObject() {
 
   if (!isGenericExperiment(selectedExperiment)) return null;
 
-  const state = latestPrimaryRef.current;
-  const time = state?.simulationTime ?? 0;
   const radius = Number(genericConfig.radius ?? 5) * SCALE;
   const angle = Number(genericConfig.angle ?? 30);
   const inclineLength = Number(genericConfig.length ?? 10);
@@ -247,11 +266,11 @@ export default function GenericPhysicsObject() {
     <group ref={groupRef}>
       {selectedExperiment === "uniform_circular_motion" && <CircularPath radius={radius} />}
       {(selectedExperiment === "frictionless_incline" || selectedExperiment === "incline_with_friction" || selectedExperiment === "critical_angle" || selectedExperiment === "inclined_plane") && <InclineVisual angle={angle} length={inclineLength} />}
-      {(selectedExperiment === "simple_pendulum") && <PendulumVisual position={worldPosition(state)} />}
-      {(selectedExperiment === "spring_potential" || selectedExperiment === "spring_mass_oscillator" || selectedExperiment === "damped_oscillation") && <SpringVisual extension={Number(genericConfig.displacement ?? state?.position.x ?? 0)} />}
+      {(selectedExperiment === "simple_pendulum") && <PendulumVisual bobRef={primaryRef} />}
+      {(selectedExperiment === "spring_potential" || selectedExperiment === "spring_mass_oscillator" || selectedExperiment === "damped_oscillation") && <SpringVisual initialExtension={Number(genericConfig.displacement ?? 0)} bobRef={primaryRef} />}
       {(selectedExperiment === "ball_vs_wall") && <WallVisual />}
       {(selectedExperiment === "lever_experiment" || selectedExperiment === "torque_and_balance") && <LeverVisual />}
-      {selectedExperiment === "wave_motion" && <WaveGuide time={time} amplitude={amplitude} frequency={frequency} />}
+      {selectedExperiment === "wave_motion" && <WaveGuide amplitude={amplitude} frequency={frequency} />}
 
       {selectedExperiment === "rotational_motion" ? (
         <group ref={primaryRef as React.RefObject<Group>} position={[0, GROUND_Y, 0]}>

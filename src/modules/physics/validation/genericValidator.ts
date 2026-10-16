@@ -1,5 +1,5 @@
 import type { ValidationError, ValidationResult } from "../types/experiment";
-import { getSchemaForExperiment } from "../../experiments/experimentConfigSchemas";
+import { getSchemaForExperiment, hasExperimentConfigSchema } from "../../experiments/experimentConfigSchemas";
 
 const isFiniteNumber = (val: unknown): val is number =>
   typeof val === "number" && Number.isFinite(val);
@@ -19,6 +19,13 @@ export function validateGenericExperimentConfig(
           message: "Configuration must be an object.",
         },
       ],
+    };
+  }
+
+  if (!hasExperimentConfigSchema(experimentId)) {
+    return {
+      valid: false,
+      errors: [{ field: "$", message: `Unsupported experiment configuration: ${experimentId}.` }],
     };
   }
 

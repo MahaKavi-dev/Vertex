@@ -80,7 +80,7 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     experimentId: "falling_object",
     fields: [
       { name: "mass", label: "Mass", unit: "kg", type: "number", default: 5, min: 0.1, max: 500, step: 0.1, description: "Object mass" },
-      { name: "initialHeight", label: "Initial Height", unit: "m", type: "number", default: 20, min: 0.1, max: 1000, step: 0.5, description: "Drop height" },
+      { name: "initialHeight", label: "Initial Height", unit: "m", type: "number", default: 20, min: 0, max: 1000, step: 0.5, description: "Drop height" },
       { name: "initialVelocity", label: "Initial Velocity", unit: "m/s", type: "number", default: 0, min: 0, max: 100, step: 0.5, description: "Initial downward speed" },
       { name: "gravity", label: "Gravity", unit: "m/s²", type: "number", default: 9.81, min: 0.1, max: 50, step: 0.01, description: "Gravitational acceleration" },
     ],
@@ -105,7 +105,7 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     fields: [
       { name: "mass1", label: "Mass 1", unit: "kg", type: "number", default: 2, min: 0.1, max: 200, step: 0.1, description: "First object mass" },
       { name: "mass2", label: "Mass 2", unit: "kg", type: "number", default: 10, min: 0.1, max: 200, step: 0.1, description: "Second object mass" },
-      { name: "initialHeight", label: "Height", unit: "m", type: "number", default: 20, min: 0.1, max: 500, step: 0.5, description: "Drop height for both" },
+      { name: "initialHeight", label: "Height", unit: "m", type: "number", default: 20, min: 0, max: 500, step: 0.5, description: "Drop height for both" },
       { name: "gravity", label: "Gravity", unit: "m/s²", type: "number", default: 9.81, min: 0.1, max: 50, step: 0.01, description: "Gravity" },
     ],
     defaultConfig: { mass1: 2, mass2: 10, initialHeight: 20, gravity: 9.81 },
@@ -154,11 +154,10 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     experimentId: "critical_angle",
     fields: [
       { name: "mass", label: "Mass", unit: "kg", type: "number", default: 2, min: 0.1, max: 100, step: 0.1, description: "Block mass" },
-      { name: "staticFriction", label: "Static Friction (μs)", unit: "", type: "number", default: 0.5, min: 0.01, max: 2.0, step: 0.01, description: "Coefficient of static friction" },
-      { name: "angle", label: "Incline Angle", unit: "°", type: "number", default: 25, min: 0, max: 89, step: 1, description: "Current incline angle to compare with the critical angle" },
+      { name: "staticFriction", label: "Static Friction (μs)", unit: "", type: "number", default: 0.5, min: 0, max: 2.0, step: 0.01, description: "Coefficient of static friction" },
       { name: "gravity", label: "Gravity", unit: "m/s²", type: "number", default: 9.81, min: 0.1, max: 50, step: 0.01, description: "Gravity" },
     ],
-    defaultConfig: { mass: 2, staticFriction: 0.5, angle: 25, gravity: 9.81 },
+    defaultConfig: { mass: 2, staticFriction: 0.5, gravity: 9.81 },
   },
 
   // 12. Work Done
@@ -332,6 +331,10 @@ EXPERIMENT_CONFIG_SCHEMAS.inclined_plane = EXPERIMENT_CONFIG_SCHEMAS.incline_wit
 
 export function getSchemaForExperiment(experimentId: string): ExperimentConfigSchema {
   return EXPERIMENT_CONFIG_SCHEMAS[experimentId] ?? EXPERIMENT_CONFIG_SCHEMAS.angled_projectile;
+}
+
+export function hasExperimentConfigSchema(experimentId: string): boolean {
+  return Object.prototype.hasOwnProperty.call(EXPERIMENT_CONFIG_SCHEMAS, experimentId);
 }
 
 export function getDefaultConfigForExperiment(experimentId: string): Record<string, number | boolean> {

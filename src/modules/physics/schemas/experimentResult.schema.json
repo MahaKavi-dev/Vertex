@@ -6,11 +6,251 @@
   "additionalProperties": false,
   "required": ["experiment", "version", "status", "calculationModel", "configuration", "measurements"],
   "properties": {
-    "experiment": { "const": "projectile_motion" },
+    "experiment": {
+      "enum": ["projectile_motion", "horizontal_projectile", "angled_projectile", "vertical_throw", "elevated_projectile", "falling_object", "constant_force", "different_masses", "opposing_forces", "frictionless_incline", "incline_with_friction", "critical_angle"]
+    },
     "version": { "const": "1.0" },
     "status": { "const": "completed" },
-    "calculationModel": { "const": "ideal_projectile_no_air_resistance" },
-    "configuration": {
+    "calculationModel": { "type": "string", "minLength": 1 },
+    "configuration": { "type": "object" },
+    "measurements": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/genericMeasurement" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "experiment": { "const": "projectile_motion" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "ideal_projectile_no_air_resistance" },
+          "configuration": { "$ref": "#/definitions/legacyProjectileConfig" },
+          "measurements": { "$ref": "#/definitions/projectileMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "horizontal_projectile" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "ideal_projectile_no_air_resistance" },
+          "configuration": { "$ref": "#/definitions/horizontalProjectileConfig" },
+          "measurements": { "$ref": "#/definitions/projectileMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "angled_projectile" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "ideal_projectile_no_air_resistance" },
+          "configuration": { "$ref": "#/definitions/projectileVariantConfig" },
+          "measurements": { "$ref": "#/definitions/projectileMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "vertical_throw" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "ideal_projectile_no_air_resistance" },
+          "configuration": { "$ref": "#/definitions/verticalThrowConfig" },
+          "measurements": { "$ref": "#/definitions/projectileMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "elevated_projectile" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "ideal_projectile_no_air_resistance" },
+          "configuration": { "$ref": "#/definitions/elevatedProjectileConfig" },
+          "measurements": { "$ref": "#/definitions/projectileMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "falling_object" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "ideal_free_fall" },
+          "configuration": { "$ref": "#/definitions/fallingObjectConfig" },
+          "measurements": { "$ref": "#/definitions/fallingMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "constant_force" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "constant_net_force" },
+          "configuration": { "$ref": "#/definitions/constantForceConfig" },
+          "measurements": { "$ref": "#/definitions/constantForceMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "different_masses" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "ideal_free_fall_mass_comparison" },
+          "configuration": { "$ref": "#/definitions/differentMassesConfig" },
+          "measurements": { "$ref": "#/definitions/differentMassesMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "opposing_forces" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "constant_opposing_forces" },
+          "configuration": { "$ref": "#/definitions/opposingForcesConfig" },
+          "measurements": { "$ref": "#/definitions/opposingForcesMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "frictionless_incline" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "frictionless_incline" },
+          "configuration": { "$ref": "#/definitions/frictionlessInclineConfig" },
+          "measurements": { "$ref": "#/definitions/inclineMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "incline_with_friction" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "kinetic_friction_incline" },
+          "configuration": { "$ref": "#/definitions/frictionInclineConfig" },
+          "measurements": { "$ref": "#/definitions/inclineMeasurements" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "experiment": { "const": "critical_angle" } }, "required": ["experiment"] },
+      "then": {
+        "properties": {
+          "calculationModel": { "const": "ideal_static_friction_threshold" },
+          "configuration": { "$ref": "#/definitions/criticalAngleConfig" },
+          "measurements": { "$ref": "#/definitions/criticalAngleMeasurements" }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "genericMeasurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "value", "unit"],
+      "properties": {
+        "id": { "enum": ["maximum_height", "maximum_range", "flight_time", "maximum_velocity", "impact_velocity", "acceleration", "final_velocity", "distance_traveled", "work_done", "fall_time", "impact_speed", "net_force", "time_to_bottom", "critical_angle", "static_friction_coeff"] },
+        "label": { "type": "string", "minLength": 1 },
+        "value": { "type": "number" },
+        "unit": { "type": "string" }
+      }
+    },
+    "projectileMeasurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "value", "unit"],
+      "properties": {
+        "id": { "enum": ["maximum_height", "maximum_range", "flight_time", "maximum_velocity"] },
+        "label": { "type": "string", "minLength": 1 },
+        "value": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1 }
+      }
+    },
+    "projectileMeasurements": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/projectileMeasurement" },
+      "allOf": [
+        { "contains": { "type": "object", "properties": { "id": { "const": "maximum_height" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "maximum_range" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "flight_time" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "maximum_velocity" } }, "required": ["id"] } }
+      ]
+    },
+    "threeMeasurements": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/genericMeasurement" }
+    },
+    "fourMeasurements": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/genericMeasurement" }
+    },
+    "fallingMeasurements": {
+      "type": "array",
+      "allOf": [
+        { "$ref": "#/definitions/threeMeasurements" },
+        { "contains": { "type": "object", "properties": { "id": { "const": "flight_time" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "impact_velocity" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "acceleration" } }, "required": ["id"] } }
+      ]
+    },
+    "constantForceMeasurements": {
+      "type": "array",
+      "allOf": [
+        { "$ref": "#/definitions/fourMeasurements" },
+        { "contains": { "type": "object", "properties": { "id": { "const": "acceleration" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "final_velocity" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "distance_traveled" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "work_done" } }, "required": ["id"] } }
+      ]
+    },
+    "differentMassesMeasurements": {
+      "type": "array",
+      "allOf": [
+        { "$ref": "#/definitions/threeMeasurements" },
+        { "contains": { "type": "object", "properties": { "id": { "const": "fall_time" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "impact_speed" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "acceleration" } }, "required": ["id"] } }
+      ]
+    },
+    "opposingForcesMeasurements": {
+      "type": "array",
+      "allOf": [
+        { "$ref": "#/definitions/fourMeasurements" },
+        { "contains": { "type": "object", "properties": { "id": { "const": "net_force" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "acceleration" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "final_velocity" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "distance_traveled" } }, "required": ["id"] } }
+      ]
+    },
+    "inclineMeasurements": {
+      "type": "array",
+      "allOf": [
+        { "$ref": "#/definitions/fourMeasurements" },
+        { "contains": { "type": "object", "properties": { "id": { "const": "acceleration" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "final_velocity" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "time_to_bottom" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "distance_traveled" } }, "required": ["id"] } }
+      ]
+    },
+    "criticalAngleMeasurements": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/genericMeasurement" },
+      "allOf": [
+        { "contains": { "type": "object", "properties": { "id": { "const": "critical_angle" } }, "required": ["id"] } },
+        { "contains": { "type": "object", "properties": { "id": { "const": "static_friction_coeff" } }, "required": ["id"] } }
+      ]
+    },
+    "legacyProjectileConfig": {
       "type": "object",
       "additionalProperties": false,
       "required": ["mass", "initialVelocity", "launchAngle", "gravity", "initialHeight", "airResistance"],
@@ -23,21 +263,113 @@
         "airResistance": { "const": 0 }
       }
     },
-    "measurements": {
-      "type": "array",
-      "minItems": 4,
-      "maxItems": 4,
-      "uniqueItems": true,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["id", "label", "value", "unit"],
-        "properties": {
-          "id": { "enum": ["maximum_height", "maximum_range", "flight_time", "maximum_velocity"] },
-          "label": { "type": "string", "minLength": 1 },
-          "value": { "type": "number" },
-          "unit": { "type": "string", "minLength": 1 }
-        }
+    "projectileVariantConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mass", "initialVelocity", "launchAngle", "gravity", "initialHeight", "airResistance"],
+      "properties": {
+        "mass": { "type": "number", "minimum": 0.1, "maximum": 100 },
+        "initialVelocity": { "type": "number", "minimum": 0, "maximum": 200 },
+        "launchAngle": { "type": "number", "minimum": 0, "maximum": 90 },
+        "gravity": { "type": "number", "minimum": 0.1, "maximum": 50 },
+        "initialHeight": { "type": "number", "minimum": 0, "maximum": 500 },
+        "airResistance": { "const": 0 }
+      }
+    },
+    "horizontalProjectileConfig": {
+      "allOf": [
+        { "$ref": "#/definitions/projectileVariantConfig" },
+        { "type": "object", "properties": { "launchAngle": { "const": 0 } } }
+      ]
+    },
+    "verticalThrowConfig": {
+      "allOf": [
+        { "$ref": "#/definitions/projectileVariantConfig" },
+        { "type": "object", "properties": { "launchAngle": { "const": 90 } } }
+      ]
+    },
+    "elevatedProjectileConfig": {
+      "allOf": [
+        { "$ref": "#/definitions/projectileVariantConfig" },
+        { "type": "object", "properties": { "initialHeight": { "type": "number", "minimum": 0.1 } } }
+      ]
+    },
+    "fallingObjectConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mass", "initialHeight", "initialVelocity", "gravity"],
+      "properties": {
+        "mass": { "type": "number", "minimum": 0.1, "maximum": 500 },
+        "initialHeight": { "type": "number", "minimum": 0, "maximum": 1000 },
+        "initialVelocity": { "type": "number", "minimum": 0, "maximum": 100 },
+        "gravity": { "type": "number", "minimum": 0.1, "maximum": 50 }
+      }
+    },
+    "constantForceConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mass", "appliedForce", "duration", "friction"],
+      "properties": {
+        "mass": { "type": "number", "minimum": 0.1, "maximum": 500 },
+        "appliedForce": { "type": "number", "minimum": 0, "maximum": 2000 },
+        "duration": { "type": "number", "minimum": 0.1, "maximum": 60 },
+        "friction": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "differentMassesConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mass1", "mass2", "initialHeight", "gravity"],
+      "properties": {
+        "mass1": { "type": "number", "minimum": 0.1, "maximum": 200 },
+        "mass2": { "type": "number", "minimum": 0.1, "maximum": 200 },
+        "initialHeight": { "type": "number", "minimum": 0, "maximum": 500 },
+        "gravity": { "type": "number", "minimum": 0.1, "maximum": 50 }
+      }
+    },
+    "opposingForcesConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mass", "force1", "force2", "duration"],
+      "properties": {
+        "mass": { "type": "number", "minimum": 0.1, "maximum": 200 },
+        "force1": { "type": "number", "minimum": 0, "maximum": 1000 },
+        "force2": { "type": "number", "minimum": 0, "maximum": 1000 },
+        "duration": { "type": "number", "minimum": 0.1, "maximum": 30 }
+      }
+    },
+    "frictionlessInclineConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mass", "angle", "length", "gravity", "friction"],
+      "properties": {
+        "mass": { "type": "number", "minimum": 0.1, "maximum": 100 },
+        "angle": { "type": "number", "minimum": 1, "maximum": 89 },
+        "length": { "type": "number", "minimum": 0.5, "maximum": 200 },
+        "gravity": { "type": "number", "minimum": 0.1, "maximum": 50 },
+        "friction": { "const": 0 }
+      }
+    },
+    "frictionInclineConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mass", "angle", "length", "friction", "gravity"],
+      "properties": {
+        "mass": { "type": "number", "minimum": 0.1, "maximum": 100 },
+        "angle": { "type": "number", "minimum": 1, "maximum": 89 },
+        "length": { "type": "number", "minimum": 0.5, "maximum": 200 },
+        "friction": { "type": "number", "minimum": 0, "maximum": 1.5 },
+        "gravity": { "type": "number", "minimum": 0.1, "maximum": 50 }
+      }
+    },
+    "criticalAngleConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mass", "staticFriction", "gravity"],
+      "properties": {
+        "mass": { "type": "number", "minimum": 0.1, "maximum": 100 },
+        "staticFriction": { "type": "number", "minimum": 0, "maximum": 2 },
+        "gravity": { "type": "number", "minimum": 0.1, "maximum": 50 }
       }
     }
   }

@@ -15,19 +15,24 @@ export interface AIExplanationPayload {
 export async function generateAIExplanation(
   experiment: AIExplanationPayload['experiment'],
   result: AIExplanationPayload['result'],
-  question = "Explain the experiment result, the key physics involved, and how the measured values relate to the configured parameters."
+  question?: string
 ): Promise<string> {
   if (!experiment || !result || !result.measurements || result.measurements.length === 0) {
     throw new Error('Complete simulation measurements are required to generate an AI explanation.');
   }
 
   try {
+    const body: Record<string, unknown> = {
+      experiment,
+      result,
+    };
+
+    if (question !== undefined && question.trim().length > 0) {
+      body.question = question.trim();
+    }
+
     const { data, error } = await supabase.functions.invoke('ai-explainer', {
-      body: {
-        question,
-        experiment,
-        result,
-      },
+      body,
     });
 
     if (error) {

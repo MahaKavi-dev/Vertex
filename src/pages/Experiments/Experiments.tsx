@@ -18,6 +18,7 @@ import {
   type ExperimentCategory,
   type ExperimentDifficulty,
 } from "../../modules/experiments/experimentRegistry";
+import { experimentScenarioRegistry } from "../../physics/scenarios/scenarioRegistry";
 
 import ExperimentCard from "./components/ExperimentCard";
 import "./Experiments.css";
@@ -75,10 +76,16 @@ export default function Experiments() {
 
       // Status matching
       if (selectedStatus === "available") {
-        const isConnected = exp.simulator.available || exp.status === "connected";
+        const isConnected =
+          experimentScenarioRegistry.has(exp.id) ||
+          exp.status === "connected" ||
+          exp.simulator.available === true;
         if (!isConnected) return false;
       } else if (selectedStatus === "coming_soon") {
-        const isConnected = exp.simulator.available || exp.status === "connected";
+        const isConnected =
+          experimentScenarioRegistry.has(exp.id) ||
+          exp.status === "connected" ||
+          exp.simulator.available === true;
         if (isConnected) return false;
       }
 

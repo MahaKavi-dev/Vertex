@@ -11,8 +11,9 @@ import LandingMarker from "../objects/LandingMarker";
 
 import MeasurementMarkers from "../objects/MeasurementMarkers";
 import { DEFAULT_CAMERA_POSITION, DEFAULT_CAMERA_TARGET } from "../constants/camera";
+import GenericPhysicsObject from "../objects/GenericPhysicsObject";
+import { isGenericExperiment } from "../constants/genericExperiments";
 import { useUIStore } from "../../stores/uiStore";
-import GenericPhysicsObject, { isGenericExperiment } from "../objects/GenericPhysicsObject";
 
 function Ground({
   lightTheme,

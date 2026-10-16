@@ -731,8 +731,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "work_energy_power",
     categoryName: "Work, Energy & Power",
     order: 12,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "beginner",
     estimatedTime: "15 mins",
     theory:
@@ -775,8 +775,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -786,8 +786,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "work_energy_power",
     categoryName: "Work, Energy & Power",
     order: 13,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "intermediate",
     estimatedTime: "15 mins",
     theory:
@@ -830,8 +830,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -841,8 +841,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "work_energy_power",
     categoryName: "Work, Energy & Power",
     order: 14,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "intermediate",
     estimatedTime: "15 mins",
     theory:
@@ -879,8 +879,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
 
@@ -894,8 +894,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "momentum_collisions",
     categoryName: "Momentum & Collisions",
     order: 15,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "intermediate",
     estimatedTime: "20 mins",
     theory:
@@ -944,8 +944,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -955,8 +955,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "momentum_collisions",
     categoryName: "Momentum & Collisions",
     order: 16,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "intermediate",
     estimatedTime: "15 mins",
     theory:
@@ -999,8 +999,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -1010,8 +1010,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "momentum_collisions",
     categoryName: "Momentum & Collisions",
     order: 17,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "beginner",
     estimatedTime: "15 mins",
     theory:
@@ -1054,8 +1054,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
 
@@ -1069,8 +1069,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "circular_rotational",
     categoryName: "Circular & Rotational",
     order: 18,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "intermediate",
     estimatedTime: "20 mins",
     theory:
@@ -1113,8 +1113,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -1124,8 +1124,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "circular_rotational",
     categoryName: "Circular & Rotational",
     order: 19,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "intermediate",
     estimatedTime: "20 mins",
     theory:
@@ -1168,8 +1168,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -1179,8 +1179,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "circular_rotational",
     categoryName: "Circular & Rotational",
     order: 20,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "beginner",
     estimatedTime: "15 mins",
     theory:
@@ -1223,8 +1223,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -1234,8 +1234,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "circular_rotational",
     categoryName: "Circular & Rotational",
     order: 21,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "beginner",
     estimatedTime: "15 mins",
     theory:
@@ -1278,8 +1278,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
 
@@ -1293,8 +1293,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "oscillations_waves",
     categoryName: "Oscillations & Waves",
     order: 22,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "intermediate",
     estimatedTime: "20 mins",
     theory:
@@ -1337,8 +1337,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -1348,8 +1348,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "oscillations_waves",
     categoryName: "Oscillations & Waves",
     order: 23,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "beginner",
     estimatedTime: "15 mins",
     theory:
@@ -1392,8 +1392,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -1403,8 +1403,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "oscillations_waves",
     categoryName: "Oscillations & Waves",
     order: 24,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "advanced",
     estimatedTime: "20 mins",
     theory:
@@ -1447,8 +1447,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
   {
@@ -1458,8 +1458,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "oscillations_waves",
     categoryName: "Oscillations & Waves",
     order: 25,
-    status: "connected",
-    available: true,
+    status: "ui_ready",
+    available: false,
     difficulty: "intermediate",
     estimatedTime: "20 mins",
     theory:
@@ -1502,8 +1502,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "generic_physics",
-      available: true,
+      type: "coming_soon",
+      available: false,
     },
   },
 ];

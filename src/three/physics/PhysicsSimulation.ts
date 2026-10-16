@@ -3,7 +3,9 @@ import {
   PROJECTILE_OBJECT_ID,
 } from "../../physics";
 
-import { GenericPhysicsScenario, PRIMARY_OBJECT_ID } from "../../physics/scenarios/genericPhysicsScenario";
+import { PRIMARY_OBJECT_ID } from "../../physics/scenarios/genericPhysicsScenario";
+import { createExperimentScenario } from "../../physics/scenarios/scenarioRegistry";
+import { INCLINE_BLOCK_ID } from "../../physics/scenarios/forceAndInclineScenarios";
 
 import type { PhysicsObjectState, Vector3 } from "../../physics/types";
 
@@ -252,8 +254,16 @@ export function createGenericSimulation(
   experimentId: string,
   config: Record<string, unknown>
 ) {
-  const scenario = new GenericPhysicsScenario(experimentId, config);
+  const scenario = createExperimentScenario(experimentId, config);
   const physics = scenario.physics;
+
+  const getActiveObjectState = (): PhysicsObjectState | null => {
+    return (
+      physics.getObjectState(INCLINE_BLOCK_ID) ??
+      physics.getObjectState(PRIMARY_OBJECT_ID) ??
+      null
+    );
+  };
 
   let currentState: PhysicsObjectState | null = null;
   const objectStates: PhysicsObjectState[] = [];
@@ -274,7 +284,7 @@ export function createGenericSimulation(
 
       await scenario.initialize();
 
-      currentState = physics.getObjectState(PRIMARY_OBJECT_ID) ?? null;
+      currentState = getActiveObjectState();
 
       useUIStore.getState().setSimulationMeasurements([]);
       setProjectileState(currentState);
@@ -292,7 +302,7 @@ export function createGenericSimulation(
     update: () => {
       scenario.step(1);
 
-      currentState = physics.getObjectState(PRIMARY_OBJECT_ID) ?? null;
+      currentState = getActiveObjectState();
 
       setProjectileState(currentState);
 

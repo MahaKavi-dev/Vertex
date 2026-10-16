@@ -21,6 +21,7 @@ import {
   getExperimentDefinition,
   EXPERIMENT_REGISTRY,
 } from "../../modules/experiments/experimentRegistry";
+import { experimentScenarioRegistry } from "../../physics/scenarios/scenarioRegistry";
 
 import { useUIStore } from "../../stores/uiStore";
 import type { ExperimentType } from "../../modules/physics/types/genericExperiment";
@@ -138,17 +139,17 @@ export default function ExperimentDetail() {
     );
   }
 
-  const isConnected =
-    experiment?.simulator.available === true ||
-    experiment?.status === "connected" ||
-    experiment?.id === "horizontal_projectile" ||
-    experiment?.id === "projectile_motion";
+  const isConnected = experiment
+    ? experimentScenarioRegistry.has(experiment.id) ||
+      experiment.status === "connected" ||
+      experiment.simulator.available === true
+    : false;
 
   useEffect(() => {
     if (experiment) {
       setSelectedExperiment(experiment.id as ExperimentType);
     }
-  }, [experiment?.id, setSelectedExperiment]);
+  }, [experiment, setSelectedExperiment]);
 
   if (!experiment) {
     return (
