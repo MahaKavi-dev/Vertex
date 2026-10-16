@@ -1,9 +1,5 @@
 import OpenAI from "https://deno.land/x/openai@v4.52.7/mod.ts";
 
-const openai = new OpenAI({
-  apiKey: Deno.env.get("OPENAI_API_KEY"),
-});
-
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -22,6 +18,21 @@ Deno.serve(async (req) => {
         headers: corsHeaders,
       });
     }
+
+    const apiKey = Deno.env.get("OPENAI_API_KEY");
+    if (!apiKey) {
+      return new Response(
+        JSON.stringify({
+          error: "OPENAI_API_KEY is not configured in Supabase function secrets.",
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const openai = new OpenAI({ apiKey });
 
     const body = await req.json();
 
