@@ -48,7 +48,7 @@ export interface ExperimentPreview {
 }
 
 export interface ExperimentSimulator {
-  type: "projectile_motion" | "inclined_plane" | "coming_soon";
+  type: "projectile_motion" | "inclined_plane" | "generic_physics" | "coming_soon";
   available: boolean;
 }
 
@@ -181,8 +181,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "kinematics",
     categoryName: "Kinematics & Projectile Motion",
     order: 2,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "intermediate",
     estimatedTime: "15 mins",
     theory:
@@ -225,8 +225,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "coming_soon",
-      available: false,
+      type: "projectile_motion",
+      available: true,
     },
   },
   {
@@ -236,8 +236,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "kinematics",
     categoryName: "Kinematics & Projectile Motion",
     order: 3,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "beginner",
     estimatedTime: "10 mins",
     theory:
@@ -274,8 +274,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "coming_soon",
-      available: false,
+      type: "projectile_motion",
+      available: true,
     },
   },
   {
@@ -285,8 +285,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "kinematics",
     categoryName: "Kinematics & Projectile Motion",
     order: 4,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "intermediate",
     estimatedTime: "20 mins",
     theory:
@@ -329,8 +329,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "coming_soon",
-      available: false,
+      type: "projectile_motion",
+      available: true,
     },
   },
 
@@ -344,8 +344,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "dynamics",
     categoryName: "Newtonian Dynamics",
     order: 5,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "beginner",
     estimatedTime: "10 mins",
     theory:
@@ -388,8 +388,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "coming_soon",
-      available: false,
+      type: "generic_physics",
+      available: true,
     },
   },
   {
@@ -399,8 +399,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "dynamics",
     categoryName: "Newtonian Dynamics",
     order: 6,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "beginner",
     estimatedTime: "15 mins",
     theory:
@@ -443,8 +443,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "coming_soon",
-      available: false,
+      type: "generic_physics",
+      available: true,
     },
   },
   {
@@ -454,8 +454,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "dynamics",
     categoryName: "Newtonian Dynamics",
     order: 7,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "beginner",
     estimatedTime: "15 mins",
     theory:
@@ -498,8 +498,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "coming_soon",
-      available: false,
+      type: "generic_physics",
+      available: true,
     },
   },
   {
@@ -509,8 +509,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "dynamics",
     categoryName: "Newtonian Dynamics",
     order: 8,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "intermediate",
     estimatedTime: "15 mins",
     theory:
@@ -553,8 +553,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "coming_soon",
-      available: false,
+      type: "generic_physics",
+      available: true,
     },
   },
 
@@ -568,8 +568,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "inclined_plane",
     categoryName: "Inclined Plane",
     order: 9,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "beginner",
     estimatedTime: "15 mins",
     theory:
@@ -613,7 +613,7 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     },
     simulator: {
       type: "inclined_plane",
-      available: false,
+      available: true,
     },
   },
   {
@@ -623,8 +623,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "inclined_plane",
     categoryName: "Inclined Plane",
     order: 10,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "intermediate",
     estimatedTime: "20 mins",
     theory:
@@ -667,8 +667,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "coming_soon",
-      available: false,
+      type: "generic_physics",
+      available: true,
     },
   },
   {
@@ -678,8 +678,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
     category: "inclined_plane",
     categoryName: "Inclined Plane",
     order: 11,
-    status: "ui_ready",
-    available: false,
+    status: "connected",
+    available: true,
     difficulty: "intermediate",
     estimatedTime: "15 mins",
     theory:
@@ -716,8 +716,8 @@ export const EXPERIMENT_REGISTRY: readonly ExperimentDefinition[] = [
       enabled: false,
     },
     simulator: {
-      type: "coming_soon",
-      available: false,
+      type: "generic_physics",
+      available: true,
     },
   },
 

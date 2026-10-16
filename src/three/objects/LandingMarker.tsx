@@ -1,28 +1,21 @@
 import { useUIStore } from "../../stores/uiStore";
-import { getDemoTrajectory } from "../utils/projectileDemo";
 
 export default function LandingMarker() {
-  const config = useUIStore(
-    (state) => state.projectileConfig
-  );
+  const isCompleted = useUIStore((state) => state.simulationCompleted);
+  const snapshots = useUIStore((state) => state.simulationSnapshots);
 
-  const points = getDemoTrajectory(config);
-
-  if (points.length === 0) {
+  if (!isCompleted || !snapshots || snapshots.length === 0) {
     return null;
   }
 
-  const lastPoint = points[points.length - 1];
+  const lastSnapshot = snapshots[snapshots.length - 1];
+  const scale = 0.08;
+  const x = lastSnapshot.position.x * scale;
+  const z = lastSnapshot.position.z * scale;
 
   return (
-    <group
-      position={[
-        lastPoint[0],
-        0.05,
-        lastPoint[2],
-      ]}
-    >
-      {/* Landing ring */}
+    <group position={[x, 0.31, z]}>
+      {/* Landing ring on ground plane */}
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.16, 0.22, 32]} />
         <meshBasicMaterial color="#ef4444" />

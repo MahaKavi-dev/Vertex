@@ -28,6 +28,7 @@ interface UIState {
   simulationTime: number;
 
   simulationError: string | null;
+  simulationInitializing: boolean;
 
   simulationSnapshots: SimulationSnapshot[];
   simulationMeasurements: SimulationMeasurement[];
@@ -72,6 +73,7 @@ interface UIState {
   resetSimulation: () => void;
 
   setSimulationError: (error: string | null) => void;
+  setSimulationInitializing: (initializing: boolean) => void;
 
   setSimulationTime: (time: number) => void;
 
@@ -107,7 +109,8 @@ interface UIState {
   loadExperimentConfig: (experiment: {
     name: string;
     description?: string | null;
-    configuration: ProjectileMotionConfig;
+    experimentType?: string;
+    configuration: Record<string, unknown>;
   }) => void;
 
   setExperimentName: (name: string) => void;
@@ -144,6 +147,7 @@ export const useUIStore = create<UIState>((set) => ({
   simulationTime: 0,
 
   simulationError: null,
+  simulationInitializing: false,
 
   simulationSnapshots: [],
   simulationMeasurements: [],
@@ -166,9 +170,9 @@ export const useUIStore = create<UIState>((set) => ({
   projectileConfig: {
     mass: 2,
     initialVelocity: 20,
-    launchAngle: 45,
+    launchAngle: 0,
     gravity: 9.81,
-    initialHeight: 0,
+    initialHeight: 10,
     airResistance: 0,
   },
   genericConfig: getDefaultConfigForExperiment("projectile_motion"),
@@ -247,6 +251,7 @@ export const useUIStore = create<UIState>((set) => ({
           simulationSnapshots: [],
           simulationMeasurements: [],
           simulationError: null,
+          simulationInitializing: false,
           aiExplanation: null,
           aiLoading: false,
           aiError: null,
@@ -263,6 +268,7 @@ export const useUIStore = create<UIState>((set) => ({
           simulationSnapshots: [],
           simulationMeasurements: [],
           simulationError: null,
+          simulationInitializing: false,
           aiExplanation: null,
           aiLoading: false,
           aiError: null,
@@ -296,6 +302,7 @@ export const useUIStore = create<UIState>((set) => ({
       simulationSnapshots: [],
       simulationMeasurements: [],
       simulationError: null,
+      simulationInitializing: false,
       aiExplanation: null,
       aiLoading: false,
       aiError: null,
@@ -305,6 +312,11 @@ export const useUIStore = create<UIState>((set) => ({
   setSimulationError: (error) =>
     set({
       simulationError: error,
+    }),
+
+  setSimulationInitializing: (initializing) =>
+    set({
+      simulationInitializing: initializing,
     }),
 
   setSimulationTime: (time) =>
@@ -369,19 +381,28 @@ export const useUIStore = create<UIState>((set) => ({
       cameraResetKey: state.cameraResetKey + 1,
     })),
   setSelectedExperiment: (experiment) =>
-    set({
+    set((state) => ({
       selectedExperiment: experiment,
       genericConfig: getDefaultConfigForExperiment(experiment),
+      projectileConfig:
+        experiment === "horizontal_projectile" || experiment === "projectile_motion"
+          ? {
+              ...state.projectileConfig,
+              launchAngle: 0,
+              initialHeight: state.projectileConfig.initialHeight || 10,
+            }
+          : state.projectileConfig,
       simulationRunning: false,
       simulationCompleted: false,
       simulationTime: 0,
       simulationSnapshots: [],
       simulationMeasurements: [],
       simulationError: null,
+      simulationInitializing: false,
       aiExplanation: null,
       aiLoading: false,
       aiError: null,
-    }),
+    })),
   setGenericConfig: (config) =>
     set((state) => ({
       genericConfig: config,
@@ -391,6 +412,7 @@ export const useUIStore = create<UIState>((set) => ({
       simulationSnapshots: [],
       simulationMeasurements: [],
       simulationError: null,
+      simulationInitializing: false,
       aiExplanation: null,
       aiLoading: false,
       aiError: null,
@@ -405,6 +427,7 @@ export const useUIStore = create<UIState>((set) => ({
       simulationSnapshots: [],
       simulationMeasurements: [],
       simulationError: null,
+      simulationInitializing: false,
       aiExplanation: null,
       aiLoading: false,
       aiError: null,
@@ -415,6 +438,8 @@ export const useUIStore = create<UIState>((set) => ({
     set((state) => ({
       experimentName: experiment.name,
       experimentDescription: experiment.description || "",
+      selectedExperiment: (experiment.experimentType as ExperimentType) || state.selectedExperiment,
+      genericConfig: experiment.configuration,
       projectileConfig: {
         ...state.projectileConfig,
         ...experiment.configuration,
@@ -425,6 +450,7 @@ export const useUIStore = create<UIState>((set) => ({
       simulationSnapshots: [],
       simulationMeasurements: [],
       simulationError: null,
+      simulationInitializing: false,
       aiExplanation: null,
       aiLoading: false,
       aiError: null,

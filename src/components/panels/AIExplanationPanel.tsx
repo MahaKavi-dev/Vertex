@@ -1,11 +1,13 @@
 import { useUIStore } from "../../stores/uiStore";
+import { getExperimentDefinition } from "../../modules/experiments/experimentRegistry";
 import { generateAIExplanation } from "../../lib/ai";
 import { Sparkles, AlertCircle, RefreshCw } from "lucide-react";
 
 export default function AIExplanationPanel() {
   const simulationCompleted = useUIStore((state) => state.simulationCompleted);
   const simulationMeasurements = useUIStore((state) => state.simulationMeasurements);
-  const projectileConfig = useUIStore((state) => state.projectileConfig);
+  const selectedExperiment = useUIStore((state) => state.selectedExperiment);
+  const genericConfig = useUIStore((state) => state.genericConfig);
   const experimentName = useUIStore((state) => state.experimentName);
   const experimentDescription = useUIStore((state) => state.experimentDescription);
 
@@ -26,18 +28,23 @@ export default function AIExplanationPanel() {
       setAILoading(true);
       setAIError(null);
 
+      const definition = getExperimentDefinition(selectedExperiment);
       const experimentPayload = {
-        name: experimentName.trim() || "Projectile Motion Experiment",
-        description: experimentDescription.trim() || "Ideal projectile motion simulation",
-        experiment_type: "projectile_motion",
-        configuration: projectileConfig as unknown as Record<string, unknown>,
+        name: experimentName.trim() || definition?.name || selectedExperiment,
+        description: experimentDescription.trim() || definition?.description || "Physics simulation",
+        experiment_type: selectedExperiment,
+        configuration: genericConfig,
       };
 
       const resultPayload = {
         measurements: simulationMeasurements as unknown as Array<Record<string, unknown>>,
       };
 
-      const explanationText = await generateAIExplanation(experimentPayload, resultPayload);
+      const explanationText = await generateAIExplanation(
+        experimentPayload,
+        resultPayload,
+        `Explain the ${definition?.name || selectedExperiment} experiment. Use the provided configuration and measurements to explain the physics, important trends, and what the result means.`,
+      );
       setAIExplanation(explanationText);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unable to generate explanation right now.";
@@ -80,7 +87,7 @@ export default function AIExplanationPanel() {
           fontWeight: 650,
         }}
       >
-        Projectile Motion Insights
+        Experiment Insights
       </div>
 
       <div
@@ -91,7 +98,7 @@ export default function AIExplanationPanel() {
           marginBottom: "10px",
         }}
       >
-        Get an educational AI explanation analyzing how launch angle, initial velocity, height, and gravity determined your experiment outcomes.
+        Get an educational explanation grounded in this experiment's configuration and measured results.
       </div>
 
       {/* GENERATE BUTTON */}
@@ -151,7 +158,7 @@ export default function AIExplanationPanel() {
             lineHeight: 1.5,
           }}
         >
-          💡 Run the simulation to completion to generate an AI explanation of your trajectory.
+          💡 Run the simulation to completion to generate an AI explanation of your results.
         </div>
       )}
 

@@ -22,12 +22,17 @@ export async function generateAIExplanation(
   }
 
   try {
+    const body: Record<string, unknown> = {
+      experiment,
+      result,
+    };
+
+    if (question !== undefined && question.trim().length > 0) {
+      body.question = question.trim();
+    }
+
     const { data, error } = await supabase.functions.invoke('ai-explainer', {
-      body: {
-        experiment,
-        result,
-        ...(question ? { question } : {}),
-      },
+      body,
     });
 
     if (error) {

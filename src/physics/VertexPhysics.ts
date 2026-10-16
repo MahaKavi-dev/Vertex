@@ -1,6 +1,6 @@
 import type { PhysicsAdapter } from './PhysicsAdapter';
 import { RapierPhysicsAdapter } from './RapierPhysicsAdapter';
-import type { ColliderOptions, PhysicsEvent, PhysicsEventType, PhysicsObjectState, PhysicsSnapshot, PhysicsStateListener, PhysicsTrajectorySample, PhysicsWorldOptions, RigidBodyOptions, SimulationLifecycle, Vector3 } from './types';
+import type { ColliderOptions, PhysicsEvent, PhysicsEventType, PhysicsObjectState, PhysicsSnapshot, PhysicsStateListener, PhysicsTrajectorySample, PhysicsWorldOptions, Quaternion, RigidBodyOptions, SimulationLifecycle, Vector3 } from './types';
 
 /** Application-facing physics capability layer. Rendering code consumes state snapshots only. */
 export class VertexPhysics {
@@ -14,6 +14,9 @@ export class VertexPhysics {
   removeRigidBody(objectId: string): void { this.adapter.removeRigidBody(objectId); }
   createCollider(options: ColliderOptions): void { this.adapter.createCollider(options); }
   setLinearVelocity(objectId: string, velocity: Vector3): void { this.adapter.setLinearVelocity(objectId, velocity); }
+  setPosition(objectId: string, position: Vector3): void { this.adapter.setPosition(objectId, position); }
+  setRotation(objectId: string, rotation: Quaternion): void { this.adapter.setRotation(objectId, rotation); }
+  setAngularVelocity(objectId: string, angularVelocity: Vector3): void { this.adapter.setAngularVelocity(objectId, angularVelocity); }
   applyForce(objectId: string, force: Vector3): void { this.adapter.applyForce(objectId, force); }
   applyImpulse(objectId: string, impulse: Vector3): void { this.adapter.applyImpulse(objectId, impulse); }
   start(): void { this.adapter.start(); }

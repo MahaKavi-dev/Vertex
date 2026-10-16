@@ -1,5 +1,4 @@
 import type { ExperimentScenario } from './ExperimentScenario';
-import { GenericPhysicsScenario } from './genericPhysicsScenario';
 import { ProjectileMotionScenario } from './projectileMotion';
 import type { ProjectileMotionConfig } from '../../modules/physics/types/experiment';
 import {
@@ -55,20 +54,6 @@ const scenarioIds = [
   'frictionless_incline',
   'incline_with_friction',
   'critical_angle',
-  'work_done',
-  'potential_to_kinetic',
-  'spring_potential',
-  'elastic_collision',
-  'inelastic_collision',
-  'ball_vs_wall',
-  'uniform_circular_motion',
-  'rotational_motion',
-  'torque_and_balance',
-  'lever_experiment',
-  'spring_mass_oscillator',
-  'simple_pendulum',
-  'damped_oscillation',
-  'wave_motion',
   'projectile_motion',
   'inclined_plane',
 ] as const;
@@ -89,7 +74,7 @@ for (const experimentId of scenarioIds) {
           configuration as Record<string, unknown>,
         );
       }
-      return new GenericPhysicsScenario(experimentId, (configuration ?? {}) as Record<string, unknown>);
+      throw new Error(`Unsupported physics scenario: ${experimentId}`);
     },
   );
 }

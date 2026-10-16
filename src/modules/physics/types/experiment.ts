@@ -21,6 +21,7 @@ export interface ProjectileMotionConfig {
   gravity: number;
   initialHeight: number;
   airResistance: number;
+  [key: string]: unknown;
 }
 
 /**
@@ -30,15 +31,9 @@ export interface ProjectileMotionConfig {
  * Includes experiment type and version for schema versioning.
  * Safe to pass to M2 simulation or M4 storage.
  */
-export interface ProjectileMotionExperiment {
+export interface ProjectileMotionExperiment extends ProjectileMotionConfig {
   experiment: "projectile_motion";
   version: "1.0";
-  mass: number;
-  initialVelocity: number;
-  launchAngle: number;
-  gravity: number;
-  initialHeight: number;
-  airResistance: number;
 }
 
 /**

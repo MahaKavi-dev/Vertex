@@ -23,6 +23,7 @@ export default function Toolbar() {
   const simulationRunning = useUIStore((state) => state.simulationRunning);
   const simulationCompleted = useUIStore((state) => state.simulationCompleted);
   const simulationTime = useUIStore((state) => state.simulationTime);
+  const simulationInitializing = useUIStore((state) => state.simulationInitializing);
 
   const theme = useUIStore((state) => state.theme);
   const toggleTheme = useUIStore((state) => state.toggleTheme);
@@ -221,7 +222,8 @@ export default function Toolbar() {
             {!simulationRunning ? (
               <button
                 onClick={startSimulation}
-                title={runButtonTitle}
+                disabled={simulationInitializing}
+                title={simulationInitializing ? "Preparing simulation" : runButtonTitle}
                 aria-label={runButtonTitle}
                 style={{
                   height: "34px",
@@ -230,7 +232,8 @@ export default function Toolbar() {
                   borderRadius: "var(--vx-radius-sm)",
                   background: simulationCompleted ? "var(--vx-emerald)" : "var(--vx-primary)",
                   color: "#ffffff",
-                  cursor: "pointer",
+                  cursor: simulationInitializing ? "not-allowed" : "pointer",
+                  opacity: simulationInitializing ? 0.6 : 1,
                   fontSize: "13px",
                   fontWeight: 600,
                   display: "flex",
@@ -239,8 +242,8 @@ export default function Toolbar() {
                   transition: "all 0.15s ease",
                 }}
               >
-                {simulationCompleted ? <RotateCcw size={15} /> : <Play size={15} />}
-                <span>{simulationCompleted ? "Run Again" : isPaused ? "Resume" : "Run"}</span>
+                {simulationInitializing ? <RotateCcw size={15} className="spin" /> : simulationCompleted ? <RotateCcw size={15} /> : <Play size={15} />}
+                <span>{simulationInitializing ? "Preparing" : simulationCompleted ? "Run Again" : isPaused ? "Resume" : "Run"}</span>
               </button>
             ) : (
               <button

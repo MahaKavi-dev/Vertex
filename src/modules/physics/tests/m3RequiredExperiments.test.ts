@@ -90,8 +90,35 @@ describe("M3 required experiment schemas and validation", () => {
     const registryEntry = EXPERIMENT_REGISTRY.find((experiment) => experiment.id === experimentId);
     expect(experimentScenarioRegistry.has(experimentId)).toBe(true);
     expect(registryEntry).toBeDefined();
-    expect(registryEntry!.status).toBe(experimentId === "horizontal_projectile" ? "connected" : "ui_ready");
-    expect(registryEntry!.simulator.available).toBe(experimentId === "horizontal_projectile");
+    expect(registryEntry!.status).toBe("connected");
+    expect(registryEntry!.simulator.available).toBe(true);
+  });
+
+  it("keeps unsupported experiments disabled and absent from scenario registry", () => {
+    const unsupportedIds = [
+      "work_done",
+      "potential_to_kinetic",
+      "spring_potential",
+      "elastic_collision",
+      "inelastic_collision",
+      "ball_vs_wall",
+      "uniform_circular_motion",
+      "rotational_motion",
+      "torque_and_balance",
+      "lever_experiment",
+      "spring_mass_oscillator",
+      "simple_pendulum",
+      "damped_oscillation",
+      "wave_motion",
+    ];
+    for (const id of unsupportedIds) {
+      const entry = EXPERIMENT_REGISTRY.find((e) => e.id === id);
+      expect(entry).toBeDefined();
+      expect(entry!.status).toBe("ui_ready");
+      expect(entry!.available).toBe(false);
+      expect(entry!.simulator.available).toBe(false);
+      expect(experimentScenarioRegistry.has(id)).toBe(false);
+    }
   });
 
   it("accepts zero-height drops and frictionless critical-angle limits", () => {
@@ -225,5 +252,52 @@ describe("M3 analytical formulas", () => {
 
     const invalidConfig = { ...getDefaultConfigForExperiment(experimentId), [fieldName]: Number.NaN };
     expect(calculateAnalyticalResults(experimentId, invalidConfig)).toEqual([]);
+  });
+
+  describe("critical_angle detailed physics limits and validation", () => {
+    it("calculates normal critical angles across various coefficients", () => {
+      const angles = [
+        { mu: 0.25, expected: Math.atan(0.25) * 180 / Math.PI },
+        { mu: 0.5, expected: Math.atan(0.5) * 180 / Math.PI },
+        { mu: 0.75, expected: Math.atan(0.75) * 180 / Math.PI },
+        { mu: 1.0, expected: 45 },
+        { mu: 1.732, expected: Math.atan(1.732) * 180 / Math.PI },
+      ];
+      for (const { mu, expected } of angles) {
+        const config = { mass: 2, staticFriction: mu, gravity: 9.81 };
+        const results = calculateAnalyticalResults("critical_angle", config);
+        const criticalAngle = results.find((r) => r.id === "critical_angle")?.value;
+        const staticFriction = results.find((r) => r.id === "static_friction_coeff")?.value;
+        expect(criticalAngle).toBeCloseTo(expected, 8);
+        expect(staticFriction).toBe(mu);
+        expect(results.every((r) => Number.isFinite(r.value))).toBe(true);
+      }
+    });
+
+    it("verifies zero-friction limit produces 0 degree critical angle", () => {
+      const config = { mass: 2, staticFriction: 0, gravity: 9.81 };
+      const validation = validateGenericExperimentConfig("critical_angle", config);
+      expect(validation.valid).toBe(true);
+      const results = calculateAnalyticalResults("critical_angle", config);
+      expect(results.find((r) => r.id === "critical_angle")?.value).toBe(0);
+      expect(results.find((r) => r.id === "static_friction_coeff")?.value).toBe(0);
+    });
+
+    it("verifies upper boundary static friction produces finite angles", () => {
+      const config = { mass: 2, staticFriction: 2.0, gravity: 9.81 };
+      const validation = validateGenericExperimentConfig("critical_angle", config);
+      expect(validation.valid).toBe(true);
+      const results = calculateAnalyticalResults("critical_angle", config);
+      const criticalAngle = results.find((r) => r.id === "critical_angle")?.value;
+      expect(criticalAngle).toBeCloseTo(Math.atan(2.0) * 180 / Math.PI, 8);
+      expect(Number.isFinite(criticalAngle)).toBe(true);
+    });
+
+    it("rejects invalid negative friction and out-of-range values", () => {
+      expect(validateGenericExperimentConfig("critical_angle", { mass: 2, staticFriction: -0.1, gravity: 9.81 }).valid).toBe(false);
+      expect(validateGenericExperimentConfig("critical_angle", { mass: 2, staticFriction: 2.5, gravity: 9.81 }).valid).toBe(false);
+      expect(validateGenericExperimentConfig("critical_angle", { mass: 2, staticFriction: Number.NaN, gravity: 9.81 }).valid).toBe(false);
+      expect(validateGenericExperimentConfig("critical_angle", { mass: 2, staticFriction: Number.POSITIVE_INFINITY, gravity: 9.81 }).valid).toBe(false);
+    });
   });
 });

@@ -63,9 +63,9 @@ describe("Experiments Discovery Page Data & Filtering Logic", () => {
       (exp) => !exp.simulator.available && exp.status !== "connected"
     );
 
-    expect(available.length).toBe(1);
-    expect(available[0].id).toBe("horizontal_projectile");
-    expect(comingSoon.length).toBe(24);
+    expect(available.length).toBe(11);
+    expect(available.every((exp) => exp.available === true)).toBe(true);
+    expect(comingSoon.length).toBe(14);
   });
 
   it("sorts experiments by A-Z name order", () => {

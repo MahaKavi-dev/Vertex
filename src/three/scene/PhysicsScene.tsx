@@ -1,17 +1,19 @@
 import { useEffect, useRef, type ComponentRef } from "react";
 import { Grid, OrbitControls } from "@react-three/drei";
 
-import { useUIStore } from "../../stores/uiStore";
-
 import Projectile from "../objects/Projectile";
 import Trajectory from "../objects/Trajectory";
 import VelocityVector from "../objects/VelocityVector";
 import LaunchAngle from "../objects/LaunchAngle";
+import LaunchPlatform from "../objects/LaunchPlatform";
 import LaunchMarker from "../objects/LaunchMarker";
 import LandingMarker from "../objects/LandingMarker";
 
 import MeasurementMarkers from "../objects/MeasurementMarkers";
 import { DEFAULT_CAMERA_POSITION, DEFAULT_CAMERA_TARGET } from "../constants/camera";
+import GenericPhysicsObject from "../objects/GenericPhysicsObject";
+import { isGenericExperiment } from "../constants/genericExperiments";
+import { useUIStore } from "../../stores/uiStore";
 
 function Ground({
   lightTheme,
@@ -75,6 +77,7 @@ function AxisLines({
 }
 
 export default function PhysicsScene() {
+  const selectedExperiment = useUIStore((state) => state.selectedExperiment);
   const theme = useUIStore((state) => state.theme);
   const cameraResetKey = useUIStore((state) => state.cameraResetKey);
 
@@ -178,15 +181,25 @@ export default function PhysicsScene() {
           SIMULATION
           ================================================= */}
 
-      <LaunchMarker />
-      <LandingMarker />
+      {!isGenericExperiment(selectedExperiment) && (
+        <>
+          <LaunchPlatform />
+          <LaunchMarker />
+          <LandingMarker />
+          <MeasurementMarkers />
+        </>
+      )}
 
-      <MeasurementMarkers />
-
-      <Trajectory />
-      <Projectile />
-      <VelocityVector />
-      <LaunchAngle />
+      {isGenericExperiment(selectedExperiment) ? (
+        <GenericPhysicsObject />
+      ) : (
+        <>
+          <Trajectory />
+          <Projectile />
+          <VelocityVector />
+          <LaunchAngle />
+        </>
+      )}
 
       {/* =================================================
           CAMERA

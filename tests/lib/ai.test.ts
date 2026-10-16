@@ -40,7 +40,7 @@ describe('ai.ts AI Explanation Service Client', () => {
   });
 
   it('invokes supabase function without question and returns explanation', async () => {
-    (supabase.functions.invoke as any).mockResolvedValue({
+    vi.mocked(supabase.functions.invoke).mockResolvedValue({
       data: {
         explanation: 'The block accelerated down the incline due to the parallel component of gravity exceeding kinetic friction.',
       },
@@ -59,7 +59,7 @@ describe('ai.ts AI Explanation Service Client', () => {
   });
 
   it('invokes supabase function with custom question when provided', async () => {
-    (supabase.functions.invoke as any).mockResolvedValue({
+    vi.mocked(supabase.functions.invoke).mockResolvedValue({
       data: {
         explanation: 'At 30 degrees, static friction is overcome because tan(30) > 0.2.',
       },
@@ -80,9 +80,9 @@ describe('ai.ts AI Explanation Service Client', () => {
   });
 
   it('handles service unavailable error gracefully', async () => {
-    (supabase.functions.invoke as any).mockResolvedValue({
+    vi.mocked(supabase.functions.invoke).mockResolvedValue({
       data: null,
-      error: { message: 'FunctionsFetchError: Failed to fetch' },
+      error: new Error('FunctionsFetchError: Failed to fetch') as unknown as null,
     });
 
     await expect(

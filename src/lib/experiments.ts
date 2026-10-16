@@ -1,9 +1,10 @@
 import { supabase } from './supabase';
 import type { ProjectileMotionConfig } from '../modules/physics/types/experiment';
 
+
 export type ExperimentConfiguration = Record<string, unknown> | ProjectileMotionConfig;
 
-export interface SavedExperiment<T = any> {
+export interface SavedExperiment<T = ExperimentConfiguration> {
   id: string;
   user_id: string;
   name: string;
@@ -71,7 +72,7 @@ export async function saveExperiment<T = Record<string, unknown>>(
   return data as SavedExperiment<T>;
 }
 
-export async function getSavedExperiments<T = any>(): Promise<SavedExperiment<T>[]> {
+export async function getSavedExperiments<T = ExperimentConfiguration>(): Promise<SavedExperiment<T>[]> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -92,7 +93,7 @@ export async function getSavedExperiments<T = any>(): Promise<SavedExperiment<T>
   return (data as SavedExperiment<T>[]) ?? [];
 }
 
-export async function getExperimentById<T = any>(
+export async function getExperimentById<T = ExperimentConfiguration>(
   id: string
 ): Promise<SavedExperiment<T> | null> {
   const { data, error } = await supabase
@@ -111,20 +112,20 @@ export async function getExperimentById<T = any>(
 /**
  * Backwards-compatible alias used by older code.
  */
-export async function getExperiments<T = any>(): Promise<SavedExperiment<T>[]> {
+export async function getExperiments<T = ExperimentConfiguration>(): Promise<SavedExperiment<T>[]> {
   return getSavedExperiments<T>();
 }
 
 /**
  * Backwards-compatible alias used by older code.
  */
-export async function getExperiment<T = any>(
+export async function getExperiment<T = ExperimentConfiguration>(
   id: string
 ): Promise<SavedExperiment<T> | null> {
   return getExperimentById<T>(id);
 }
 
-export async function updateExperiment<T = Record<string, unknown>>(
+export async function updateExperiment<T = ExperimentConfiguration>(
   id: string,
   updates: {
     name?: string;

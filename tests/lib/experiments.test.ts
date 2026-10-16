@@ -7,21 +7,20 @@ import {
   deleteExperiment,
   type SavedExperiment,
 } from '../../src/lib/experiments';
-import { supabase } from '../../src/lib/supabase';
 
-vi.mock('../../src/lib/supabase', () => {
-  const mockFrom = vi.fn();
-  const mockAuth = {
-    getUser: vi.fn(),
-  };
+const { mockGetUser, mockFrom } = vi.hoisted(() => ({
+  mockGetUser: vi.fn(),
+  mockFrom: vi.fn(),
+}));
 
-  return {
-    supabase: {
-      auth: mockAuth,
-      from: mockFrom,
+vi.mock('../../src/lib/supabase', () => ({
+  supabase: {
+    auth: {
+      getUser: mockGetUser,
     },
-  };
-});
+    from: mockFrom,
+  },
+}));
 
 describe('experiments.ts generic experiment persistence', () => {
   beforeEach(() => {
@@ -30,7 +29,7 @@ describe('experiments.ts generic experiment persistence', () => {
 
   it('saves an experiment with generic configuration for non-projectile experiment types', async () => {
     const mockUser = { id: 'user-abc-123', email: 'test@vertex.lab' };
-    (supabase.auth.getUser as any).mockResolvedValue({ data: { user: mockUser }, error: null });
+    mockGetUser.mockResolvedValue({ data: { user: mockUser }, error: null });
 
     const mockProfileSelect = vi.fn().mockReturnValue({
       eq: vi.fn().mockReturnValue({
@@ -55,7 +54,7 @@ describe('experiments.ts generic experiment persistence', () => {
       }),
     });
 
-    (supabase.from as any).mockImplementation((table: string) => {
+    mockFrom.mockImplementation((table: string) => {
       if (table === 'profiles') {
         return { select: mockProfileSelect };
       }
@@ -87,7 +86,7 @@ describe('experiments.ts generic experiment persistence', () => {
 
   it('saves an incline plane experiment with ramp angle and friction coefficient', async () => {
     const mockUser = { id: 'user-incline', email: 'physics@vertex.lab' };
-    (supabase.auth.getUser as any).mockResolvedValue({ data: { user: mockUser }, error: null });
+    mockGetUser.mockResolvedValue({ data: { user: mockUser }, error: null });
 
     const mockProfileSelect = vi.fn().mockReturnValue({
       eq: vi.fn().mockReturnValue({
@@ -108,7 +107,7 @@ describe('experiments.ts generic experiment persistence', () => {
       updated_at: '2026-10-10T11:00:00Z',
     };
 
-    (supabase.from as any).mockImplementation((table: string) => {
+    mockFrom.mockImplementation((table: string) => {
       if (table === 'profiles') {
         return { select: mockProfileSelect };
       }
@@ -138,7 +137,7 @@ describe('experiments.ts generic experiment persistence', () => {
 
   it('retrieves saved experiments including multiple experiment types', async () => {
     const mockUser = { id: 'user-abc-123' };
-    (supabase.auth.getUser as any).mockResolvedValue({ data: { user: mockUser }, error: null });
+    mockGetUser.mockResolvedValue({ data: { user: mockUser }, error: null });
 
     const savedList: SavedExperiment[] = [
       {
@@ -163,7 +162,7 @@ describe('experiments.ts generic experiment persistence', () => {
       },
     ];
 
-    (supabase.from as any).mockReturnValue({
+    mockFrom.mockReturnValue({
       select: vi.fn().mockReturnValue({
         order: vi.fn().mockResolvedValue({ data: savedList, error: null }),
       }),
@@ -173,6 +172,32 @@ describe('experiments.ts generic experiment persistence', () => {
     expect(exps).toHaveLength(2);
     expect(exps[0].experiment_type).toBe('vertical_throw');
     expect(exps[1].experiment_type).toBe('critical_angle');
+  });
+
+  it('retrieves an experiment by id with generic configuration', async () => {
+    const singleExp: SavedExperiment = {
+      id: 'exp-single-1',
+      user_id: 'user-abc-123',
+      name: 'Single Incline',
+      description: 'Single test',
+      experiment_type: 'frictionless_incline',
+      configuration: { angle: 25, length: 12 },
+      created_at: '2026-10-10T10:00:00Z',
+      updated_at: '2026-10-10T10:00:00Z',
+    };
+
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({ data: singleExp, error: null }),
+        }),
+      }),
+    });
+
+    const exp = await getExperimentById('exp-single-1');
+    expect(exp?.id).toBe('exp-single-1');
+    expect(exp?.experiment_type).toBe('frictionless_incline');
+    expect(exp?.configuration).toEqual({ angle: 25, length: 12 });
   });
 
   it('updates an existing experiment configuration for any experiment type', async () => {
@@ -187,7 +212,7 @@ describe('experiments.ts generic experiment persistence', () => {
       updated_at: '2026-10-10T12:30:00Z',
     };
 
-    (supabase.from as any).mockReturnValue({
+    mockFrom.mockReturnValue({
       update: vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
           select: vi.fn().mockReturnValue({
@@ -211,7 +236,7 @@ describe('experiments.ts generic experiment persistence', () => {
       eq: vi.fn().mockResolvedValue({ error: null }),
     });
 
-    (supabase.from as any).mockReturnValue({
+    mockFrom.mockReturnValue({
       delete: mockDelete,
     });
 

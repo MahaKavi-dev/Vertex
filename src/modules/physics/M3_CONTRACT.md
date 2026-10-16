@@ -26,9 +26,9 @@ This preserves useful behavior for zero-degree, zero-velocity, elevated, low-vel
 
 ## Runtime status
 
-**Runtime connected: NO — missing integration point: `src/three/physics/PhysicsSimulation.ts` / `src/three/objects/Projectile.tsx`.** The live renderer currently retains only the latest `PhysicsObjectState`, updates UI time, and calls `completeSimulation`; it does not retain a state history, drain scenario events, call M3 conversion/analysis, or create an `ExperimentResult`.
+**Runtime connected: YES for projectile simulation measurements.** `src/three/physics/PhysicsSimulation.ts` retains every fixed-step projectile state for the run. When the scenario completes, it drains scenario events, converts those states with `{ colliderRadius: 0.18 }`, extracts measurements from the resulting `TimeSeries`, and publishes them to the UI store. `src/three/objects/Projectile.tsx` advances and completes that simulation.
 
-Required M1/M2 integration after each run:
+The implemented run analysis follows this flow:
 
 ```ts
 const timeSeries = createTimeSeriesFromPhysicsStates(
@@ -42,7 +42,7 @@ const measurements = timeSeries && extractMeasurementsFromSimulation(
 );
 ```
 
-The integration owner must collect every returned projectile state while the scenario steps and preserve drained events. M3 remains ready to analyze those real inputs. No M1/M2 implementation was changed by M3.
+This integration reports simulation measurements separately from analytical results. It does not create or persist an `ExperimentResult`; `createGenericExperimentResult` remains an analytical reference factory, and persistence changes remain under M4 ownership.
 
 ## Reproducibility metadata
 
@@ -53,11 +53,11 @@ The integration owner must collect every returned projectile state while the sce
 - analytical measurements: M3 calculation from that configuration
 - run ID, timestamp, fixed timestep, and notes: included only when supplied by the caller
 
-M3 does not generate IDs or timestamps. `runId` and `timestamp` are optional because the current runtime has no upstream source for them. Metadata construction is ready, but live metadata population is **not occurring** until the missing runtime integration supplies a completed run.
+M3 does not generate IDs or timestamps. `runId` and `timestamp` are optional because the current runtime has no upstream source for them. Metadata construction is ready, but live metadata population is **not occurring**; runtime integration currently publishes simulation measurements only.
 
 ## Tests and verification
 
-The M3 test command is `npx vitest run src/modules/physics/tests`. Current source contains five M3 test files; the final review run passed **121/121** tests. The full project run passed **155/155** tests across eight files. `npm run typecheck` passed. Do not use historical Day 5 counts previously listed in this document.
+The M3 test command is `npx vitest run src/modules/physics/tests`. M3-focused coverage is in `src/modules/physics/tests`; scenario/runtime comparisons and integration coverage also live under `tests/`. The latest full project run passed **493/493** tests across 28 files. `npm run typecheck`, `npm run lint`, and `npm run build` passed.
 
 Coverage includes V1 drag validation, landing-event priority and fallbacks, zero-degree/zero-velocity/elevated/incomplete trajectories, M2 center-to-reference-height conversion, raw M2 event/state conversion, measurement extraction, comparison, and real-run metadata inputs.
 

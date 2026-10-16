@@ -7,7 +7,14 @@ import {
   type SavedExperiment,
 } from '../../src/lib/experiments';
 import { signIn, signOut } from '../../src/lib/auth';
-import { supabase } from '../../src/lib/supabase';
+
+type InsertPayload = {
+  user_id: string;
+  name: string;
+  description: string | null;
+  experiment_type: string;
+  configuration: Record<string, unknown>;
+};
 
 vi.mock('../../src/lib/supabase', () => {
   let currentUser: { id: string; email: string } | null = null;
@@ -48,7 +55,7 @@ vi.mock('../../src/lib/supabase', () => {
 
     if (table === 'experiments') {
       return {
-        insert: vi.fn((payload: any) => ({
+        insert: vi.fn((payload: InsertPayload) => ({
           select: vi.fn().mockReturnValue({
             single: vi.fn(async () => {
               if (!currentUser) throw new Error('Not authenticated');

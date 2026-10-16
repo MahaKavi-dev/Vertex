@@ -1,5 +1,6 @@
 import { ArrowRight, CheckCircle2, Clock3, Gauge } from "lucide-react";
 import { Link } from "react-router-dom";
+import { experimentScenarioRegistry } from "../../../physics/scenarios/scenarioRegistry";
 import type { ExperimentDefinition } from "../../../modules/experiments/experimentRegistry";
 
 interface ExperimentCardProps {
@@ -82,9 +83,9 @@ function CardVisualPreview({ previewType }: { previewType: string }) {
 
 export default function ExperimentCard({ experiment }: ExperimentCardProps) {
   const isConnected =
-    experiment.simulator.available === true ||
+    experimentScenarioRegistry.has(experiment.id) ||
     experiment.status === "connected" ||
-    experiment.id === "horizontal_projectile";
+    experiment.simulator.available === true;
 
   return (
     <Link

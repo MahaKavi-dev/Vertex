@@ -52,6 +52,15 @@ export class ProjectileMotionScenario implements ExperimentScenario {
       objectId: 'ground-collider', bodyId: GROUND_OBJECT_ID, shape: 'cuboid',
       dimensions: { x: 1_000, y: 0.05, z: 1_000 }, restitution: 0, friction: 0.8,
     });
+    if (this.config.initialHeight > 0) {
+      this.physics.createRigidBody({
+        objectId: 'platform', type: 'static', position: { x: -1.05, y: this.config.initialHeight / 2, z: 0 },
+      });
+      this.physics.createCollider({
+        objectId: 'platform-collider', bodyId: 'platform', shape: 'cuboid',
+        dimensions: { x: 1.0, y: this.config.initialHeight / 2, z: 1.0 }, restitution: 0, friction: 0.8,
+      });
+    }
     this.physics.createRigidBody({
       objectId: PROJECTILE_OBJECT_ID, type: 'dynamic', mass: this.config.mass,
       position: { x: 0, y: this.config.initialHeight + PROJECTILE_RADIUS, z: 0 },
