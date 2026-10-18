@@ -66,6 +66,12 @@ const scenarioIds = [
   'elastic_collision',
   'inelastic_collision',
   'ball_vs_wall',
+  'uniform_circular_motion',
+  'rotational_motion',
+  'spring_mass_oscillator',
+  'simple_pendulum',
+  'damped_oscillation',
+  'wave_motion',
 ] as const;
 
 const genericScenarioIds: readonly string[] = [
@@ -75,6 +81,12 @@ const genericScenarioIds: readonly string[] = [
   'elastic_collision',
   'inelastic_collision',
   'ball_vs_wall',
+  'uniform_circular_motion',
+  'rotational_motion',
+  'spring_mass_oscillator',
+  'simple_pendulum',
+  'damped_oscillation',
+  'wave_motion',
 ];
 
 for (const experimentId of scenarioIds) {

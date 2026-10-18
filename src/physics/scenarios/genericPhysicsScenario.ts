@@ -54,7 +54,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       "constant_force", "opposing_forces", "work_done", "rotational_motion",
       "torque_and_balance", "lever_experiment", "wave_motion", "spring_mass_oscillator", "damped_oscillation",
       "elastic_collision", "inelastic_collision", "ball_vs_wall", "spring_potential",
-      "uniform_circular_motion", "frictionless_incline", "incline_with_friction", "critical_angle",
+      "uniform_circular_motion", "simple_pendulum", "frictionless_incline", "incline_with_friction", "critical_angle",
     ]).has(this.experimentId) ? 5 : undefined;
     if (this.options.duration === undefined) {
       this.options.duration = configuredDuration ?? defaultDuration;
@@ -248,7 +248,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
         objectId: PRIMARY_OBJECT_ID,
         type: "dynamic",
         mass: mass,
-        position: { x: radiusVal, y: 3, z: 0 },
+        position: { x: radiusVal, y: radiusVal + 0.5, z: 0 },
         velocity: { x: 0, y: speed, z: 0 },
       });
       this.physics.createCollider({
@@ -483,7 +483,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       const radius = typeof this.config.radius === "number" ? this.config.radius : 5;
       const speed = typeof this.config.speed === "number" ? this.config.speed : 10;
       const omega = speed / Math.max(radius, 1e-6);
-      const centerY = 3;
+      const centerY = radius + 0.5;
       const theta = omega * t;
       const position = { x: radius * Math.cos(theta), y: centerY + radius * Math.sin(theta), z: 0 };
       const velocity = { x: -speed * Math.sin(theta), y: speed * Math.cos(theta), z: 0 };
@@ -536,15 +536,12 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     if (this.experimentId === "wave_motion") {
       const frequency = typeof this.config.frequency === "number" ? this.config.frequency : 2;
       const amplitude = typeof this.config.amplitude === "number" ? this.config.amplitude : 0.5;
-      const wavelength = typeof this.config.wavelength === "number" ? this.config.wavelength : 4;
       const omega = 2 * Math.PI * frequency;
-      const k = 2 * Math.PI / Math.max(wavelength, 1e-6);
+      const y = 1 + this.waveDisplacementAt(0, t);
       const phase = -omega * t;
-      const y = 1 + amplitude * Math.sin(phase);
       const vy = -amplitude * omega * Math.cos(phase);
       this.physics.setPosition(PRIMARY_OBJECT_ID, { x: 0, y, z: 0 });
       this.physics.setLinearVelocity(PRIMARY_OBJECT_ID, { x: 0, y: vy, z: 0 });
-      void k;
       return;
     }
 
@@ -568,6 +565,32 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     const distance = typeof this.config.distance === "number" ? this.config.distance : 0;
     const angle = typeof this.config.angle === "number" ? this.config.angle : 0;
     return force * distance * Math.cos(angle * Math.PI / 180);
+  }
+  get centripetalAcceleration(): number {
+    const radius = typeof this.config.radius === "number" ? this.config.radius : 5;
+    const speed = typeof this.config.speed === "number" ? this.config.speed : 10;
+    return speed ** 2 / Math.max(radius, 1e-6);
+  }
+  get circularPeriod(): number {
+    const radius = typeof this.config.radius === "number" ? this.config.radius : 5;
+    const speed = typeof this.config.speed === "number" ? this.config.speed : 10;
+    return 2 * Math.PI * radius / Math.max(speed, 1e-6);
+  }
+  get waveSpeed(): number {
+    const frequency = typeof this.config.frequency === "number" ? this.config.frequency : 2;
+    const wavelength = typeof this.config.wavelength === "number" ? this.config.wavelength : 4;
+    return frequency * wavelength;
+  }
+  waveDisplacementAt(positionX: number, time = this.physics.getSimulationTime()): number {
+    if (!Number.isFinite(positionX) || !Number.isFinite(time)) {
+      throw new Error("wave position and time must be finite numbers.");
+    }
+    const amplitude = typeof this.config.amplitude === "number" ? this.config.amplitude : 0.5;
+    const frequency = typeof this.config.frequency === "number" ? this.config.frequency : 2;
+    const wavelength = typeof this.config.wavelength === "number" ? this.config.wavelength : 4;
+    const waveNumber = 2 * Math.PI / Math.max(wavelength, 1e-6);
+    const angularFrequency = 2 * Math.PI * frequency;
+    return amplitude * Math.sin(waveNumber * positionX - angularFrequency * time);
   }
   get kineticEnergyLost(): number {
     const mass1 = typeof this.config.mass1 === "number" ? this.config.mass1 : 0;
