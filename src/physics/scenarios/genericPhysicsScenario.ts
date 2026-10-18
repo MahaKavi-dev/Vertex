@@ -5,6 +5,7 @@ import type { ExperimentScenario } from "./ExperimentScenario";
 export const PRIMARY_OBJECT_ID = "primary_body";
 export const SECONDARY_OBJECT_ID = "secondary_body";
 export const GROUND_OBJECT_ID = "ground";
+export const PIVOT_OBJECT_ID = "pivot";
 
 export interface GenericScenarioOptions {
   fixedTimeStep?: number;
@@ -100,6 +101,40 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     const rad = (angleDeg * Math.PI) / 180;
     const vx = initialVelocity * Math.cos(rad);
     const vy = initialVelocity * Math.sin(rad);
+
+    if (this.experimentId === "torque_and_balance" || this.experimentId === "lever_experiment") {
+      const length = this.experimentId === "torque_and_balance"
+        ? Math.max(
+          typeof this.config.distance1 === "number" ? this.config.distance1 : 1,
+          typeof this.config.distance2 === "number" ? this.config.distance2 : 1,
+        )
+        : Math.max(
+          typeof this.config.effortArm === "number" ? this.config.effortArm : 1,
+          typeof this.config.loadArm === "number" ? this.config.loadArm : 1,
+        );
+      this.physics.createRigidBody({
+        objectId: PIVOT_OBJECT_ID,
+        type: "static",
+        position: { x: 0, y: 3, z: 0 },
+      });
+      this.physics.createRigidBody({
+        objectId: PRIMARY_OBJECT_ID,
+        type: "dynamic",
+        mass: 1,
+        position: { x: 0, y: 3, z: 0 },
+      });
+      this.physics.createCollider({
+        objectId: "lever-collider",
+        bodyId: PRIMARY_OBJECT_ID,
+        shape: "cuboid",
+        dimensions: { x: length, y: 0.05, z: 0.1 },
+        density: 100,
+        restitution: 0,
+        friction: 0,
+      });
+      this.physics.createRevoluteJoint(PIVOT_OBJECT_ID, PRIMARY_OBJECT_ID, { x: 0, y: 0, z: 1 });
+      return;
+    }
 
     if (this.experimentId.includes("collision")) {
       const m1 = typeof this.config.mass1 === "number" ? this.config.mass1 : 2;
@@ -450,6 +485,16 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       return;
     }
 
+    if (this.experimentId === "torque_and_balance") {
+      this.physics.applyTorque(PRIMARY_OBJECT_ID, { x: 0, y: 0, z: this.netTorque });
+      return;
+    }
+
+    if (this.experimentId === "lever_experiment") {
+      this.physics.applyTorque(PRIMARY_OBJECT_ID, { x: 0, y: 0, z: this.netTorque });
+      return;
+    }
+
   }
 
   /**
@@ -575,6 +620,38 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     const radius = typeof this.config.radius === "number" ? this.config.radius : 5;
     const speed = typeof this.config.speed === "number" ? this.config.speed : 10;
     return 2 * Math.PI * radius / Math.max(speed, 1e-6);
+  }
+  get netTorque(): number {
+    if (this.experimentId === "torque_and_balance") {
+      const gravity = typeof this.config.gravity === "number" ? this.config.gravity : 9.81;
+      const mass1 = typeof this.config.mass1 === "number" ? this.config.mass1 : 0;
+      const distance1 = typeof this.config.distance1 === "number" ? this.config.distance1 : 0;
+      const mass2 = typeof this.config.mass2 === "number" ? this.config.mass2 : 0;
+      const distance2 = typeof this.config.distance2 === "number" ? this.config.distance2 : 0;
+      return gravity * (mass2 * distance2 - mass1 * distance1);
+    }
+    if (this.experimentId === "lever_experiment") {
+      return this.effortForce * this.effortArm - this.loadForce * this.loadArm;
+    }
+    return 0;
+  }
+  get effortArm(): number {
+    return typeof this.config.effortArm === "number" ? this.config.effortArm : 0;
+  }
+  get loadArm(): number {
+    return typeof this.config.loadArm === "number" ? this.config.loadArm : 0;
+  }
+  get loadForce(): number {
+    return typeof this.config.loadForce === "number" ? this.config.loadForce : 0;
+  }
+  get effortForce(): number {
+    const configuredEffort = this.config.effortForce;
+    return typeof configuredEffort === "number"
+      ? configuredEffort
+      : (this.loadForce * this.loadArm) / Math.max(this.effortArm, 1e-6);
+  }
+  get mechanicalAdvantage(): number {
+    return this.loadArm > 0 ? this.effortArm / this.loadArm : 0;
   }
   get waveSpeed(): number {
     const frequency = typeof this.config.frequency === "number" ? this.config.frequency : 2;

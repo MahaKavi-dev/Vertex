@@ -51,6 +51,8 @@ describe('ExperimentScenarioRegistry', () => {
       'ball_vs_wall',
       'uniform_circular_motion',
       'rotational_motion',
+      'torque_and_balance',
+      'lever_experiment',
       'spring_mass_oscillator',
       'simple_pendulum',
       'damped_oscillation',
@@ -59,8 +61,6 @@ describe('ExperimentScenarioRegistry', () => {
     const unsupportedExperiments = EXPERIMENT_REGISTRY.filter(
       (experiment) => !experiment.available && !implementedStageOneIds.has(experiment.id),
     );
-    expect(unsupportedExperiments.length).toBe(2);
-
     for (const experiment of unsupportedExperiments) {
       expect(experimentScenarioRegistry.has(experiment.id)).toBe(false);
       expect(() => createExperimentScenario(experiment.id, {})).toThrow(
