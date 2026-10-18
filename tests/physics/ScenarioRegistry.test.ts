@@ -7,6 +7,25 @@ import {
 import { projectileMotionExampleConfig } from '../../src/modules/physics/experiments/projectileMotion';
 import { EXPERIMENT_REGISTRY } from '../../src/modules/experiments/experimentRegistry';
 import { getDefaultConfigForExperiment } from '../../src/modules/experiments/experimentConfigSchemas';
+import type { SceneDocument } from '../../src/modules/physics/types/scene';
+
+const defaultSandboxScene: SceneDocument = {
+  version: 1,
+  gravity: 9.81,
+  objects: [{
+    id: 'sandbox-default-ball',
+    type: 'ball',
+    position: [0, 2, 0],
+    rotation: [0, 0, 0],
+    size: [0.5, 0.5, 0.5],
+    mass: 1,
+    isStatic: false,
+    friction: 0.5,
+    restitution: 0.5,
+    initialVelocity: [0, 0, 0],
+    color: '#ffffff',
+  }],
+};
 
 describe('ExperimentScenarioRegistry', () => {
   it('creates the implemented projectile scenario from an opaque configuration', () => {
@@ -33,7 +52,9 @@ describe('ExperimentScenarioRegistry', () => {
 
   it('creates and initializes every registered ID with its schema defaults', async () => {
     for (const experimentId of experimentScenarioRegistry.ids) {
-      const config = getDefaultConfigForExperiment(experimentId);
+      const config = experimentId === 'sandbox'
+        ? defaultSandboxScene
+        : getDefaultConfigForExperiment(experimentId);
       const scenario = createExperimentScenario(experimentId, config);
       await scenario.initialize();
       expect(scenario.getState().objects.length, experimentId).toBeGreaterThan(0);

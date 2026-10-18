@@ -94,6 +94,8 @@ export interface PhysicsWorldOptions {
   gravity?: Vector3;
   /** Fixed duration of a simulation tick, in seconds. Defaults to 1/60. */
   fixedTimeStep?: number;
+  /** Defaults to true. Disable automatic landing completion for open-ended scenes such as the sandbox. */
+  completeOnGroundImpact?: boolean;
 }
 
 export const EARTH_GRAVITY: Vector3 = { x: 0, y: -9.81, z: 0 };

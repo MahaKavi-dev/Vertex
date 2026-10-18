@@ -6,6 +6,8 @@ import {
   type ForceAndInclineExperimentId,
 } from './forceAndInclineScenarios';
 import { GenericPhysicsScenario } from './genericPhysicsScenario';
+import { SandboxScenario } from './sandbox';
+import type { SceneDocument } from '../../modules/physics/types/scene';
 
 export type ScenarioBuilder = (configuration: unknown) => ExperimentScenario;
 
@@ -74,6 +76,7 @@ const scenarioIds = [
   'simple_pendulum',
   'damped_oscillation',
   'wave_motion',
+  'sandbox',
 ] as const;
 
 const genericScenarioIds: readonly string[] = [
@@ -97,6 +100,9 @@ for (const experimentId of scenarioIds) {
   experimentScenarioRegistry.register(
     experimentId,
     (configuration) => {
+      if (experimentId === 'sandbox') {
+        return new SandboxScenario(configuration as SceneDocument);
+      }
       if (experimentId === 'projectile_motion' || experimentId === 'horizontal_projectile' || experimentId === 'angled_projectile' || experimentId === 'vertical_throw' || experimentId === 'elevated_projectile') {
         return new ProjectileMotionScenario(configuration as ProjectileMotionConfig);
       }

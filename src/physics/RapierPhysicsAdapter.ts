@@ -38,6 +38,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   private readonly runtimeFlags = new Map<string, { isLanded: boolean; isCompleted: boolean; lastSampleTime: number }>();
   private gravity = copyVector(EARTH_GRAVITY);
   private fixedTimeStep = DEFAULT_FIXED_TIME_STEP;
+  private completeOnGroundImpact = true;
   private simulationTime = 0;
   private lifecycle: SimulationLifecycle = 'EDITING';
   private disposed = false;
@@ -51,6 +52,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     }
     this.fixedTimeStep = options.fixedTimeStep ?? DEFAULT_FIXED_TIME_STEP;
     if (!Number.isFinite(this.fixedTimeStep) || this.fixedTimeStep <= 0) throw new Error('fixedTimeStep must be a finite number greater than zero.');
+    this.completeOnGroundImpact = options.completeOnGroundImpact ?? true;
     this.buildWorld();
     this.runtimeFlags.clear();
     this.trajectorySamples.clear();
@@ -454,6 +456,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
 
   private evaluateLifecycle(): void {
     if (this.disposed) return;
+    if (!this.completeOnGroundImpact) return;
     for (const [objectId, body] of this.bodies) {
       if (!body.isDynamic()) continue;
       const state = this.getObjectState(objectId);
