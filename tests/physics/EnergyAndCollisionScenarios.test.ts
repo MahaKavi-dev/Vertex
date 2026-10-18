@@ -25,6 +25,15 @@ const createScenario = async (
 
 afterEach(() => scenarios.splice(0).forEach((scenario) => scenario.dispose()));
 
+const expectReset = (
+  scenario: GenericPhysicsScenario,
+  initialState: ReturnType<GenericPhysicsScenario['getState']>,
+): void => {
+  scenario.reset();
+  expect(scenario.getState()).toEqual(initialState);
+  expect(scenario.drainEvents()).toEqual([]);
+};
+
 describe('energy and collision scenarios', () => {
   it('calculates work from force, displacement, and the force angle', async () => {
     const scenario = await createScenario('work_done', {
@@ -32,14 +41,19 @@ describe('energy and collision scenarios', () => {
       distance: 10,
       angle: 60,
     });
+    const initialState = scenario.getState();
     expect(scenario.workDone).toBeCloseTo(100 * 10 * Math.cos(Math.PI / 3));
 
     scenario.start();
-    scenario.step(1);
-    expect(scenario.primaryState?.velocity.x).toBeGreaterThan(0);
-    scenario.step(299);
+    scenario.step(15);
+    const elapsed = 15 / 60;
+    const acceleration = (100 * Math.cos(Math.PI / 3)) / 2;
+    expect(scenario.primaryState?.velocity.x).toBeCloseTo(acceleration * elapsed, 2);
+    expect(scenario.primaryState?.position.x).toBeCloseTo(0.5 * acceleration * elapsed ** 2, 1);
+    scenario.step(285);
     expect(scenario.lifecycle).toBe('COMPLETED');
     expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
+    expectReset(scenario, initialState);
   });
 
   it('converts gravitational potential energy to free-fall speed', async () => {
@@ -51,8 +65,9 @@ describe('energy and collision scenarios', () => {
       initialHeight: height,
       gravity,
     });
-    const initialState = scenario.primaryState!;
-    const potentialEnergy = mass * gravity * (initialState.position.y - 0.18);
+    const initialSnapshot = scenario.getState();
+    const initialBody = scenario.primaryState!;
+    const potentialEnergy = mass * gravity * (initialBody.position.y - 0.18);
     expect(potentialEnergy).toBeCloseTo(mass * gravity * height);
 
     scenario.start();
@@ -61,9 +76,10 @@ describe('energy and collision scenarios', () => {
       scenario.step();
       maximumDownwardSpeed = Math.max(maximumDownwardSpeed, -(scenario.primaryState?.velocity.y ?? 0));
     }
-    expect(maximumDownwardSpeed).toBeCloseTo(Math.sqrt(2 * gravity * height), 0);
+    expect(maximumDownwardSpeed).toBeCloseTo(Math.sqrt(2 * gravity * height), 1);
     expect(scenario.lifecycle).toBe('COMPLETED');
     expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
+    expectReset(scenario, initialSnapshot);
   });
 
   it('launches a spring mass with the speed predicted by its stored potential energy', async () => {
@@ -75,6 +91,7 @@ describe('energy and collision scenarios', () => {
       displacement,
       mass,
     });
+    const initialState = scenario.getState();
     const potentialEnergy = 0.5 * springConstant * displacement ** 2;
     const expectedSpeed = displacement * Math.sqrt(springConstant / mass);
     expect(potentialEnergy).toBeCloseTo(0.5 * mass * expectedSpeed ** 2);
@@ -82,7 +99,7 @@ describe('energy and collision scenarios', () => {
     scenario.start();
     let speedAtEquilibrium = 0;
     let closestPosition = Number.POSITIVE_INFINITY;
-    for (let index = 0; index < 60; index += 1) {
+    for (let index = 0; index < 480; index += 1) {
       scenario.step();
       const state = scenario.primaryState!;
       if (Math.abs(state.position.x) < closestPosition) {
@@ -90,10 +107,11 @@ describe('energy and collision scenarios', () => {
         speedAtEquilibrium = Math.abs(state.velocity.x);
       }
     }
-    expect(speedAtEquilibrium).toBeCloseTo(expectedSpeed, 0);
-    scenario.step(1140);
+    expect(speedAtEquilibrium).toBeCloseTo(expectedSpeed, 1);
+    scenario.step(4320);
     expect(scenario.lifecycle).toBe('COMPLETED');
     expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
+    expectReset(scenario, initialState);
   });
 
   it('conserves momentum and kinetic energy in a one-dimensional elastic collision', async () => {
@@ -108,6 +126,7 @@ describe('energy and collision scenarios', () => {
       velocity2,
       restitution: 1,
     });
+    const initialState = scenario.getState();
 
     scenario.start();
     scenario.step(120);
@@ -125,6 +144,7 @@ describe('energy and collision scenarios', () => {
     scenario.step(180);
     expect(scenario.lifecycle).toBe('COMPLETED');
     expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
+    expectReset(scenario, initialState);
   });
 
   it('conserves momentum and reports kinetic energy lost in a perfectly inelastic collision', async () => {
@@ -139,6 +159,7 @@ describe('energy and collision scenarios', () => {
       velocity2,
       restitution: 0,
     });
+    const initialState = scenario.getState();
 
     scenario.start();
     scenario.step(120);
@@ -161,12 +182,14 @@ describe('energy and collision scenarios', () => {
     scenario.step(180);
     expect(scenario.lifecycle).toBe('COMPLETED');
     expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
+    expectReset(scenario, initialState);
   });
 
   it('scales ball speed by the wall coefficient of restitution', async () => {
     const restitution = 0.8;
     const initialVelocity = 15;
     const scenario = await createScenario('ball_vs_wall', { restitution, initialVelocity });
+    const initialState = scenario.getState();
 
     scenario.start();
     scenario.step(100);
@@ -175,6 +198,7 @@ describe('energy and collision scenarios', () => {
     scenario.step(200);
     expect(scenario.lifecycle).toBe('COMPLETED');
     expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
+    expectReset(scenario, initialState);
   });
 
   it('supports pausing, resuming, and resetting each registered Stage 1 scenario', async () => {
@@ -187,7 +211,7 @@ describe('energy and collision scenarios', () => {
       'ball_vs_wall',
     ]) {
       const scenario = await createScenario(experimentId);
-      const initialPosition = scenario.primaryState?.position;
+      const initialState = scenario.getState();
       scenario.start();
       scenario.step(1);
       scenario.pause();
@@ -196,7 +220,7 @@ describe('energy and collision scenarios', () => {
       scenario.step(1);
       scenario.reset();
       expect(scenario.lifecycle).toBe('READY');
-      expect(scenario.primaryState?.position).toEqual(initialPosition);
+      expect(scenario.getState()).toEqual(initialState);
     }
   });
 });

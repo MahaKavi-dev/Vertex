@@ -67,7 +67,9 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       gravity: gravityVec,
       // A finer step limits integration error for the spring's high-frequency motion.
       fixedTimeStep: this.options.fixedTimeStep ??
-        (this.experimentId === "spring_potential" ? 1 / 240 : undefined),
+        (this.experimentId === "spring_potential"
+          ? 1 / 960
+          : (this.experimentId === "potential_to_kinetic" ? 1 / 240 : undefined)),
     });
 
     // Create ground plane
@@ -345,7 +347,9 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       shape: "ball",
       dimensions: radius,
       restitution: typeof this.config.restitution === "number" ? this.config.restitution : 0,
-      friction: typeof this.config.friction === "number" ? this.config.friction : 0.5,
+      friction: this.experimentId === "potential_to_kinetic"
+        ? 0
+        : (typeof this.config.friction === "number" ? this.config.friction : 0.5),
       density: this.experimentId === "work_done" || this.experimentId === "spring_potential" ? 0 : undefined,
     });
   }
