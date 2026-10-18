@@ -5,6 +5,7 @@ import {
   ForceAndInclineScenario,
   type ForceAndInclineExperimentId,
 } from './forceAndInclineScenarios';
+import { GenericPhysicsScenario } from './genericPhysicsScenario';
 
 export type ScenarioBuilder = (configuration: unknown) => ExperimentScenario;
 
@@ -21,6 +22,10 @@ export class ExperimentScenarioRegistry {
 
   has(experimentId: string): boolean {
     return this.builders.has(experimentId);
+  }
+
+  get ids(): string[] {
+    return [...this.builders.keys()];
   }
 
   create(experimentId: string, configuration: unknown): ExperimentScenario {
@@ -55,8 +60,22 @@ const scenarioIds = [
   'incline_with_friction',
   'critical_angle',
   'projectile_motion',
-  'inclined_plane',
+  'work_done',
+  'potential_to_kinetic',
+  'spring_potential',
+  'elastic_collision',
+  'inelastic_collision',
+  'ball_vs_wall',
 ] as const;
+
+const genericScenarioIds: readonly string[] = [
+  'work_done',
+  'potential_to_kinetic',
+  'spring_potential',
+  'elastic_collision',
+  'inelastic_collision',
+  'ball_vs_wall',
+];
 
 for (const experimentId of scenarioIds) {
   experimentScenarioRegistry.register(
@@ -73,6 +92,12 @@ for (const experimentId of scenarioIds) {
           experimentId as ForceAndInclineExperimentId,
           configuration as Record<string, unknown>,
         );
+      }
+      if (genericScenarioIds.includes(experimentId)) {
+        if (configuration === null || typeof configuration !== 'object' || Array.isArray(configuration)) {
+          throw new Error(`Invalid ${experimentId} configuration: expected an object.`);
+        }
+        return new GenericPhysicsScenario(experimentId, configuration as Record<string, unknown>);
       }
       throw new Error(`Unsupported physics scenario: ${experimentId}`);
     },

@@ -85,6 +85,8 @@ export interface ColliderOptions {
   dimensions: Vector3 | number;
   restitution?: number;
   friction?: number;
+  /** Optional collider density in kg/m³. */
+  density?: number;
 }
 
 export interface PhysicsWorldOptions {

@@ -97,6 +97,9 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     if (this.disposed) throw new Error('Physics world has been disposed.');
     if (!this.bodies.has(options.bodyId)) throw new Error(`No rigid body exists for collider: ${options.bodyId}`);
     if (this.colliderDefinitions.has(options.objectId)) throw new Error(`Collider already exists: ${options.objectId}`);
+    if (options.density !== undefined && (!Number.isFinite(options.density) || options.density < 0)) {
+      throw new Error('density must be a finite number greater than or equal to zero.');
+    }
     this.colliderDefinitions.set(options.objectId, {
       ...options, dimensions: typeof options.dimensions === 'number' ? options.dimensions : copyVector(options.dimensions),
     });
@@ -126,6 +129,11 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     const mass = this.getMass(body, objectId);
     const acceleration = mass > 0 ? { x: force.x / mass, y: force.y / mass, z: force.z / mass } : copyVector(origin);
     this.lastAcceleration.set(objectId, acceleration);
+  }
+
+  setForce(objectId: string, force: Vector3): void {
+    this.requireDynamicBody(objectId).resetForces(false);
+    this.applyForce(objectId, force);
   }
 
   applyImpulse(objectId: string, impulse: Vector3): void {
@@ -311,6 +319,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
       : RAPIER.ColliderDesc.ball(options.dimensions as number);
     if (options.restitution !== undefined) shape.setRestitution(options.restitution);
     if (options.friction !== undefined) shape.setFriction(options.friction);
+    if (options.density !== undefined) shape.setDensity(options.density);
     shape.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
     this.colliders.set(options.objectId, world.createCollider(shape, this.bodies.get(options.bodyId)!));
   }
