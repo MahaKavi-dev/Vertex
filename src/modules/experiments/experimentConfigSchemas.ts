@@ -166,7 +166,7 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     fields: [
       { name: "force", label: "Applied Force", unit: "N", type: "number", default: 100, min: 0, max: 5000, step: 5, description: "Force magnitude" },
       { name: "distance", label: "Displacement", unit: "m", type: "number", default: 10, min: 0, max: 500, step: 0.5, description: "Distance moved" },
-      { name: "angle", label: "Force Angle", unit: "°", type: "number", default: 0, min: 0, max: 90, step: 1, description: "Angle relative to motion" },
+      { name: "angle", label: "Force Angle", unit: "°", type: "number", default: 0, min: 0, max: 180, step: 1, description: "Angle relative to motion" },
     ],
     defaultConfig: { force: 100, distance: 10, angle: 0 },
   },
@@ -176,7 +176,7 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     experimentId: "potential_to_kinetic",
     fields: [
       { name: "mass", label: "Mass", unit: "kg", type: "number", default: 3, min: 0.1, max: 100, step: 0.1, description: "Object mass" },
-      { name: "initialHeight", label: "Drop Height", unit: "m", type: "number", default: 15, min: 0.1, max: 500, step: 0.5, description: "Initial potential height" },
+      { name: "initialHeight", label: "Drop Height", unit: "m", type: "number", default: 15, min: 0, max: 500, step: 0.5, description: "Initial potential height" },
       { name: "gravity", label: "Gravity", unit: "m/s²", type: "number", default: 9.81, min: 0.1, max: 50, step: 0.01, description: "Gravity" },
     ],
     defaultConfig: { mass: 3, initialHeight: 15, gravity: 9.81 },
@@ -187,7 +187,7 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     experimentId: "spring_potential",
     fields: [
       { name: "springConstant", label: "Spring Constant (k)", unit: "N/m", type: "number", default: 200, min: 1, max: 5000, step: 10, description: "Stiffness of spring" },
-      { name: "displacement", label: "Compression/Stretch (x)", unit: "m", type: "number", default: 0.5, min: 0.01, max: 5, step: 0.01, description: "Displacement from equilibrium" },
+      { name: "displacement", label: "Compression/Stretch (x)", unit: "m", type: "number", default: 0.5, min: 0, max: 5, step: 0.01, description: "Displacement from equilibrium" },
       { name: "mass", label: "Block Mass", unit: "kg", type: "number", default: 2, min: 0.1, max: 50, step: 0.1, description: "Mass launched by spring" },
     ],
     defaultConfig: { springConstant: 200, displacement: 0.5, mass: 2 },
@@ -214,7 +214,7 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "velocity1", label: "Velocity 1", unit: "m/s", type: "number", default: 12, min: -100, max: 100, step: 0.5, description: "Initial velocity of sphere 1" },
       { name: "mass2", label: "Mass 2", unit: "kg", type: "number", default: 3, min: 0.1, max: 100, step: 0.1, description: "Mass of sphere 2" },
       { name: "velocity2", label: "Velocity 2", unit: "m/s", type: "number", default: 0, min: -100, max: 100, step: 0.5, description: "Initial velocity of sphere 2" },
-      { name: "restitution", label: "Restitution (e)", unit: "", type: "number", default: 0.0, min: 0.0, max: 0.99, step: 0.05, description: "Coefficient of restitution (e=0 for perfectly inelastic)" },
+      { name: "restitution", label: "Restitution (e)", unit: "", type: "number", default: 0.0, min: 0.0, max: 0.0, step: 0, description: "Fixed at zero for a perfectly inelastic collision" },
     ],
     defaultConfig: { mass1: 3, velocity1: 12, mass2: 3, velocity2: 0, restitution: 0.0 },
   },
@@ -318,10 +318,8 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "frequency", label: "Wave Frequency (f)", unit: "Hz", type: "number", default: 2, min: 0.1, max: 50, step: 0.1, description: "Oscillation frequency" },
       { name: "amplitude", label: "Wave Amplitude (A)", unit: "m", type: "number", default: 0.5, min: 0.01, max: 5, step: 0.05, description: "Peak displacement" },
       { name: "wavelength", label: "Wavelength (λ)", unit: "m", type: "number", default: 4, min: 0.1, max: 100, step: 0.5, description: "Spatial wavelength" },
-      { name: "tension", label: "Medium Tension (T)", unit: "N", type: "number", default: 100, min: 1, max: 2000, step: 10, description: "String/medium tension" },
-      { name: "linearDensity", label: "Linear Density (μ)", unit: "kg/m", type: "number", default: 0.05, min: 0.001, max: 5, step: 0.005, description: "Mass per unit length" },
     ],
-    defaultConfig: { frequency: 2, amplitude: 0.5, wavelength: 4, tension: 100, linearDensity: 0.05 },
+    defaultConfig: { frequency: 2, amplitude: 0.5, wavelength: 4 },
   },
 };
 

@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://vertex.local/schemas/scene.schema.json",
+  "title": "VERTEX Sandbox Scene",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "gravity", "objects"],
+  "properties": {
+    "version": { "const": 1 },
+    "gravity": { "type": "number", "minimum": 0, "maximum": 50 },
+    "objects": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/definitions/sceneObject" }
+    }
+  },
+  "definitions": {
+    "vector3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "number", "minimum": -1000, "maximum": 1000 }
+    },
+    "sceneObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "position", "rotation", "size", "mass", "isStatic", "friction", "restitution", "initialVelocity", "color"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$" },
+        "type": { "enum": ["ball", "box", "ramp", "platform", "wall"] },
+        "position": { "$ref": "#/definitions/vector3" },
+        "rotation": { "$ref": "#/definitions/vector3" },
+        "size": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 }
+        },
+        "mass": { "type": "number", "exclusiveMinimum": 0, "maximum": 10000 },
+        "isStatic": { "type": "boolean" },
+        "friction": { "type": "number", "minimum": 0, "maximum": 2 },
+        "restitution": { "type": "number", "minimum": 0, "maximum": 1 },
+        "initialVelocity": { "$ref": "#/definitions/vector3" },
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      }
+    }
+  }
+}

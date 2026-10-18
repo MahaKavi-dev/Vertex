@@ -249,18 +249,14 @@ export function calculateAnalyticalResults(
       const v1i = getNum("velocity1", 12);
       const m2 = getNum("mass2", 3);
       const v2i = getNum("velocity2", 0);
-      const e = getNum("restitution", 0.0);
-
       const totalMass = m1 + m2;
       const vCom = (m1 * v1i + m2 * v2i) / totalMass;
-      const v1f = vCom + ((m2 * (v1i - v2i)) / totalMass) * e;
-      const v2f = vCom - ((m1 * (v1i - v2i)) / totalMass) * e;
       const initialKE = 0.5 * m1 * v1i * v1i + 0.5 * m2 * v2i * v2i;
-      const finalKE = 0.5 * m1 * v1f * v1f + 0.5 * m2 * v2f * v2f;
+      const finalKE = 0.5 * totalMass * vCom * vCom;
 
       return [
-        { id: "final_velocity_1", label: "Final Velocity 1", value: v1f, unit: "m/s" },
-        { id: "final_velocity_2", label: "Final Velocity 2", value: v2f, unit: "m/s" },
+        { id: "final_velocity_1", label: "Final Velocity 1", value: vCom, unit: "m/s" },
+        { id: "final_velocity_2", label: "Final Velocity 2", value: vCom, unit: "m/s" },
         { id: "energy_lost", label: "Kinetic Energy Lost", value: initialKE - finalKE, unit: "J" },
       ];
     }
@@ -398,15 +394,11 @@ export function calculateAnalyticalResults(
     case "wave_motion": {
       const f = getNum("frequency", 2);
       const lambda = getNum("wavelength", 4);
-      const T = getNum("tension", 100);
-      const mu = getNum("linearDensity", 0.05);
-
-      const waveSpeed = Math.sqrt(T / mu);
-      const calculatedWavelength = waveSpeed / f;
+      const waveSpeed = f * lambda;
 
       return [
         { id: "wave_speed", label: "Wave Speed (v)", value: waveSpeed, unit: "m/s" },
-        { id: "wavelength", label: "Wavelength (λ)", value: lambda || calculatedWavelength, unit: "m" },
+        { id: "wavelength", label: "Wavelength (λ)", value: lambda, unit: "m" },
         { id: "frequency", label: "Frequency (f)", value: f, unit: "Hz" },
       ];
     }
