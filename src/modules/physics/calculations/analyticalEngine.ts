@@ -398,15 +398,11 @@ export function calculateAnalyticalResults(
     case "wave_motion": {
       const f = getNum("frequency", 2);
       const lambda = getNum("wavelength", 4);
-      const T = getNum("tension", 100);
-      const mu = getNum("linearDensity", 0.05);
-
-      const waveSpeed = Math.sqrt(T / mu);
-      const calculatedWavelength = waveSpeed / f;
+      const waveSpeed = f * lambda;
 
       return [
         { id: "wave_speed", label: "Wave Speed (v)", value: waveSpeed, unit: "m/s" },
-        { id: "wavelength", label: "Wavelength (λ)", value: lambda || calculatedWavelength, unit: "m" },
+        { id: "wavelength", label: "Wavelength (λ)", value: lambda, unit: "m" },
         { id: "frequency", label: "Frequency (f)", value: f, unit: "Hz" },
       ];
     }

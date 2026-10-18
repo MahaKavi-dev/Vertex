@@ -1,4 +1,5 @@
 export * from "./calculations/projectileMotion";
+export * from "./calculations/sandboxMeasurements";
 export * from "./calculations/simulationAnalysis";
 export * from "./calculations/simulationComparison";
 export * from "./calculations/physicsAdapter";
@@ -9,5 +10,6 @@ export * from "./types/timeSeries";
 export * from "./types/comparison";
 export * from "./types/genericExperiment";
 export * from "./types/genericAnalysis";
+export * from "./types/scene";
 export * from "./validation/experimentValidator";
 export * from "./validation/genericResultValidator";
