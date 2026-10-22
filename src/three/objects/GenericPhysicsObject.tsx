@@ -21,22 +21,47 @@ function worldPosition(target: PhysicsObjectState | Vector3 | undefined) {
 }
 
 function SpringVisual({ initialExtension = 0, bobRef }: { initialExtension?: number; bobRef?: React.RefObject<Object3D | null> }) {
-  const meshRef = useRef<Mesh>(null);
+  const lineRef = useRef<{ geometry?: { setPositions?: (positions: number[]) => void } }>(null);
+  const points: [number, number, number][] = [];
+
+  for (let index = 0; index <= 96; index += 1) {
+    const progress = index / 96;
+    const angle = progress * Math.PI * 2 * 9;
+    points.push([
+      -1.3 + progress * 1.3,
+      0.35 + Math.cos(angle) * 0.12,
+      Math.sin(angle) * 0.12,
+    ]);
+  }
 
   useFrame(() => {
-    if (meshRef.current) {
-      const ext = bobRef?.current ? bobRef.current.position.x / SCALE : initialExtension;
-      const length = Math.max(0.8, 1.6 + ext * 0.7);
-      meshRef.current.scale.set(1, length / 1.6, 1);
-      meshRef.current.position.set(-length / 2, 0.35, 0);
+    if (lineRef.current?.geometry?.setPositions) {
+      const endX = bobRef?.current?.position.x ?? Math.min(1, initialExtension * SCALE);
+      const extension = Math.max(0.75, Math.min(2.3, endX + 1.3));
+      const positions: number[] = [];
+
+      for (let index = 0; index <= 96; index += 1) {
+        const progress = index / 96;
+        const angle = progress * Math.PI * 2 * 9;
+        positions.push(
+          -1.3 + progress * extension,
+          0.35 + Math.cos(angle) * 0.12,
+          Math.sin(angle) * 0.12,
+        );
+      }
+
+      lineRef.current.geometry.setPositions(positions);
     }
   });
 
   return (
-    <mesh ref={meshRef} position={[-0.8, 0.35, 0]} rotation={[0, 0, Math.PI / 2]}>
-      <cylinderGeometry args={[0.035, 0.035, 1.6, 10]} />
-      <meshStandardMaterial roughness={0.45} metalness={0.3} />
-    </mesh>
+    <>
+      <mesh position={[-1.38, 0.35, 0]}>
+        <boxGeometry args={[0.08, 0.45, 0.45]} />
+        <meshStandardMaterial color="#64748b" metalness={0.45} />
+      </mesh>
+      <Line ref={lineRef as never} points={points} color="#cbd5e1" lineWidth={3} />
+    </>
   );
 }
 
@@ -118,9 +143,48 @@ function LeverVisual() {
         <boxGeometry args={[0.16, 6, 0.16]} />
         <meshStandardMaterial roughness={0.6} />
       </mesh>
+      <mesh position={[-1.5, 0.58, 0]}>
+        <sphereGeometry args={[0.22, 20, 20]} />
+        <meshStandardMaterial color="#3b82f6" roughness={0.25} />
+      </mesh>
+      <mesh position={[1.5, 0.58, 0]}>
+        <sphereGeometry args={[0.22, 20, 20]} />
+        <meshStandardMaterial color="#f97316" roughness={0.25} />
+      </mesh>
       <mesh position={[0, 0.15, 0]} rotation={[0, 0, Math.PI]}>
         <coneGeometry args={[0.35, 0.6, 3]} />
         <meshStandardMaterial roughness={0.6} />
+      </mesh>
+    </>
+  );
+}
+
+function WorkForceVisual({ angle }: { angle: number }) {
+  return (
+    <group position={[-0.65, 0.85, 0]} rotation={[0, 0, (angle * Math.PI) / 180]}>
+      <mesh position={[0.45, 0, 0]}>
+        <cylinderGeometry args={[0.025, 0.025, 0.8, 10]} />
+        <meshStandardMaterial color="#22c55e" />
+      </mesh>
+      <mesh position={[0.88, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+        <coneGeometry args={[0.11, 0.22, 12]} />
+        <meshStandardMaterial color="#22c55e" />
+      </mesh>
+    </group>
+  );
+}
+
+function PotentialEnergyVisual() {
+  return (
+    <>
+      <InclineVisual angle={30} length={10} />
+      <mesh position={[-0.16, 1.04, 0]}>
+        <sphereGeometry args={[0.24, 24, 24]} />
+        <meshStandardMaterial color="#f59e0b" roughness={0.2} metalness={0.15} />
+      </mesh>
+      <mesh position={[1.35, 0.52, 0]}>
+        <boxGeometry args={[0.5, 0.5, 0.5]} />
+        <meshStandardMaterial color="#22c55e" roughness={0.3} />
       </mesh>
     </>
   );
@@ -158,6 +222,7 @@ export default function GenericPhysicsObject() {
   const groupRef = useRef<Group>(null);
   const primaryRef = useRef<Object3D>(null);
   const secondaryRef = useRef<Mesh>(null);
+  const rotatingDiscRef = useRef<Group>(null);
   const simulationRef = useRef<ReturnType<typeof createGenericSimulation> | null>(null);
   const accumulatorRef = useRef(0);
 
@@ -214,6 +279,12 @@ export default function GenericPhysicsObject() {
     const simulation = simulationRef.current;
     if (!simulation) return;
 
+    if (selectedExperiment === "rotational_motion" && simulationRunning && rotatingDiscRef.current) {
+      const torque = Number(genericConfig.torque ?? 20);
+      const inertia = Math.max(0.01, Number(genericConfig.inertia ?? 4));
+      rotatingDiscRef.current.rotation.z += (torque / inertia) * delta * 0.05;
+    }
+
     if (simulation.getLifecycle() === "COMPLETED") {
       completeSimulation();
       return;
@@ -260,7 +331,9 @@ export default function GenericPhysicsObject() {
   const inclineLength = Number(genericConfig.length ?? 10);
   const amplitude = Number(genericConfig.amplitude ?? 0.5);
   const frequency = Number(genericConfig.frequency ?? 2);
-  const isCollision = selectedExperiment.includes("collision");
+  const isCollision =
+    selectedExperiment === "elastic_collision" ||
+    selectedExperiment === "inelastic_collision";
 
   return (
     <group ref={groupRef}>
@@ -270,38 +343,48 @@ export default function GenericPhysicsObject() {
       {(selectedExperiment === "spring_potential" || selectedExperiment === "spring_mass_oscillator" || selectedExperiment === "damped_oscillation") && <SpringVisual initialExtension={Number(genericConfig.displacement ?? 0)} bobRef={primaryRef} />}
       {(selectedExperiment === "ball_vs_wall") && <WallVisual />}
       {(selectedExperiment === "lever_experiment" || selectedExperiment === "torque_and_balance") && <LeverVisual />}
+      {selectedExperiment === "work_done" && <WorkForceVisual angle={Number(genericConfig.angle ?? 0)} />}
+      {selectedExperiment === "potential_to_kinetic" && <PotentialEnergyVisual />}
       {selectedExperiment === "wave_motion" && <WaveGuide amplitude={amplitude} frequency={frequency} />}
 
       {selectedExperiment === "rotational_motion" ? (
         <group ref={primaryRef as React.RefObject<Group>} position={[0, GROUND_Y, 0]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.7, 0.7, 0.12, 32]} />
-            <meshStandardMaterial roughness={0.3} metalness={0.4} color="#2563eb" />
-          </mesh>
-          <mesh position={[0, 0, 0.07]}>
-            <boxGeometry args={[1.3, 0.08, 0.02]} />
-            <meshStandardMaterial color="#fbbf24" metalness={0.2} />
-          </mesh>
-          <mesh position={[0, 0, 0.07]}>
-            <boxGeometry args={[0.08, 1.3, 0.02]} />
-            <meshStandardMaterial color="#fbbf24" metalness={0.2} />
-          </mesh>
-          <mesh position={[0, 0, 0.08]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.15, 0.15, 0.04, 16]} />
-            <meshStandardMaterial color="#ef4444" metalness={0.6} />
-          </mesh>
+          <group ref={rotatingDiscRef}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.7, 0.7, 0.12, 32]} />
+              <meshStandardMaterial roughness={0.3} metalness={0.4} color="#2563eb" />
+            </mesh>
+            <mesh position={[0, 0, 0.07]}>
+              <boxGeometry args={[1.3, 0.08, 0.02]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.2} />
+            </mesh>
+            <mesh position={[0, 0, 0.07]}>
+              <boxGeometry args={[0.08, 1.3, 0.02]} />
+              <meshStandardMaterial color="#fbbf24" metalness={0.2} />
+            </mesh>
+            <mesh position={[0, 0, 0.08]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.15, 0.15, 0.04, 16]} />
+              <meshStandardMaterial color="#ef4444" metalness={0.6} />
+            </mesh>
+          </group>
         </group>
       ) : (
         <mesh ref={primaryRef as React.RefObject<Mesh>} position={[0, GROUND_Y, 0]}>
           <sphereGeometry args={[0.24, 24, 24]} />
-          <meshStandardMaterial roughness={0.22} metalness={0.18} />
+          <meshStandardMaterial
+            color={isCollision ? "#3b82f6" : "#f59e0b"}
+            roughness={0.22}
+            metalness={0.18}
+          />
         </mesh>
       )}
 
-      {isCollision && <mesh ref={secondaryRef} position={[0, GROUND_Y, 0]}>
-        <sphereGeometry args={[0.24, 24, 24]} />
-        <meshStandardMaterial roughness={0.22} metalness={0.18} />
-      </mesh>}
+      {isCollision && (
+        <mesh ref={secondaryRef} position={[0, GROUND_Y, 0]}>
+          <sphereGeometry args={[0.24, 24, 24]} />
+          <meshStandardMaterial color="#f97316" roughness={0.22} metalness={0.18} />
+        </mesh>
+      )}
 
     </group>
   );

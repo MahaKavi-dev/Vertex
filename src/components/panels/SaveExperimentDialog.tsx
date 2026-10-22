@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { X, Save } from "lucide-react";
 import { useUIStore } from "../../stores/uiStore";
+import { saveExperiment } from "../../lib/experiments";
+import { saveCompletedGenericRun } from "../../lib/runs";
 import { validateGenericExperimentConfig } from "../../modules/physics/validation/genericValidator";
 
 interface SaveExperimentDialogProps {
@@ -69,7 +71,6 @@ export default function SaveExperimentDialog({
       setSaving(true);
       setError("");
 
-      const { saveExperiment } = await import("../../lib/experiments");
       const savedExp = await saveExperiment(
         trimmedName,
         description.trim(),
@@ -78,7 +79,6 @@ export default function SaveExperimentDialog({
       );
 
       if (simulationCompleted && savedExp?.id) {
-        const { saveCompletedGenericRun } = await import("../../lib/runs");
         await saveCompletedGenericRun(
           savedExp.id,
           {
