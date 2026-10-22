@@ -18,6 +18,11 @@ export class VertexPhysics {
   setRotation(objectId: string, rotation: Quaternion): void { this.adapter.setRotation(objectId, rotation); }
   setAngularVelocity(objectId: string, angularVelocity: Vector3): void { this.adapter.setAngularVelocity(objectId, angularVelocity); }
   applyForce(objectId: string, force: Vector3): void { this.adapter.applyForce(objectId, force); }
+  setForce(objectId: string, force: Vector3): void { this.adapter.setForce(objectId, force); }
+  applyTorque(objectId: string, torque: Vector3): void { this.adapter.applyTorque(objectId, torque); }
+  createRevoluteJoint(parentId: string, childId: string, axis: Vector3): void {
+    this.adapter.createRevoluteJoint(parentId, childId, axis);
+  }
   applyImpulse(objectId: string, impulse: Vector3): void { this.adapter.applyImpulse(objectId, impulse); }
   start(): void { this.adapter.start(); }
   pause(): void { this.adapter.pause(); }

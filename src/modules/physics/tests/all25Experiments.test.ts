@@ -134,11 +134,11 @@ describe("All 25 Physics Experiments Integration Test Suite", () => {
 
     it("should preserve configured wave frequency and wavelength while deriving wave speed", () => {
       const res = calculateAnalyticalResults("wave_motion", {
-        frequency: 2, amplitude: 0.5, wavelength: 4, tension: 100, linearDensity: 0.05,
+        frequency: 2, amplitude: 0.5, wavelength: 4,
       });
       expect(res.find((r) => r.id === "frequency")?.value).toBe(2);
       expect(res.find((r) => r.id === "wavelength")?.value).toBe(4);
-      expect(res.find((r) => r.id === "wave_speed")?.value).toBeCloseTo(Math.sqrt(2000), 5);
+      expect(res.find((r) => r.id === "wave_speed")?.value).toBeCloseTo(8, 5);
     });
   });
 

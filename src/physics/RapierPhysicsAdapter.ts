@@ -29,6 +29,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   private readonly colliders = new Map<string, RAPIER.Collider>();
   private readonly bodyDefinitions = new Map<string, RigidBodyOptions>();
   private readonly colliderDefinitions = new Map<string, ColliderOptions>();
+  private readonly revoluteJointDefinitions: Array<{ parentId: string; childId: string; axis: Vector3 }> = [];
   private readonly accelerations = new Map<string, Vector3>();
   private readonly trajectorySamples = new Map<string, PhysicsTrajectorySample[]>();
   private readonly listeners = new Map<PhysicsEventType, Set<(event: PhysicsEvent) => void>>();
@@ -97,6 +98,9 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     if (this.disposed) throw new Error('Physics world has been disposed.');
     if (!this.bodies.has(options.bodyId)) throw new Error(`No rigid body exists for collider: ${options.bodyId}`);
     if (this.colliderDefinitions.has(options.objectId)) throw new Error(`Collider already exists: ${options.objectId}`);
+    if (options.density !== undefined && (!Number.isFinite(options.density) || options.density < 0)) {
+      throw new Error('density must be a finite number greater than or equal to zero.');
+    }
     this.colliderDefinitions.set(options.objectId, {
       ...options, dimensions: typeof options.dimensions === 'number' ? options.dimensions : copyVector(options.dimensions),
     });
@@ -126,6 +130,37 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     const mass = this.getMass(body, objectId);
     const acceleration = mass > 0 ? { x: force.x / mass, y: force.y / mass, z: force.z / mass } : copyVector(origin);
     this.lastAcceleration.set(objectId, acceleration);
+  }
+
+  setForce(objectId: string, force: Vector3): void {
+    this.requireDynamicBody(objectId).resetForces(false);
+    this.applyForce(objectId, force);
+  }
+
+  applyTorque(objectId: string, torque: Vector3): void {
+    if (![torque.x, torque.y, torque.z].every(Number.isFinite)) {
+      throw new Error('torque must contain only finite numbers.');
+    }
+    this.requireDynamicBody(objectId).addTorque(torque, true);
+  }
+
+  createRevoluteJoint(parentId: string, childId: string, axis: Vector3): void {
+    if (![axis.x, axis.y, axis.z].every(Number.isFinite) || Math.hypot(axis.x, axis.y, axis.z) === 0) {
+      throw new Error('revolute joint axis must be a finite non-zero vector.');
+    }
+    const parent = this.bodies.get(parentId);
+    if (!parent) throw new Error(`No rigid body exists: ${parentId}`);
+    const child = this.bodies.get(childId);
+    if (!child) throw new Error(`No rigid body exists: ${childId}`);
+    const magnitude = Math.hypot(axis.x, axis.y, axis.z);
+    const normalizedAxis = { x: axis.x / magnitude, y: axis.y / magnitude, z: axis.z / magnitude };
+    this.revoluteJointDefinitions.push({ parentId, childId, axis: normalizedAxis });
+    this.requireWorld().createImpulseJoint(
+      RAPIER.JointData.revolute({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, normalizedAxis),
+      parent,
+      child,
+      true,
+    );
   }
 
   applyImpulse(objectId: string, impulse: Vector3): void {
@@ -282,6 +317,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.world?.free(); this.world = undefined; this.bodies.clear(); this.colliders.clear(); this.bodyDefinitions.clear();
     this.colliderDefinitions.clear(); this.accelerations.clear(); this.trajectorySamples.clear(); this.events = [];
     this.runtimeFlags.clear(); this.lastForce.clear(); this.lastAcceleration.clear(); this.snapshotListeners.clear(); this.listeners.clear();
+    this.revoluteJointDefinitions.length = 0;
     this.simulationTime = 0; this.lifecycle = 'STOPPED';
   }
 
@@ -293,6 +329,17 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.colliders.clear();
     for (const definition of this.bodyDefinitions.values()) this.bodies.set(definition.objectId, this.addBody(this.world, definition));
     for (const definition of this.colliderDefinitions.values()) this.addCollider(this.world, definition);
+    for (const definition of this.revoluteJointDefinitions) {
+      const parent = this.bodies.get(definition.parentId);
+      const child = this.bodies.get(definition.childId);
+      if (!parent || !child) throw new Error('Cannot restore revolute joint: one or both rigid bodies are missing.');
+      this.world.createImpulseJoint(
+        RAPIER.JointData.revolute({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, definition.axis),
+        parent,
+        child,
+        true,
+      );
+    }
   }
 
   private addBody(world: RAPIER.World, options: RigidBodyOptions): RAPIER.RigidBody {
@@ -311,6 +358,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
       : RAPIER.ColliderDesc.ball(options.dimensions as number);
     if (options.restitution !== undefined) shape.setRestitution(options.restitution);
     if (options.friction !== undefined) shape.setFriction(options.friction);
+    if (options.density !== undefined) shape.setDensity(options.density);
     shape.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
     this.colliders.set(options.objectId, world.createCollider(shape, this.bodies.get(options.bodyId)!));
   }

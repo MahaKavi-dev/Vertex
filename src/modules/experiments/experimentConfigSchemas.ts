@@ -318,10 +318,8 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "frequency", label: "Wave Frequency (f)", unit: "Hz", type: "number", default: 2, min: 0.1, max: 50, step: 0.1, description: "Oscillation frequency" },
       { name: "amplitude", label: "Wave Amplitude (A)", unit: "m", type: "number", default: 0.5, min: 0.01, max: 5, step: 0.05, description: "Peak displacement" },
       { name: "wavelength", label: "Wavelength (λ)", unit: "m", type: "number", default: 4, min: 0.1, max: 100, step: 0.5, description: "Spatial wavelength" },
-      { name: "tension", label: "Medium Tension (T)", unit: "N", type: "number", default: 100, min: 1, max: 2000, step: 10, description: "String/medium tension" },
-      { name: "linearDensity", label: "Linear Density (μ)", unit: "kg/m", type: "number", default: 0.05, min: 0.001, max: 5, step: 0.005, description: "Mass per unit length" },
     ],
-    defaultConfig: { frequency: 2, amplitude: 0.5, wavelength: 4, tension: 100, linearDensity: 0.05 },
+    defaultConfig: { frequency: 2, amplitude: 0.5, wavelength: 4 },
   },
 };
 

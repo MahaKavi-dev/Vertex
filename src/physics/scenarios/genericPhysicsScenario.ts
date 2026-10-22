@@ -5,6 +5,7 @@ import type { ExperimentScenario } from "./ExperimentScenario";
 export const PRIMARY_OBJECT_ID = "primary_body";
 export const SECONDARY_OBJECT_ID = "secondary_body";
 export const GROUND_OBJECT_ID = "ground";
+export const PIVOT_OBJECT_ID = "pivot";
 
 export interface GenericScenarioOptions {
   fixedTimeStep?: number;
@@ -19,6 +20,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
   readonly options: GenericScenarioOptions;
   private events: PhysicsEvent[] = [];
   private landingEmitted = false;
+  private completionEmitted = false;
 
   constructor(
     experimentId: string,
@@ -35,6 +37,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
   async initialize(): Promise<void> {
     this.events = [];
     this.landingEmitted = false;
+    this.completionEmitted = false;
 
     const gravityVal = typeof this.config.gravity === "number" ? this.config.gravity : 9.81;
     const horizontalOnlyExperiments = new Set([
@@ -51,22 +54,23 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     const defaultDuration = new Set([
       "constant_force", "opposing_forces", "work_done", "rotational_motion",
       "torque_and_balance", "lever_experiment", "wave_motion", "spring_mass_oscillator", "damped_oscillation",
-      "elastic_collision", "inelastic_collision", "ball_vs_wall",
-      "uniform_circular_motion", "frictionless_incline", "incline_with_friction", "critical_angle",
+      "elastic_collision", "inelastic_collision", "ball_vs_wall", "spring_potential",
+      "uniform_circular_motion", "simple_pendulum", "frictionless_incline", "incline_with_friction", "critical_angle",
     ]).has(this.experimentId) ? 5 : undefined;
     if (this.options.duration === undefined) {
       this.options.duration = configuredDuration ?? defaultDuration;
     }
-    if (this.options.completeOnGroundImpact === undefined && [
-      "uniform_circular_motion", "rotational_motion", "torque_and_balance", "lever_experiment",
-      "spring_mass_oscillator", "simple_pendulum", "damped_oscillation", "wave_motion",
-    ].includes(this.experimentId)) {
+    if (this.options.completeOnGroundImpact === undefined && horizontalOnlyExperiments.has(this.experimentId)) {
       this.options.completeOnGroundImpact = false;
     }
 
     await this.physics.initialize({
       gravity: gravityVec,
-      fixedTimeStep: this.options.fixedTimeStep,
+      // A finer step limits integration error for the spring's high-frequency motion.
+      fixedTimeStep: this.options.fixedTimeStep ??
+        (this.experimentId === "spring_potential"
+          ? 1 / 960
+          : (this.experimentId === "potential_to_kinetic" ? 1 / 240 : undefined)),
     });
 
     // Create ground plane
@@ -98,6 +102,40 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     const vx = initialVelocity * Math.cos(rad);
     const vy = initialVelocity * Math.sin(rad);
 
+    if (this.experimentId === "torque_and_balance" || this.experimentId === "lever_experiment") {
+      const length = this.experimentId === "torque_and_balance"
+        ? Math.max(
+          typeof this.config.distance1 === "number" ? this.config.distance1 : 1,
+          typeof this.config.distance2 === "number" ? this.config.distance2 : 1,
+        )
+        : Math.max(
+          typeof this.config.effortArm === "number" ? this.config.effortArm : 1,
+          typeof this.config.loadArm === "number" ? this.config.loadArm : 1,
+        );
+      this.physics.createRigidBody({
+        objectId: PIVOT_OBJECT_ID,
+        type: "static",
+        position: { x: 0, y: 3, z: 0 },
+      });
+      this.physics.createRigidBody({
+        objectId: PRIMARY_OBJECT_ID,
+        type: "dynamic",
+        mass: 1,
+        position: { x: 0, y: 3, z: 0 },
+      });
+      this.physics.createCollider({
+        objectId: "lever-collider",
+        bodyId: PRIMARY_OBJECT_ID,
+        shape: "cuboid",
+        dimensions: { x: length, y: 0.05, z: 0.1 },
+        density: 100,
+        restitution: 0,
+        friction: 0,
+      });
+      this.physics.createRevoluteJoint(PIVOT_OBJECT_ID, PRIMARY_OBJECT_ID, { x: 0, y: 0, z: 1 });
+      return;
+    }
+
     if (this.experimentId.includes("collision")) {
       const m1 = typeof this.config.mass1 === "number" ? this.config.mass1 : 2;
       const v1 = typeof this.config.velocity1 === "number" ? this.config.velocity1 : 10;
@@ -109,32 +147,34 @@ export class GenericPhysicsScenario implements ExperimentScenario {
         objectId: PRIMARY_OBJECT_ID,
         type: "dynamic",
         mass: m1,
-        position: { x: -5, y: 0.5, z: 0 },
+        position: { x: -5, y: 3, z: 0 },
         velocity: { x: v1, y: 0, z: 0 },
       });
       this.physics.createCollider({
         objectId: "primary-collider",
         bodyId: PRIMARY_OBJECT_ID,
         shape: "ball",
-        dimensions: 0.5,
+        dimensions: 0.2,
         restitution: e,
         friction: 0,
+        density: 0,
       });
 
       this.physics.createRigidBody({
         objectId: SECONDARY_OBJECT_ID,
         type: "dynamic",
         mass: m2,
-        position: { x: 5, y: 0.5, z: 0 },
+        position: { x: 5, y: 3, z: 0 },
         velocity: { x: v2, y: 0, z: 0 },
       });
       this.physics.createCollider({
         objectId: "secondary-collider",
         bodyId: SECONDARY_OBJECT_ID,
         shape: "ball",
-        dimensions: 0.5,
+        dimensions: 0.2,
         restitution: e,
         friction: 0,
+        density: 0,
       });
 
       return;
@@ -148,22 +188,23 @@ export class GenericPhysicsScenario implements ExperimentScenario {
         objectId: PRIMARY_OBJECT_ID,
         type: "dynamic",
         mass,
-        position: { x: -10, y: 0.5, z: 0 },
+        position: { x: -10, y: 3, z: 0 },
         velocity: { x: v0, y: 0, z: 0 },
       });
       this.physics.createCollider({
         objectId: "primary-collider",
         bodyId: PRIMARY_OBJECT_ID,
         shape: "ball",
-        dimensions: 0.5,
+        dimensions: 0.2,
         restitution: e,
         friction: 0,
+        density: 0,
       });
 
       this.physics.createRigidBody({
         objectId: SECONDARY_OBJECT_ID,
         type: "static",
-        position: { x: 0, y: 2, z: 0 },
+        position: { x: 0, y: 3, z: 0 },
       });
       this.physics.createCollider({
         objectId: "wall-collider",
@@ -242,7 +283,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
         objectId: PRIMARY_OBJECT_ID,
         type: "dynamic",
         mass: mass,
-        position: { x: radiusVal, y: 3, z: 0 },
+        position: { x: radiusVal, y: radiusVal + 0.5, z: 0 },
         velocity: { x: 0, y: speed, z: 0 },
       });
       this.physics.createCollider({
@@ -325,11 +366,14 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     const initialDisplacement = this.experimentId === "spring_potential" || this.experimentId === "spring_mass_oscillator" || this.experimentId === "damped_oscillation"
       ? springDisplacement
       : 0;
+    const horizontalScenario = new Set([
+      "work_done", "spring_potential", "constant_force", "opposing_forces",
+    ]).has(this.experimentId);
     this.physics.createRigidBody({
       objectId: PRIMARY_OBJECT_ID,
       type: "dynamic",
       mass,
-      position: { x: initialDisplacement, y: defaultHeight + radius, z: 0 },
+      position: { x: initialDisplacement, y: horizontalScenario ? 3 : defaultHeight + radius, z: 0 },
       velocity: { x: vx, y: vy, z: 0 },
     });
     this.physics.createCollider({
@@ -338,7 +382,10 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       shape: "ball",
       dimensions: radius,
       restitution: typeof this.config.restitution === "number" ? this.config.restitution : 0,
-      friction: typeof this.config.friction === "number" ? this.config.friction : 0.5,
+      friction: this.experimentId === "potential_to_kinetic"
+        ? 0
+        : (typeof this.config.friction === "number" ? this.config.friction : 0.5),
+      density: this.experimentId === "work_done" || this.experimentId === "spring_potential" ? 0 : undefined,
     });
   }
 
@@ -347,7 +394,12 @@ export class GenericPhysicsScenario implements ExperimentScenario {
   resume(): void { this.physics.resume(); }
   stop(): void { this.physics.stop(); }
   restart(): void { this.physics.restart(); }
-  reset(): void { this.physics.reset(); this.events = []; this.landingEmitted = false; }
+  reset(): void {
+    this.physics.reset();
+    this.events = [];
+    this.landingEmitted = false;
+    this.completionEmitted = false;
+  }
   dispose(): void { this.physics.dispose(); }
 
   step(steps = 1): PhysicsSnapshot {
@@ -363,7 +415,14 @@ export class GenericPhysicsScenario implements ExperimentScenario {
 
       const state = this.primaryState;
       const completeOnGroundImpact = this.options.completeOnGroundImpact ?? true;
-      if (completeOnGroundImpact && state && state.position.y <= 0.05 && state.velocity.y <= 0.05) {
+      const groundImpact = events.some((event) =>
+        event.type === "collision" &&
+        event.phase === "started" &&
+        ((event.objectAId === PRIMARY_OBJECT_ID && event.objectBId === GROUND_OBJECT_ID) ||
+          (event.objectAId === GROUND_OBJECT_ID && event.objectBId === PRIMARY_OBJECT_ID)),
+      );
+      if (events.some((event) => event.type === "completion")) this.completionEmitted = true;
+      if (completeOnGroundImpact && groundImpact && state && state.velocity.y <= 0) {
         if (!this.landingEmitted) {
           this.events.push({
             type: "landing",
@@ -375,11 +434,15 @@ export class GenericPhysicsScenario implements ExperimentScenario {
           this.landingEmitted = true;
         }
 
-        this.physics.complete();
+        this.complete(PRIMARY_OBJECT_ID);
       }
 
-      if (this.options.duration !== undefined && this.physics.getSimulationTime() >= this.options.duration) {
-        this.physics.complete();
+      if (
+        this.options.duration !== undefined &&
+        this.physics.getSimulationTime() + 1e-9 >= this.options.duration &&
+        this.lifecycle === "RUNNING"
+      ) {
+        this.complete(PRIMARY_OBJECT_ID);
       }
     }
 
@@ -410,15 +473,25 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       const force = typeof this.config.force === "number" ? this.config.force : 0;
       const angleDeg = typeof this.config.angle === "number" ? this.config.angle : 0;
       const theta = (angleDeg * Math.PI) / 180;
-      this.physics.applyForce(PRIMARY_OBJECT_ID, { x: force * Math.cos(theta), y: 0, z: 0 });
+      this.physics.setForce(PRIMARY_OBJECT_ID, { x: force * Math.cos(theta), y: 0, z: 0 });
       return;
     }
 
     if (this.experimentId === "spring_potential") {
       const k = typeof this.config.springConstant === "number" ? this.config.springConstant : 200;
-      const x = typeof this.config.displacement === "number" ? this.config.displacement : 0.5;
+      const x = this.primaryState?.position.x ?? 0;
       const springForce = -k * x;
-      this.physics.applyForce(PRIMARY_OBJECT_ID, { x: springForce, y: 0, z: 0 });
+      this.physics.setForce(PRIMARY_OBJECT_ID, { x: springForce, y: 0, z: 0 });
+      return;
+    }
+
+    if (this.experimentId === "torque_and_balance") {
+      this.physics.applyTorque(PRIMARY_OBJECT_ID, { x: 0, y: 0, z: this.netTorque });
+      return;
+    }
+
+    if (this.experimentId === "lever_experiment") {
+      this.physics.applyTorque(PRIMARY_OBJECT_ID, { x: 0, y: 0, z: this.netTorque });
       return;
     }
 
@@ -455,7 +528,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
       const radius = typeof this.config.radius === "number" ? this.config.radius : 5;
       const speed = typeof this.config.speed === "number" ? this.config.speed : 10;
       const omega = speed / Math.max(radius, 1e-6);
-      const centerY = 3;
+      const centerY = radius + 0.5;
       const theta = omega * t;
       const position = { x: radius * Math.cos(theta), y: centerY + radius * Math.sin(theta), z: 0 };
       const velocity = { x: -speed * Math.sin(theta), y: speed * Math.cos(theta), z: 0 };
@@ -508,15 +581,12 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     if (this.experimentId === "wave_motion") {
       const frequency = typeof this.config.frequency === "number" ? this.config.frequency : 2;
       const amplitude = typeof this.config.amplitude === "number" ? this.config.amplitude : 0.5;
-      const wavelength = typeof this.config.wavelength === "number" ? this.config.wavelength : 4;
       const omega = 2 * Math.PI * frequency;
-      const k = 2 * Math.PI / Math.max(wavelength, 1e-6);
+      const y = 1 + this.waveDisplacementAt(0, t);
       const phase = -omega * t;
-      const y = 1 + amplitude * Math.sin(phase);
       const vy = -amplitude * omega * Math.cos(phase);
       this.physics.setPosition(PRIMARY_OBJECT_ID, { x: 0, y, z: 0 });
       this.physics.setLinearVelocity(PRIMARY_OBJECT_ID, { x: 0, y: vy, z: 0 });
-      void k;
       return;
     }
 
@@ -535,7 +605,82 @@ export class GenericPhysicsScenario implements ExperimentScenario {
   get snapshot(): PhysicsSnapshot { return this.physics.getSnapshot(); }
   get lifecycle(): SimulationLifecycle { return this.physics.getLifecycle(); }
   get primaryState(): PhysicsObjectState | undefined { return this.physics.getObjectState(PRIMARY_OBJECT_ID); }
-
+  get workDone(): number {
+    const force = typeof this.config.force === "number" ? this.config.force : 0;
+    const distance = typeof this.config.distance === "number" ? this.config.distance : 0;
+    const angle = typeof this.config.angle === "number" ? this.config.angle : 0;
+    return force * distance * Math.cos(angle * Math.PI / 180);
+  }
+  get centripetalAcceleration(): number {
+    const radius = typeof this.config.radius === "number" ? this.config.radius : 5;
+    const speed = typeof this.config.speed === "number" ? this.config.speed : 10;
+    return speed ** 2 / Math.max(radius, 1e-6);
+  }
+  get circularPeriod(): number {
+    const radius = typeof this.config.radius === "number" ? this.config.radius : 5;
+    const speed = typeof this.config.speed === "number" ? this.config.speed : 10;
+    return 2 * Math.PI * radius / Math.max(speed, 1e-6);
+  }
+  get netTorque(): number {
+    if (this.experimentId === "torque_and_balance") {
+      const gravity = typeof this.config.gravity === "number" ? this.config.gravity : 9.81;
+      const mass1 = typeof this.config.mass1 === "number" ? this.config.mass1 : 0;
+      const distance1 = typeof this.config.distance1 === "number" ? this.config.distance1 : 0;
+      const mass2 = typeof this.config.mass2 === "number" ? this.config.mass2 : 0;
+      const distance2 = typeof this.config.distance2 === "number" ? this.config.distance2 : 0;
+      return gravity * (mass2 * distance2 - mass1 * distance1);
+    }
+    if (this.experimentId === "lever_experiment") {
+      return this.effortForce * this.effortArm - this.loadForce * this.loadArm;
+    }
+    return 0;
+  }
+  get effortArm(): number {
+    return typeof this.config.effortArm === "number" ? this.config.effortArm : 0;
+  }
+  get loadArm(): number {
+    return typeof this.config.loadArm === "number" ? this.config.loadArm : 0;
+  }
+  get loadForce(): number {
+    return typeof this.config.loadForce === "number" ? this.config.loadForce : 0;
+  }
+  get effortForce(): number {
+    const configuredEffort = this.config.effortForce;
+    return typeof configuredEffort === "number"
+      ? configuredEffort
+      : (this.loadForce * this.loadArm) / Math.max(this.effortArm, 1e-6);
+  }
+  get mechanicalAdvantage(): number {
+    return this.loadArm > 0 ? this.effortArm / this.loadArm : 0;
+  }
+  get waveSpeed(): number {
+    const frequency = typeof this.config.frequency === "number" ? this.config.frequency : 2;
+    const wavelength = typeof this.config.wavelength === "number" ? this.config.wavelength : 4;
+    return frequency * wavelength;
+  }
+  waveDisplacementAt(positionX: number, time = this.physics.getSimulationTime()): number {
+    if (!Number.isFinite(positionX) || !Number.isFinite(time)) {
+      throw new Error("wave position and time must be finite numbers.");
+    }
+    const amplitude = typeof this.config.amplitude === "number" ? this.config.amplitude : 0.5;
+    const frequency = typeof this.config.frequency === "number" ? this.config.frequency : 2;
+    const wavelength = typeof this.config.wavelength === "number" ? this.config.wavelength : 4;
+    const waveNumber = 2 * Math.PI / Math.max(wavelength, 1e-6);
+    const angularFrequency = 2 * Math.PI * frequency;
+    return amplitude * Math.sin(waveNumber * positionX - angularFrequency * time);
+  }
+  get kineticEnergyLost(): number {
+    const mass1 = typeof this.config.mass1 === "number" ? this.config.mass1 : 0;
+    const mass2 = typeof this.config.mass2 === "number" ? this.config.mass2 : 0;
+    const velocity1 = typeof this.config.velocity1 === "number" ? this.config.velocity1 : 0;
+    const velocity2 = typeof this.config.velocity2 === "number" ? this.config.velocity2 : 0;
+    const totalMass = mass1 + mass2;
+    if (totalMass <= 0) return 0;
+    const finalVelocity = (mass1 * velocity1 + mass2 * velocity2) / totalMass;
+    const initialEnergy = 0.5 * mass1 * velocity1 ** 2 + 0.5 * mass2 * velocity2 ** 2;
+    const finalEnergy = 0.5 * totalMass * finalVelocity ** 2;
+    return initialEnergy - finalEnergy;
+  }
   getState(): PhysicsSnapshot { return this.snapshot; }
   getTrajectory() { return this.physics.getAllTrajectorySamples(); }
 
@@ -543,5 +688,17 @@ export class GenericPhysicsScenario implements ExperimentScenario {
     const events = this.events;
     this.events = [];
     return events;
+  }
+
+  private complete(objectId?: string): void {
+    if (this.lifecycle === "RUNNING") this.physics.complete();
+    if (this.completionEmitted) return;
+    this.events.push({
+      type: "completion",
+      simulationTime: this.physics.getSimulationTime(),
+      lifecycleStatus: "COMPLETED",
+      objectId,
+    });
+    this.completionEmitted = true;
   }
 }

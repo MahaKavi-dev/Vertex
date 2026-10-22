@@ -25,6 +25,11 @@ export interface PhysicsAdapter {
   setAngularVelocity(objectId: string, angularVelocity: Vector3): void;
   /** Adds a persistent world-space force in newtons. */
   applyForce(objectId: string, force: Vector3): void;
+  /** Replaces the persistent world-space force acting on a body. */
+  setForce(objectId: string, force: Vector3): void;
+  /** Applies a world-space torque in newton-metres. */
+  applyTorque(objectId: string, torque: Vector3): void;
+  createRevoluteJoint(parentId: string, childId: string, axis: Vector3): void;
   /** Applies an instantaneous world-space impulse in newton-seconds. */
   applyImpulse(objectId: string, impulse: Vector3): void;
   start(): void;
