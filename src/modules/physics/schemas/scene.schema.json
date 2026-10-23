@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VERTEX SceneDocument",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "gravity", "objects"],
+  "properties": {
+    "version": { "const": 1 },
+    "gravity": { "type": "number", "minimum": 0, "maximum": 30 },
+    "objects": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/object" } }
+  },
+  "$defs": {
+    "vector": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "object": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "type", "position", "rotation", "size", "mass", "isStatic", "friction", "restitution", "initialVelocity", "color"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["ball", "box", "ramp", "platform", "wall"] },
+        "position": { "$ref": "#/$defs/vector" }, "rotation": { "$ref": "#/$defs/vector" },
+        "size": { "$ref": "#/$defs/vector", "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 } },
+        "mass": { "type": "number", "exclusiveMinimum": 0, "maximum": 10000 },
+        "isStatic": { "type": "boolean" }, "friction": { "type": "number", "minimum": 0, "maximum": 2 },
+        "restitution": { "type": "number", "minimum": 0, "maximum": 1 },
+        "initialVelocity": { "$ref": "#/$defs/vector" }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      }
+    }
+  }
+}

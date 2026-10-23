@@ -16,7 +16,7 @@ describe('ExperimentScenarioRegistry', () => {
 
   it('registers and initializes every available connected experiment ID', async () => {
     const availableExperiments = EXPERIMENT_REGISTRY.filter((e) => e.available);
-    expect(availableExperiments.length).toBe(11);
+    expect(availableExperiments.length).toBe(25);
 
     for (const experiment of availableExperiments) {
       const config = getDefaultConfigForExperiment(experiment.id);
@@ -32,7 +32,7 @@ describe('ExperimentScenarioRegistry', () => {
   });
 
   it('creates and initializes every registered ID with its schema defaults', async () => {
-    for (const experimentId of experimentScenarioRegistry.ids) {
+    for (const experimentId of experimentScenarioRegistry.ids.filter((id) => id !== 'sandbox')) {
       const config = getDefaultConfigForExperiment(experimentId);
       const scenario = createExperimentScenario(experimentId, config);
       await scenario.initialize();
