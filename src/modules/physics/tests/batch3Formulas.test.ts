@@ -29,11 +29,11 @@ describe("Batch 3 analytical formulas and M2 connections", () => {
   it("recognizes the M2-registered Batch 3 scenario IDs", () => {
     for (const id of ["spring_mass_oscillator", "simple_pendulum", "damped_oscillation", "wave_motion"]) {
       expect(experimentScenarioRegistry.has(id)).toBe(true);
-      expect(EXPERIMENT_REGISTRY.find((entry) => entry.id === id)).toMatchObject({ status: "ui_ready", available: false });
+      expect(EXPERIMENT_REGISTRY.find((entry) => entry.id === id)).toMatchObject({ status: "connected", available: true });
     }
     for (const id of ["torque_and_balance", "lever_experiment"]) {
       expect(experimentScenarioRegistry.has(id)).toBe(true);
-      expect(EXPERIMENT_REGISTRY.find((entry) => entry.id === id)).toMatchObject({ status: "ui_ready", available: false });
+      expect(EXPERIMENT_REGISTRY.find((entry) => entry.id === id)).toMatchObject({ status: "connected", available: true });
     }
   });
 });

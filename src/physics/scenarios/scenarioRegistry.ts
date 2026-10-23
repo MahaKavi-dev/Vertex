@@ -6,6 +6,7 @@ import {
   type ForceAndInclineExperimentId,
 } from './forceAndInclineScenarios';
 import { GenericPhysicsScenario } from './genericPhysicsScenario';
+import { SandboxScenario } from './sandbox';
 
 export type ScenarioBuilder = (configuration: unknown) => ExperimentScenario;
 
@@ -46,6 +47,8 @@ const forceAndInclineScenarioIds: readonly ForceAndInclineExperimentId[] = [
   'incline_with_friction',
   'critical_angle',
 ];
+
+experimentScenarioRegistry.register('sandbox', (configuration) => new SandboxScenario(configuration as import('../../modules/physics/types/scene').SceneDocument));
 
 const scenarioIds = [
   'horizontal_projectile',

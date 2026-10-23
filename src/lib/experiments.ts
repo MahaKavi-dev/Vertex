@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
 import type { ProjectileMotionConfig } from '../modules/physics/types/experiment';
+import type { SceneDocument } from '../modules/physics/types/scene';
+import { validateSceneDocument } from '../modules/physics/validation/sceneValidator';
 
 
 export type ExperimentConfiguration = Record<string, unknown> | ProjectileMotionConfig;
@@ -21,6 +23,9 @@ export async function saveExperiment<T = Record<string, unknown>>(
   experimentType: string,
   configuration: T
 ): Promise<SavedExperiment<T>> {
+  if (experimentType === 'sandbox' && !validateSceneDocument(configuration)) {
+    throw new Error('Sandbox configuration must be a valid SceneDocument.');
+  }
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -70,6 +75,15 @@ export async function saveExperiment<T = Record<string, unknown>>(
   }
 
   return data as SavedExperiment<T>;
+}
+
+export async function saveSandboxScene(name: string, scene: SceneDocument): Promise<SavedExperiment<SceneDocument>> {
+  return saveExperiment<SceneDocument>(name, 'VERTEX sandbox scene', 'sandbox', scene);
+}
+
+export async function getSavedSandboxScenes(): Promise<SavedExperiment<SceneDocument>[]> {
+  const rows = await getSavedExperiments<SceneDocument>();
+  return rows.filter((row) => row.experiment_type === 'sandbox' && validateSceneDocument(row.configuration));
 }
 
 export async function getSavedExperiments<T = ExperimentConfiguration>(): Promise<SavedExperiment<T>[]> {

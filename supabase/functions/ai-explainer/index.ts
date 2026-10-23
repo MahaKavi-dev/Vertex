@@ -1,28 +1,16 @@
-/**
- * ai-explainer Edge Function — M4 Week 2 hardened version.
- *
- * Security improvements:
- *  - Verifies the caller's JWT (must be a logged-in user).
- *  - Rate-limits to 10 calls per user per minute (persisted in ai_rate_limits table).
- *  - Rejects request bodies larger than 20 KB.
- *  - Truncates experiment name / description before inserting them in the prompt.
- *  - Restricts CORS to the origin declared in ALLOWED_ORIGIN secret.
- *  - Reduces max_tokens from 4096 to 800.
- */
-
+import OpenAI from "https://deno.land/x/openai@v4.52.7/mod.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// ---------------------------------------------------------------------------
-// CORS – origin is read from an env secret so it is never "*" in production.
-// ---------------------------------------------------------------------------
-const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
-
-const corsHeaders: Record<string, string> = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+const MAX_BODY_BYTES = 20 * 1024;
+const OUTPUT_TOKEN_LIMIT = 800;
+const corsHeaders = (origin: string) => ({
+  "Access-Control-Allow-Origin": origin,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+  "Vary": "Origin",
+});
+const json = (body: unknown, status: number, headers: Record<string, string>) =>
+  new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json" } });
 
 // ---------------------------------------------------------------------------
 // Rate-limit constants
@@ -60,6 +48,12 @@ function jsonError(message: string, status: number): Response {
 // Main handler
 // ---------------------------------------------------------------------------
 Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin") ?? "";
+  const configuredOrigin = Deno.env.get("APP_ORIGIN")?.replace(/\/$/, "");
+  const headers = corsHeaders(configuredOrigin && origin === configuredOrigin ? origin : "null");
+  if (!configuredOrigin || origin !== configuredOrigin) return json({ error: "Origin is not allowed." }, 403, headers);
+  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, headers);
   // Preflight
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
