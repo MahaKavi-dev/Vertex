@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "VERTEX SceneDocumentV2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "gravity", "objects", "joints"],
+  "properties": {
+    "version": { "const": 2 },
+    "gravity": { "type": "number", "minimum": 0, "maximum": 30 },
+    "objects": { "type": "array", "maxItems": 50 },
+    "joints": { "type": "array", "maxItems": 50 }
+  }
+}
