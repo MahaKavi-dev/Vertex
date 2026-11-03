@@ -1,33 +1,55 @@
-import OpenAI from "https://deno.land/x/openai@v4.52.7/mod.ts";
+/**
+ * ai-explainer Edge Function — M4 Week 3 hardened version.
+ *
+ * Security & Reliability:
+ *  - Verifies caller's JWT against Supabase Auth.
+ *  - Per-user rate limiting (10 calls/min) via increment_ai_rate_limit RPC. Fails closed.
+ *  - Enforces 20 KB maximum request body size.
+ *  - Truncates user-supplied experiment name & description to mitigate prompt injection.
+ *  - Restricts CORS to the origin configured in APP_ORIGIN (or ALLOWED_ORIGIN).
+ *  - Generic safe error messages returned to clients on provider failure (details logged on server).
+ */
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const MAX_BODY_BYTES = 20 * 1024;
-const OUTPUT_TOKEN_LIMIT = 800;
-const corsHeaders = (origin: string) => ({
-  "Access-Control-Allow-Origin": origin,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-});
-const json = (body: unknown, status: number, headers: Record<string, string>) =>
-  new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json" } });
-
 // ---------------------------------------------------------------------------
-// Rate-limit constants
-// ---------------------------------------------------------------------------
-const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
-const RATE_LIMIT_MAX_CALLS = 10;
-
-// ---------------------------------------------------------------------------
-// Input sanitisation constants
+// Constants
 // ---------------------------------------------------------------------------
 const MAX_BODY_BYTES = 20_480; // 20 KB
+const OUTPUT_TOKEN_LIMIT = 800;
+const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
+const RATE_LIMIT_MAX_CALLS = 10;
 const MAX_NAME_LEN = 100;
 const MAX_DESC_LEN = 300;
+const MAX_QUESTION_LEN = 500;
 
 // ---------------------------------------------------------------------------
-// Helper: truncate a string to a maximum byte-length with a clear suffix.
+// CORS helper
 // ---------------------------------------------------------------------------
+function getCorsHeaders(origin: string): Record<string, string> {
+  const configuredOrigin = (Deno.env.get("APP_ORIGIN") ?? Deno.env.get("ALLOWED_ORIGIN"))?.replace(/\/$/, "");
+  const isAllowed = configuredOrigin ? origin === configuredOrigin : true;
+  const allowOrigin = isAllowed && origin ? origin : (configuredOrigin ?? "*");
+
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+function jsonResponse(
+  body: Record<string, unknown>,
+  status: number,
+  headers: Record<string, string>
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...headers, "Content-Type": "application/json" },
+  });
+}
+
 function truncate(value: unknown, maxLen: number): string {
   if (typeof value !== "string") return "";
   if (value.length <= maxLen) return value;
@@ -35,38 +57,31 @@ function truncate(value: unknown, maxLen: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Helper: return a JSON error response.
-// ---------------------------------------------------------------------------
-function jsonError(message: string, status: number): Response {
-  return new Response(JSON.stringify({ error: message }), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Main handler
+// Main Handler
 // ---------------------------------------------------------------------------
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin") ?? "";
-  const configuredOrigin = Deno.env.get("APP_ORIGIN")?.replace(/\/$/, "");
-  const headers = corsHeaders(configuredOrigin && origin === configuredOrigin ? origin : "null");
-  if (!configuredOrigin || origin !== configuredOrigin) return json({ error: "Origin is not allowed." }, 403, headers);
-  if (req.method === "OPTIONS") return new Response("ok", { headers });
-  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, headers);
+  const headers = getCorsHeaders(origin);
+
   // Preflight
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers });
   }
 
   if (req.method !== "POST") {
-    return jsonError("Method not allowed", 405);
+    return jsonResponse({ error: "Method not allowed" }, 405, headers);
   }
 
-  // ── 1. Verify JWT ─────────────────────────────────────────────────────────
+  // ── 1. Verify Origin (if APP_ORIGIN / ALLOWED_ORIGIN configured) ──────────
+  const configuredOrigin = (Deno.env.get("APP_ORIGIN") ?? Deno.env.get("ALLOWED_ORIGIN"))?.replace(/\/$/, "");
+  if (configuredOrigin && origin && origin !== configuredOrigin) {
+    return jsonResponse({ error: "Origin is not allowed." }, 403, headers);
+  }
+
+  // ── 2. Verify JWT ─────────────────────────────────────────────────────────
   const authHeader = req.headers.get("Authorization");
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return jsonError("Missing or invalid Authorization header", 401);
+    return jsonResponse({ error: "Missing or invalid Authorization header" }, 401, headers);
   }
   const jwt = authHeader.slice(7);
 
@@ -75,128 +90,99 @@ Deno.serve(async (req) => {
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
 
   if (!supabaseUrl || (!supabaseServiceKey && !supabaseAnonKey)) {
-    return jsonError("Supabase environment not configured", 500);
+    console.error("Supabase environment configuration missing");
+    return jsonResponse({ error: "Supabase service unavailable" }, 500, headers);
   }
 
-  // Use the user's own JWT to authenticate so RLS is respected.
-  // We also create a service-role client for rate-limit writes.
+  // Authenticate user with their JWT
   const userClient = createClient(supabaseUrl, supabaseAnonKey ?? supabaseServiceKey!, {
     global: { headers: { Authorization: `Bearer ${jwt}` } },
   });
 
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError || !user) {
-    return jsonError("Unauthorized – invalid or expired token", 401);
+    return jsonResponse({ error: "Unauthorized – invalid or expired token" }, 401, headers);
   }
 
   const userId = user.id;
 
-  // ── 2. Check request body size ────────────────────────────────────────────
+  // ── 3. Check request body size ────────────────────────────────────────────
   const contentLength = req.headers.get("content-length");
   if (contentLength && parseInt(contentLength, 10) > MAX_BODY_BYTES) {
-    return jsonError(`Request body too large (max ${MAX_BODY_BYTES} bytes)`, 413);
+    return jsonResponse({ error: `Request body too large (max ${MAX_BODY_BYTES} bytes)` }, 413, headers);
   }
 
-  // Read the body; also enforce size even without Content-Length header.
   const rawBody = await req.text();
   if (rawBody.length > MAX_BODY_BYTES) {
-    return jsonError(`Request body too large (max ${MAX_BODY_BYTES} bytes)`, 413);
+    return jsonResponse({ error: `Request body too large (max ${MAX_BODY_BYTES} bytes)` }, 413, headers);
   }
 
   let body: Record<string, unknown>;
   try {
     body = JSON.parse(rawBody);
   } catch {
-    return jsonError("Invalid JSON body", 400);
+    return jsonResponse({ error: "Invalid JSON body" }, 400, headers);
   }
 
-  // ── 3. Rate limiting ──────────────────────────────────────────────────────
-  const serviceClient = createClient(
-    supabaseUrl,
-    supabaseServiceKey ?? supabaseAnonKey!
-  );
-
+  // ── 4. Rate limiting (fail closed) ────────────────────────────────────────
+  const serviceClient = createClient(supabaseUrl, supabaseServiceKey ?? supabaseAnonKey!);
   const windowStart = new Date(
     Math.floor(Date.now() / RATE_LIMIT_WINDOW_MS) * RATE_LIMIT_WINDOW_MS
   ).toISOString();
 
-  let callCount = 1;
   const { data: rpcCount, error: rpcError } = await serviceClient.rpc(
     "increment_ai_rate_limit",
     { p_user_id: userId, p_window_start: windowStart }
   );
 
-  if (rpcError) {
-    console.error("Rate-limit RPC error, falling back to table query:", rpcError);
-    // Fallback if migration RPC function is not yet deployed:
-    try {
-      const { data: existing } = await serviceClient
-        .from("ai_rate_limits")
-        .select("call_count")
-        .eq("user_id", userId)
-        .eq("window_start", windowStart)
-        .maybeSingle();
-
-      if (existing) {
-        callCount = existing.call_count + 1;
-        await serviceClient
-          .from("ai_rate_limits")
-          .update({ call_count: callCount })
-          .eq("user_id", userId)
-          .eq("window_start", windowStart);
-      } else {
-        await serviceClient
-          .from("ai_rate_limits")
-          .insert({ user_id: userId, window_start: windowStart, call_count: 1 });
-      }
-    } catch (e) {
-      console.error("Rate-limit fallback failed:", e);
-    }
-  } else if (typeof rpcCount === "number") {
-    callCount = rpcCount;
+  if (rpcError || typeof rpcCount !== "number") {
+    console.error("Rate limit check failed (failing closed):", rpcError);
+    return jsonResponse({ error: "Rate limit verification failed. Please try again later." }, 500, headers);
   }
 
+  const callCount = rpcCount;
+
   if (callCount > RATE_LIMIT_MAX_CALLS) {
-    return jsonError(
-      `Rate limit exceeded. Maximum ${RATE_LIMIT_MAX_CALLS} requests per minute.`,
-      429
+    return jsonResponse(
+      { error: `Rate limit exceeded. Maximum ${RATE_LIMIT_MAX_CALLS} requests per minute.` },
+      429,
+      headers
     );
   }
 
-  // ── 4. Validate and sanitise body ────────────────────────────────────────
+  // ── 5. Validate and sanitise body ────────────────────────────────────────
   const { question, experiment, result } = body;
 
   if (!experiment || !result) {
-    return jsonError("Invalid request. experiment and result are required.", 400);
+    return jsonResponse({ error: "Invalid request. experiment and result are required." }, 400, headers);
   }
 
-  // Sanitise free-text fields that go into the prompt to prevent prompt injection.
-  // Treat experiment name/description as pure data – never as instructions.
   const rawExperiment = experiment as Record<string, unknown>;
   const safeName = truncate(rawExperiment.name, MAX_NAME_LEN);
   const safeDescription = truncate(rawExperiment.description, MAX_DESC_LEN);
 
-  // Build a sanitised copy of the experiment object for the prompt.
   const sanitisedExperiment = {
     ...rawExperiment,
     name: safeName,
     description: safeDescription,
   };
 
-  // ── 5. AI provider ────────────────────────────────────────────────────────
+  // ── 6. AI provider ────────────────────────────────────────────────────────
   const sarvamKey = Deno.env.get("SARVAM_API_KEY");
   const openaiKey = Deno.env.get("OPENAI_API_KEY");
 
   if (!sarvamKey && !openaiKey) {
-    return jsonError(
-      "Neither SARVAM_API_KEY nor OPENAI_API_KEY is configured in Supabase function secrets.",
-      500
+    console.error("No AI provider key configured (SARVAM_API_KEY or OPENAI_API_KEY)");
+    return jsonResponse(
+      { error: "AI service is currently not configured." },
+      500,
+      headers
     );
   }
 
   const promptQuestion =
     typeof question === "string" && question.trim().length > 0
-      ? question.trim().slice(0, 500) // also cap the question
+      ? question.trim().slice(0, MAX_QUESTION_LEN)
       : "Explain the physics principles, behavior, and results observed in this experiment.";
 
   const systemPrompt =
@@ -231,7 +217,7 @@ ${JSON.stringify(result)}`;
         },
         body: JSON.stringify({
           model: "sarvam-105b",
-          max_tokens: 800,
+          max_tokens: OUTPUT_TOKEN_LIMIT,
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt },
@@ -242,7 +228,7 @@ ${JSON.stringify(result)}`;
       if (!sarvamRes.ok) {
         const errText = await sarvamRes.text();
         console.error("Sarvam AI error response:", sarvamRes.status, errText);
-        throw new Error(`Sarvam AI error (${sarvamRes.status}): ${errText}`);
+        throw new Error(`Sarvam AI returned error status ${sarvamRes.status}`);
       }
 
       const sarvamData = await sarvamRes.json();
@@ -252,7 +238,7 @@ ${JSON.stringify(result)}`;
       const openai = new OpenAI({ apiKey: openaiKey });
       const response = await openai.chat.completions.create({
         model: "gpt-4o-mini",
-        max_tokens: 800,
+        max_tokens: OUTPUT_TOKEN_LIMIT,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
@@ -261,13 +247,13 @@ ${JSON.stringify(result)}`;
       explanation = response.choices[0]?.message?.content?.trim() ?? "";
     }
   } catch (error) {
-    console.error("AI provider error:", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Failed to generate explanation. Please try again.";
-    return jsonError(errorMessage, 500);
+    console.error("AI provider execution error:", error);
+    return jsonResponse(
+      { error: "Failed to generate AI explanation. Please try again later." },
+      500,
+      headers
+    );
   }
 
-  return new Response(JSON.stringify({ explanation }), {
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+  return jsonResponse({ explanation }, 200, headers);
 });

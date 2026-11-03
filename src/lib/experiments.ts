@@ -3,6 +3,35 @@ import type { ProjectileMotionConfig } from '../modules/physics/types/experiment
 import type { SceneDocument } from '../modules/physics/types/scene';
 import { validateSceneDocument } from '../modules/physics/validation/sceneValidator';
 
+export interface SceneJointLike {
+  id: string;
+  type: string;
+  objectA: string;
+  objectB: string | null;
+  anchorA: [number, number, number];
+  anchorB: [number, number, number];
+  restLength: number;
+  stiffness: number;
+  damping: number;
+}
+
+export interface SceneDocumentV2Like {
+  version: 2;
+  gravity: number;
+  objects: SceneDocument['objects'];
+  joints: SceneJointLike[];
+}
+
+function isSceneV2Like(val: unknown): val is SceneDocumentV2Like {
+  if (!val || typeof val !== 'object') return false;
+  const s = val as Partial<SceneDocumentV2Like>;
+  return s.version === 2 && Array.isArray(s.joints) && validateSceneDocument({ ...s, version: 1 });
+}
+
+export function isValidSandboxScene(val: unknown): boolean {
+  return validateSceneDocument(val) || isSceneV2Like(val);
+}
+
 
 export type ExperimentConfiguration = Record<string, unknown> | ProjectileMotionConfig;
 
@@ -23,8 +52,8 @@ export async function saveExperiment<T = Record<string, unknown>>(
   experimentType: string,
   configuration: T
 ): Promise<SavedExperiment<T>> {
-  if (experimentType === 'sandbox' && !validateSceneDocument(configuration)) {
-    throw new Error('Sandbox configuration must be a valid SceneDocument.');
+  if (experimentType === 'sandbox' && !isValidSandboxScene(configuration)) {
+    throw new Error('Sandbox configuration must be a valid SceneDocument (v1 or v2).');
   }
   const {
     data: { user },
