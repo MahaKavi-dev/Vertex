@@ -44,7 +44,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
 
   async initialize(options: PhysicsWorldOptions = {}): Promise<void> {
     if (this.disposed) throw new Error('Cannot initialize a disposed physics runtime.');
-    await RAPIER.init();
+    await (RAPIER.init as unknown as (options: object) => Promise<void>)({});
     this.gravity = copyVector(options.gravity ?? EARTH_GRAVITY);
     if (![this.gravity.x, this.gravity.y, this.gravity.z].every(Number.isFinite)) {
       throw new Error('gravity must contain only finite numbers.');

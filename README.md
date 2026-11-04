@@ -62,13 +62,9 @@ The Rapier world remains an implementation detail of M2 and is not exposed to th
 
 M2 exposes `ExperimentScenario` as the lifecycle boundary for scenario implementations. It provides initialization, start/pause/resume/reset/restart, fixed-step execution, snapshots, trajectories, event draining, and disposal. `ExperimentScenarioRegistry` accepts an opaque M3 configuration and maps an experiment ID to an M2 scenario builder.
 
-The registry currently contains one validated entry:
+The registry currently contains 25 connected experiment scenarios plus the `sandbox` scenario. The registered IDs are: `horizontal_projectile`, `angled_projectile`, `vertical_throw`, `elevated_projectile`, `falling_object`, `constant_force`, `different_masses`, `opposing_forces`, `frictionless_incline`, `incline_with_friction`, `critical_angle`, `projectile_motion`, `work_done`, `potential_to_kinetic`, `spring_potential`, `elastic_collision`, `inelastic_collision`, `ball_vs_wall`, `uniform_circular_motion`, `rotational_motion`, `torque_and_balance`, `lever_experiment`, `spring_mass_oscillator`, `simple_pendulum`, `damped_oscillation`, `wave_motion`, and `sandbox`.
 
-- Fully implemented: `projectile_motion`, including gravity, initial height, launch angle, mass, air resistance, ground collision, landing, completion, reset, restart, and trajectory output.
-- Partially implemented: falling-block support and generic Rapier collision/contact runtime capabilities.
-- Planned: the remaining 24 experiment scenario builders.
-
-M2 intentionally does not define the missing configuration or result contracts for those experiments. The exact M3 contract needed before registering them is a discriminated `ExperimentConfiguration` keyed by experiment ID, with validated parameters for body setup, forces, contacts, rotation, constraints, springs, damping, and wave sampling. M3 also needs to define the corresponding `ExperimentResult`; M2 will provide snapshots, trajectories, and normalized events for those calculations.
+M2 does not define M3's configuration or result contracts for experiment-specific measurements. The exact M3 contract needed is a discriminated `ExperimentConfiguration` keyed by experiment ID, with validated parameters for body setup, forces, contacts, rotation, constraints, springs, damping, and wave sampling. M3 defines the corresponding `ExperimentResult`; M2 provides snapshots, trajectories, and normalized events for those calculations.
 
 ### Public scenario usage
 
