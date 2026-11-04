@@ -19,3 +19,28 @@ export interface SceneDocument {
   gravity: number;
   objects: SceneObject[];
 }
+
+export type JointType = "spring" | "rope" | "hinge";
+
+export interface SceneJoint {
+  id: string;
+  type: JointType;
+  objectA: string;
+  objectB: string | null;
+  anchorA: [number, number, number];
+  anchorB: [number, number, number];
+  restLength: number;
+  stiffness: number;
+  damping: number;
+}
+
+export interface SceneDocumentV2 {
+  version: 2;
+  gravity: number;
+  objects: SceneObject[];
+  joints: SceneJoint[];
+}
+
+export function upgradeSceneToV2(scene: SceneDocument): SceneDocumentV2 {
+  return { ...scene, version: 2, joints: [] };
+}
