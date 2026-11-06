@@ -98,7 +98,7 @@ describe('ai.ts AI Explanation Service Client', () => {
 
     it('invokes ai-scene Edge Function and returns scene JSON', async () => {
       const mockScene = {
-        version: 2,
+        version: 1,
         gravity: 9.81,
         objects: [
           {
@@ -115,7 +115,6 @@ describe('ai.ts AI Explanation Service Client', () => {
             color: '#3b82f6',
           },
         ],
-        joints: [],
       };
 
       vi.mocked(supabase.functions.invoke).mockResolvedValue({

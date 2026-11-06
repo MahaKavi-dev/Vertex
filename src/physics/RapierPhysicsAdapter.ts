@@ -25,6 +25,7 @@ const copyRotation = (value: Quaternion = identity): Quaternion => ({ ...value }
 /** Rapier-backed implementation. No UI or application configuration is referenced here. */
 export class RapierPhysicsAdapter implements PhysicsAdapter {
   private world?: RAPIER.World;
+  private eventQueue?: RAPIER.EventQueue;
   private readonly bodies = new Map<string, RAPIER.RigidBody>();
   private readonly colliders = new Map<string, RAPIER.Collider>();
   private readonly bodyDefinitions = new Map<string, RigidBodyOptions>();
@@ -52,6 +53,8 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.fixedTimeStep = options.fixedTimeStep ?? DEFAULT_FIXED_TIME_STEP;
     if (!Number.isFinite(this.fixedTimeStep) || this.fixedTimeStep <= 0) throw new Error('fixedTimeStep must be a finite number greater than zero.');
     this.buildWorld();
+    this.eventQueue?.free();
+    this.eventQueue = new RAPIER.EventQueue(true);
     this.runtimeFlags.clear();
     this.trajectorySamples.clear();
     this.events = [];
@@ -186,7 +189,8 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     for (let index = 0; index < steps; index += 1) {
       const previousVelocities = new Map<string, Vector3>();
       for (const [objectId, body] of this.bodies) previousVelocities.set(objectId, this.toVector(body.linvel()));
-      const eventQueue = new RAPIER.EventQueue(true);
+      const eventQueue = this.eventQueue;
+      if (!eventQueue) throw new Error('Physics event queue is not initialized.');
       world.timestep = this.fixedTimeStep;
       world.step(eventQueue);
       this.simulationTime += this.fixedTimeStep;
@@ -314,6 +318,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
 
   dispose(): void {
     this.disposed = true;
+    this.eventQueue?.free(); this.eventQueue = undefined;
     this.world?.free(); this.world = undefined; this.bodies.clear(); this.colliders.clear(); this.bodyDefinitions.clear();
     this.colliderDefinitions.clear(); this.accelerations.clear(); this.trajectorySamples.clear(); this.events = [];
     this.runtimeFlags.clear(); this.lastForce.clear(); this.lastAcceleration.clear(); this.snapshotListeners.clear(); this.listeners.clear();

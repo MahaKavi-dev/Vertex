@@ -1,0 +1,41 @@
+.wl-shell { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: var(--vx-space-8) var(--vx-space-6) var(--vx-space-12); box-sizing: border-box; display: flex; flex-direction: column; gap: 56px; justify-content: center; }
+.wl-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
+.wl-copy { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+.wl-title { margin: 0; font-family: var(--vx-font-display); font-weight: 700; font-size: clamp(34px, 4.6vw, 56px); line-height: 1.04; letter-spacing: -0.035em; color: var(--vx-text); max-width: 13ch; }
+.wl-lede { margin: 0; max-width: 46ch; font-size: 16px; line-height: 1.6; color: var(--vx-text-muted); }
+.wl-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.wl-actions a { text-decoration: none; }
+
+.wl-figure { position: relative; border: 1px solid var(--vx-border); border-radius: var(--vx-radius-lg); background: var(--vx-glass-bg); backdrop-filter: var(--vx-glass-blur); -webkit-backdrop-filter: var(--vx-glass-blur); box-shadow: var(--vx-shadow-panel); padding: 16px 16px 12px; }
+.wl-figure-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 4px 8px; font-size: 12px; color: var(--vx-text-muted); }
+.wl-figure-head strong { color: var(--vx-text); font-weight: 600; }
+.wl-figure-head span { font-family: var(--vx-font-mono); }
+.wl-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.wl-grid line { stroke: var(--vx-border); stroke-width: 1; }
+.wl-axis { stroke: var(--vx-text-subtle); stroke-width: 1.5; }
+.wl-ghost { fill: none; stroke: var(--vx-border-focus); stroke-opacity: 0.25; stroke-width: 2; stroke-dasharray: 3 6; }
+.wl-arc { fill: none; stroke: var(--vx-primary); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 700; stroke-dashoffset: 700; animation: wl-draw 2.8s var(--vx-ease) 0.3s forwards; }
+.wl-ball { fill: var(--vx-signal); offset-path: path("M40 260 Q300 0 560 260"); offset-distance: 0%; animation: wl-fly 2.8s linear 0.3s forwards; }
+.wl-mark { opacity: 0; animation: wl-fade 0.4s var(--vx-ease) forwards; }
+.wl-mark--apex { animation-delay: 1.5s; }
+.wl-mark--land { animation-delay: 3s; }
+.wl-mark circle { fill: var(--vx-signal); }
+.wl-mark line { stroke: var(--vx-signal); stroke-width: 1; stroke-dasharray: 3 3; }
+.wl-mark text { fill: var(--vx-text); font-family: var(--vx-font-mono); font-size: 13px; font-weight: 500; }
+.wl-tick { fill: var(--vx-text-subtle); font-family: var(--vx-font-mono); font-size: 11px; }
+.wl-caption { margin: 10px 4px 0; font-size: 12px; line-height: 1.5; color: var(--vx-text-subtle); }
+
+.wl-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin: 0; padding: 0; list-style: none; }
+.wl-points li { border-top: 1px solid var(--vx-border); padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.wl-points h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--vx-text); }
+.wl-points p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--vx-text-muted); max-width: 40ch; }
+
+@keyframes wl-draw { to { stroke-dashoffset: 0; } }
+@keyframes wl-fly { to { offset-distance: 100%; } }
+@keyframes wl-fade { to { opacity: 1; } }
+
+@media (max-width: 880px) {
+  .wl-hero { grid-template-columns: 1fr; gap: 32px; }
+  .wl-title { max-width: 16ch; }
+  .wl-points { grid-template-columns: 1fr; gap: 20px; }
+}

@@ -37,6 +37,37 @@ function getCorsHeaders(origin: string): Record<string, string> {
   };
 }
 
+
+function isFiniteVector3(value: unknown): value is [number, number, number] {
+  return Array.isArray(value) && value.length === 3 && value.every((part) => typeof part === "number" && Number.isFinite(part));
+}
+
+function isValidSceneDocument(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const scene = value as Record<string, unknown>;
+  if (scene.version !== 1 || typeof scene.gravity !== "number" || !Number.isFinite(scene.gravity) || scene.gravity < 0 || scene.gravity > 30) return false;
+  if (!Array.isArray(scene.objects) || scene.objects.length > 50) return false;
+  const ids = new Set<string>();
+  return scene.objects.every((candidate) => {
+    if (!candidate || typeof candidate !== "object") return false;
+    const object = candidate as Record<string, unknown>;
+    if (typeof object.id !== "string" || !object.id || ids.has(object.id)) return false;
+    ids.add(object.id);
+    if (!["ball", "box", "ramp", "platform", "wall"].includes(String(object.type))) return false;
+    const position = object.position;
+    const rotation = object.rotation;
+    const size = object.size;
+    const initialVelocity = object.initialVelocity;
+    if (!isFiniteVector3(position) || !isFiniteVector3(rotation) || !isFiniteVector3(size) || !isFiniteVector3(initialVelocity)) return false;
+    if (!size.every((part) => part > 0 && part <= 100)) return false;
+    if (typeof object.mass !== "number" || !Number.isFinite(object.mass) || object.mass <= 0 || object.mass > 10_000) return false;
+    if (typeof object.isStatic !== "boolean") return false;
+    if (typeof object.friction !== "number" || !Number.isFinite(object.friction) || object.friction < 0 || object.friction > 2) return false;
+    if (typeof object.restitution !== "number" || !Number.isFinite(object.restitution) || object.restitution < 0 || object.restitution > 1) return false;
+    return typeof object.color === "string" && /^#[\da-f]{6}$/i.test(object.color);
+  });
+}
+
 function jsonResponse(
   body: Record<string, unknown>,
   status: number,
@@ -105,7 +136,7 @@ Deno.serve(async (req) => {
   }
 
   const rawBody = await req.text();
-  if (rawBody.length > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
     return jsonResponse({ error: `Request body too large (max ${MAX_BODY_BYTES} bytes)` }, 413, headers);
   }
 
@@ -161,7 +192,7 @@ Return ONLY raw JSON, with no markdown fences, no explanatory text, and no code 
 
 Allowed schema format:
 {
-  "version": 2,
+  "version": 1,
   "gravity": 9.81,
   "objects": [
     {
@@ -177,8 +208,7 @@ Allowed schema format:
       "initialVelocity": [vx, vy, vz],
       "color": "#hexcol"
     }
-  ],
-  "joints": []
+  ]
 }
 
 Rules:
@@ -188,7 +218,6 @@ Rules:
 - isStatic should be true for ramps, platforms, walls, or anchors.
 - position coordinates should typically keep y >= 0.
 - color must be a valid 6-character hex code like "#3b82f6".
-- joints can be empty array [] or connect objects by id.
 - Compute starting velocity from launch angles if specified (vx = v * cos(angle), vy = v * sin(angle)).
 - Output strictly JSON only.`;
 
@@ -250,6 +279,11 @@ Rules:
   } catch {
     console.error("Failed to parse AI output as JSON:", rawAiResponse);
     return jsonResponse({ error: "AI output was not valid JSON." }, 502, headers);
+  }
+
+  if (!isValidSceneDocument(sceneData)) {
+    console.error("AI provider returned a scene outside the supported SceneDocument v1 schema.");
+    return jsonResponse({ error: "AI returned an invalid scene. Please try a simpler description." }, 502, headers);
   }
 
   return jsonResponse({ scene: sceneData }, 200, headers);

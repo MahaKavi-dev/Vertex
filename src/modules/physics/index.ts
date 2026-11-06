@@ -1,4 +1,5 @@
 export * from "./calculations/projectileMotion";
+export * from "./calculations/fixedStepAccumulator";
 export * from "./calculations/sandboxMeasurements";
 export * from "./calculations/simulationAnalysis";
 export * from "./calculations/simulationComparison";
