@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { User, Atom, FlaskConical, Cog, Binary, ArrowRight, Check } from "lucide-react";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { Input, Button, Badge } from "../../components/ui";
+import { supabase } from "../../lib/supabase";
 
 export function Onboarding() {
   const navigate = useNavigate();
@@ -11,6 +12,8 @@ export function Onboarding() {
   const initialName = (location.state as { displayName?: string })?.displayName || "Student Researcher";
   const [displayName, setDisplayName] = useState(initialName);
   const [selectedInterests, setSelectedInterests] = useState<string[]>(["Physics & Kinematics"]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const interestOptions = [
     { id: "Physics & Kinematics", icon: Atom, available: true },
@@ -27,9 +30,38 @@ export function Onboarding() {
     }
   };
 
-  const handleComplete = (e: React.FormEvent) => {
+  const handleComplete = async (e: React.FormEvent) => {
     e.preventDefault();
-    navigate("/");
+    const trimmedName = displayName.trim();
+    if (!trimmedName) {
+      setSaveError("Enter a name for your laboratory profile.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setSaveError("");
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) throw new Error("Sign in to save your laboratory profile.");
+
+      const { error: metadataError } = await supabase.auth.updateUser({
+        data: { ...user.user_metadata, display_name: trimmedName, interests: selectedInterests },
+      });
+      if (metadataError) throw metadataError;
+
+      const { error: profileError } = await supabase.from("profiles").upsert(
+        { id: user.id, display_name: trimmedName },
+        { onConflict: "id" },
+      );
+      if (profileError) throw profileError;
+
+      navigate("/");
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Could not save your laboratory profile.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -59,8 +91,10 @@ export function Onboarding() {
               const isSelected = selectedInterests.includes(opt.id);
 
               return (
-                <div
+                <button
                   key={opt.id}
+                  type="button"
+                  aria-pressed={isSelected}
                   onClick={() => toggleInterest(opt.id)}
                   style={{
                     padding: "10px",
@@ -73,6 +107,9 @@ export function Onboarding() {
                     gap: "8px",
                     cursor: "pointer",
                     transition: "all 0.15s ease",
+                    width: "100%",
+                    textAlign: "left",
+                    font: "inherit",
                   }}
                 >
                   <IconComp size={16} />
@@ -84,20 +121,22 @@ export function Onboarding() {
                   ) : (
                     !opt.available && <Badge variant="outline" style={{ fontSize: "9px", padding: "1px 4px" }}>Soon</Badge>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
         </div>
 
+        {saveError && <p role="alert" style={{ color: "#f87171", margin: 0 }}>{saveError}</p>}
         <Button
           type="submit"
           variant="primary"
           size="md"
+          disabled={saving}
           icon={<ArrowRight size={16} />}
           style={{ width: "100%", marginTop: "var(--vx-space-3)" }}
         >
-          Continue to Command Center
+          {saving ? "Saving profile…" : "Continue to Command Center"}
         </Button>
       </form>
     </AuthLayout>

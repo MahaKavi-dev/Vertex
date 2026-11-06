@@ -56,6 +56,23 @@ function truncate(value: unknown, maxLen: number): string {
   return value.slice(0, maxLen) + "…[truncated]";
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isValidExplanationPayload(experiment: unknown, result: unknown): boolean {
+  if (!isRecord(experiment) || !isRecord(result)) return false;
+  if (typeof experiment.name !== "string" || typeof experiment.description !== "string" || typeof experiment.experiment_type !== "string") return false;
+  if (!isRecord(experiment.configuration)) return false;
+  if (!Array.isArray(result.measurements) || result.measurements.length < 1 || result.measurements.length > 100) return false;
+  return result.measurements.every((measurement) => {
+    if (!isRecord(measurement)) return false;
+    return typeof measurement.id === "string" && typeof measurement.label === "string" &&
+      typeof measurement.unit === "string" && typeof measurement.value === "number" &&
+      Number.isFinite(measurement.value);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Main Handler
 // ---------------------------------------------------------------------------
@@ -113,7 +130,7 @@ Deno.serve(async (req) => {
   }
 
   const rawBody = await req.text();
-  if (rawBody.length > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
     return jsonResponse({ error: `Request body too large (max ${MAX_BODY_BYTES} bytes)` }, 413, headers);
   }
 
@@ -153,8 +170,8 @@ Deno.serve(async (req) => {
   // ── 5. Validate and sanitise body ────────────────────────────────────────
   const { question, experiment, result } = body;
 
-  if (!experiment || !result) {
-    return jsonResponse({ error: "Invalid request. experiment and result are required." }, 400, headers);
+  if (!isValidExplanationPayload(experiment, result)) {
+    return jsonResponse({ error: "Invalid request. Provide an experiment configuration and 1–100 finite measurements." }, 400, headers);
   }
 
   const rawExperiment = experiment as Record<string, unknown>;

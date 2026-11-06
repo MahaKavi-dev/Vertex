@@ -24,12 +24,25 @@ export interface SceneDocumentV2Like {
 
 function isSceneV2Like(val: unknown): val is SceneDocumentV2Like {
   if (!val || typeof val !== 'object') return false;
-  const s = val as Partial<SceneDocumentV2Like>;
-  return s.version === 2 && Array.isArray(s.joints) && validateSceneDocument({ ...s, version: 1 });
+  const scene = val as Partial<SceneDocumentV2Like>;
+  // V2 joint data is not yet part of the sandbox runtime. Only migrate V2
+  // documents with no joints; never silently discard physics constraints.
+  return scene.version === 2 && Array.isArray(scene.joints) && scene.joints.length === 0 &&
+    validateSceneDocument({ ...scene, version: 1 });
 }
 
-export function isValidSandboxScene(val: unknown): boolean {
-  return validateSceneDocument(val) || isSceneV2Like(val);
+export function normalizeSandboxScene(value: unknown): SceneDocument | null {
+  if (validateSceneDocument(value)) return value;
+  if (isSceneV2Like(value)) {
+    const scene = { ...value, version: 1 } as unknown as Record<string, unknown>;
+    delete scene.joints;
+    return scene as unknown as SceneDocument;
+  }
+  return null;
+}
+
+export function isValidSandboxScene(value: unknown): boolean {
+  return normalizeSandboxScene(value) !== null;
 }
 
 
@@ -112,7 +125,11 @@ export async function saveSandboxScene(name: string, scene: SceneDocument): Prom
 
 export async function getSavedSandboxScenes(): Promise<SavedExperiment<SceneDocument>[]> {
   const rows = await getSavedExperiments<SceneDocument>();
-  return rows.filter((row) => row.experiment_type === 'sandbox' && validateSceneDocument(row.configuration));
+  return rows.flatMap((row) => {
+    if (row.experiment_type !== 'sandbox') return [];
+    const configuration = normalizeSandboxScene(row.configuration);
+    return configuration ? [{ ...row, configuration }] : [];
+  });
 }
 
 export async function getSavedExperiments<T = ExperimentConfiguration>(): Promise<SavedExperiment<T>[]> {
@@ -124,16 +141,22 @@ export async function getSavedExperiments<T = ExperimentConfiguration>(): Promis
     return [];
   }
 
-  const { data, error } = await supabase
-    .from('experiments')
-    .select('*')
-    .order('created_at', { ascending: false });
+  const pageSize = 500;
+  const rows: SavedExperiment<T>[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('experiments')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(from, from + pageSize - 1);
 
-  if (error) {
-    throw error;
+    if (error) throw error;
+    const page = (data as SavedExperiment<T>[]) ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
   }
 
-  return (data as SavedExperiment<T>[]) ?? [];
+  return rows;
 }
 
 export async function getExperimentById<T = ExperimentConfiguration>(

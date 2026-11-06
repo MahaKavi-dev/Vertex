@@ -29,7 +29,8 @@ export async function saveRun(
   experimentId: string,
   status: string,
   inputData: Record<string, unknown> = {},
-  resultData?: Record<string, unknown>
+  resultData?: Record<string, unknown>,
+  timestamps?: { startedAt?: string; completedAt?: string },
 ) {
   const { data, error } = await supabase
     .from('experiment_runs')
@@ -38,6 +39,8 @@ export async function saveRun(
       status,
       input_data: inputData,
       result_data: resultData ?? null,
+      ...(timestamps?.startedAt ? { started_at: timestamps.startedAt } : {}),
+      ...(timestamps?.completedAt ? { completed_at: timestamps.completedAt } : {}),
     })
     .select()
     .single();
@@ -50,47 +53,57 @@ export async function saveRun(
 }
 
 export async function getSavedRuns(): Promise<SavedRun[]> {
-  const { data, error } = await supabase
-    .from('experiment_runs')
-    .select(`
-      id,
-      experiment_id,
-      status,
-      input_data,
-      result_data,
-      error_message,
-      started_at,
-      completed_at,
-      created_at,
-      experiments (
+  const pageSize = 500;
+  const rows: SavedRun[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('experiment_runs')
+      .select(`
         id,
-        name,
-        experiment_type
-      )
-    `)
-    .order('created_at', { ascending: false });
+        experiment_id,
+        status,
+        input_data,
+        result_data,
+        error_message,
+        started_at,
+        completed_at,
+        created_at,
+        experiments (
+          id,
+          name,
+          experiment_type
+        )
+      `)
+      .order('created_at', { ascending: false })
+      .range(from, from + pageSize - 1);
 
-  if (error) {
-    throw error;
+    if (error) throw error;
+    const page = (data as unknown as SavedRun[]) ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
   }
-
-  return (data as unknown as SavedRun[]) ?? [];
+  return rows;
 }
 
 export async function getRunsByExperimentId(
   experimentId: string
 ): Promise<SavedRun[]> {
-  const { data, error } = await supabase
-    .from('experiment_runs')
-    .select('*')
-    .eq('experiment_id', experimentId)
-    .order('created_at', { ascending: false });
+  const pageSize = 500;
+  const rows: SavedRun[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('experiment_runs')
+      .select('*')
+      .eq('experiment_id', experimentId)
+      .order('created_at', { ascending: false })
+      .range(from, from + pageSize - 1);
 
-  if (error) {
-    throw error;
+    if (error) throw error;
+    const page = (data as SavedRun[]) ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
   }
-
-  return (data as SavedRun[]) ?? [];
+  return rows;
 }
 
 export async function getRun(id: string) {
@@ -144,11 +157,14 @@ export async function saveCompletedRun(
     );
   }
 
+  const completedAt = new Date().toISOString();
+  const startedAt = typeof inputData.startedAt === 'string' ? inputData.startedAt : completedAt;
   return saveRun(
     experimentId,
     'COMPLETED',
     inputData,
-    result.result
+    result.result,
+    { startedAt, completedAt },
   );
 }
 
@@ -157,10 +173,13 @@ export async function saveCompletedGenericRun(
   resultData: Record<string, unknown>,
   inputData: Record<string, unknown> = {}
 ) {
+  const completedAt = typeof resultData.completedAt === 'string' ? resultData.completedAt : new Date().toISOString();
+  const startedAt = typeof inputData.startedAt === 'string' ? inputData.startedAt : completedAt;
   return saveRun(
     experimentId,
     'COMPLETED',
     inputData,
-    resultData
+    resultData,
+    { startedAt, completedAt },
   );
 }

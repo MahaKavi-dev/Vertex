@@ -1,0 +1,60 @@
+/* VERTEX POLISH LAYER — visual refinements only, no layout/logic changes.
+   `html` prefix keeps specificity above component CSS regardless of import order. */
+
+html body { font-feature-settings: "tnum" 1; }
+
+html .param-val-readout,
+html .generic-config-field-head > span,
+html .simulation-time,
+html .slider-label strong,
+html .measurement-row strong,
+html .config-pill,
+html .callout-timestamp { font-family: var(--vx-font-mono); font-variant-numeric: tabular-nums; }
+html .param-val-readout,
+html .generic-config-field-head > span { color: var(--vx-signal); background: color-mix(in srgb, var(--vx-signal) 12%, transparent); }
+
+html .vx-sidebar a, html .vx-sidebar button, html .vx-toolbar button { transition: box-shadow var(--vx-dur-fast) var(--vx-ease), filter var(--vx-dur-fast) var(--vx-ease), transform var(--vx-dur-fast) var(--vx-ease); }
+html .vx-sidebar nav a:hover, html .vx-sidebar button:not(:disabled):hover { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--vx-primary) 9%, transparent); }
+html .vx-toolbar button:not(:disabled):hover { filter: brightness(1.1); }
+html .vx-toolbar button:not(:disabled):active { transform: translateY(1px); }
+html .vx-toolbar { box-shadow: 0 1px 0 var(--vx-border); }
+html .vx-search-box:focus-within { border-color: var(--vx-border-focus) !important; box-shadow: 0 0 0 3px var(--vx-primary-glow); }
+
+html .home-hero h1 { font-family: var(--vx-font-display); font-weight: 700; letter-spacing: -0.03em; }
+html .home-eyebrow { text-transform: none; letter-spacing: 0.01em; font-size: 12px; font-weight: 500; }
+html .home-section-heading h2 { font-family: var(--vx-font-display); font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+html .subject-card { border-radius: var(--vx-radius-lg); }
+html .subject-card-physics { box-shadow: 0 10px 24px rgba(37, 99, 235, 0.16), inset 0 1px 0 rgba(255,255,255,0.12); }
+html .home-card-interactive:hover { transform: translateY(-1px); }
+html .ask-vertex, html .home-activity-list, html .home-future { border-radius: var(--vx-radius-lg); }
+html .activity-item:hover { padding-left: 12px; }
+
+html .experiments-header h1 { font-family: var(--vx-font-display); font-weight: 700; letter-spacing: -0.035em; }
+html .experiments-eyebrow, html .experiment-category-number { text-transform: none; letter-spacing: 0.01em; font-family: var(--vx-font-mono); }
+html .experiment-card { border-radius: var(--vx-radius-lg); box-shadow: var(--vx-shadow-sm); transition: border-color var(--vx-dur) var(--vx-ease), box-shadow var(--vx-dur) var(--vx-ease), transform var(--vx-dur) var(--vx-ease); }
+html .experiment-card:hover { transform: translateY(-2px); box-shadow: var(--vx-shadow-md); }
+html .card-title { font-family: var(--vx-font-display); font-size: 17px; }
+html .category-pill { transition: background var(--vx-dur-fast) var(--vx-ease), color var(--vx-dur-fast) var(--vx-ease), border-color var(--vx-dur-fast) var(--vx-ease); }
+
+html .experiment-detail-title { font-family: var(--vx-font-display); font-weight: 700; }
+html .experiment-detail-hero, html .experiment-detail-card, html .concept-step-card, html .experiment-action-bar { border-radius: var(--vx-radius-lg); }
+html .tab-item.active { box-shadow: inset 0 -2px 0 var(--vx-primary); border-bottom-color: transparent; }
+html .launch-button { border-radius: var(--vx-radius-md); box-shadow: 0 2px 0 rgba(0,0,0,0.12), 0 6px 16px var(--vx-primary-glow); }
+html .launch-button:hover:not(:disabled) { transform: translateY(-1px); }
+html .launch-button:active:not(:disabled) { transform: translateY(1px); }
+
+html .hero-main-title, html .explore-section-title-group h2 { font-family: var(--vx-font-display); letter-spacing: -0.035em; }
+html .physics-nav-header { background: color-mix(in srgb, var(--vx-bg) 82%, transparent); }
+html .experiment-showcase-card, html .feature-card-item, html .physics-hero-section { border-radius: var(--vx-radius-lg); }
+
+html .contextual-card { border-radius: var(--vx-radius-md); box-shadow: var(--vx-shadow-sm); }
+html .contextual-card:hover { border-color: color-mix(in srgb, var(--vx-primary) 35%, var(--vertex-border-soft)); }
+html .contextual-card-title { text-transform: none; letter-spacing: 0.01em; font-size: 12px; font-weight: 600; }
+html .exp-meta-name { font-family: var(--vx-font-display); font-size: 1.1rem; letter-spacing: -0.015em; }
+html .analyze-tab-btn { transition: background var(--vx-dur-fast) var(--vx-ease), color var(--vx-dur-fast) var(--vx-ease), border-color var(--vx-dur-fast) var(--vx-ease); }
+html .workspace-experiment-card, html .workspace-camera-card, html .workspace-ask-bar { border-radius: var(--vx-radius-md); box-shadow: var(--vx-shadow-md); }
+html .workspace-ask-bar:focus-within { border-color: var(--vx-border-focus); box-shadow: var(--vx-shadow-md), 0 0 0 3px var(--vx-primary-glow); }
+html .section-title { text-transform: none; letter-spacing: 0.01em; font-size: 11px; }
+html .generic-config-inputs input[type="number"] { font-family: var(--vx-font-mono); border-radius: var(--vx-radius-sm); }
+html .generic-config-inputs input[type="number"]:focus { border-color: var(--vx-border-focus); }
+html .vx-run-comparison-dialog, html .vx-experiment-history-overlay { box-shadow: var(--vx-shadow-lg); }

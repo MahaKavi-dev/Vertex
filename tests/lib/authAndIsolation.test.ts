@@ -78,13 +78,15 @@ vi.mock('../../src/lib/supabase', () => {
           }),
         })),
         select: vi.fn(() => ({
-          order: vi.fn(async () => {
-            // Emulate Supabase RLS: auth.uid() = user_id
-            const visible = currentUser
-              ? db.experiments.filter((exp) => exp.user_id === currentUser?.id)
-              : [];
-            return { data: visible, error: null };
-          }),
+          order: vi.fn(() => ({
+            range: vi.fn(async () => {
+              // Emulate Supabase RLS: auth.uid() = user_id
+              const visible = currentUser
+                ? db.experiments.filter((exp) => exp.user_id === currentUser?.id)
+                : [];
+              return { data: visible, error: null };
+            }),
+          })),
           eq: vi.fn((col: string, val: string) => ({
             single: vi.fn(async () => {
               const item = db.experiments.find(
