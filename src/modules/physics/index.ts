@@ -18,3 +18,5 @@ export * from "./validation/sceneSanitizer";
 export * from "./aiSceneSpec";
 export * from "./validation/experimentValidator";
 export * from "./validation/genericResultValidator";
+export * from "./experimentSpecs";
+export * from "./types/runtimeTelemetry";

@@ -10,6 +10,8 @@ export interface ConfigFieldDefinition {
   max?: number;
   step?: number;
   description: string;
+  locked?: boolean;
+  neutralReason?: string;
 }
 
 export interface ExperimentConfigSchema {
@@ -167,8 +169,9 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "force", label: "Applied Force", unit: "N", type: "number", default: 100, min: 0, max: 5000, step: 5, description: "Force magnitude" },
       { name: "distance", label: "Displacement", unit: "m", type: "number", default: 10, min: 0, max: 500, step: 0.5, description: "Distance moved" },
       { name: "angle", label: "Force Angle", unit: "°", type: "number", default: 0, min: 0, max: 90, step: 1, description: "Angle relative to motion" },
+      { name: "mass", label: "Mass", unit: "kg", type: "number", default: 2, min: 0.1, max: 100, step: 0.1, description: "Block mass" },
     ],
-    defaultConfig: { force: 100, distance: 10, angle: 0 },
+    defaultConfig: { force: 100, distance: 10, angle: 0, mass: 2 },
   },
 
   // 13. Potential → Kinetic
@@ -271,8 +274,9 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "effortArm", label: "Effort Arm Length", unit: "m", type: "number", default: 4, min: 0.1, max: 20, step: 0.1, description: "Effort distance to fulcrum" },
       { name: "loadArm", label: "Load Arm Length", unit: "m", type: "number", default: 1, min: 0.1, max: 20, step: 0.1, description: "Load distance to fulcrum" },
       { name: "loadForce", label: "Load Resistance Force", unit: "N", type: "number", default: 200, min: 1, max: 5000, step: 5, description: "Load force to lift" },
+      { name: "effortForce", label: "Effort Force", unit: "N", type: "number", default: 50, min: 0, max: 5000, step: 5, description: "Applied effort force" },
     ],
-    defaultConfig: { effortArm: 4, loadArm: 1, loadForce: 200 },
+    defaultConfig: { effortArm: 4, loadArm: 1, loadForce: 200, effortForce: 50 },
   },
 
   // 22. Spring-Mass Oscillator
@@ -282,9 +286,8 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "mass", label: "Oscillator Mass", unit: "kg", type: "number", default: 2, min: 0.01, max: 100, step: 0.1, description: "Attached mass" },
       { name: "springConstant", label: "Spring Constant (k)", unit: "N/m", type: "number", default: 100, min: 0.1, max: 5000, step: 5, description: "Spring stiffness" },
       { name: "amplitude", label: "Initial Amplitude", unit: "m", type: "number", default: 0.5, min: 0.01, max: 10, step: 0.05, description: "Initial stretch offset" },
-      { name: "damping", label: "Damping Coefficient", unit: "N·s/m", type: "number", default: 0, min: 0, max: 50, step: 0.1, description: "Damping friction" },
     ],
-    defaultConfig: { mass: 2, springConstant: 100, amplitude: 0.5, damping: 0 },
+    defaultConfig: { mass: 2, springConstant: 100, amplitude: 0.5 },
   },
 
   // 23. Simple Pendulum
@@ -325,7 +328,19 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
 
 // Aliases for legacy projectile motion
 EXPERIMENT_CONFIG_SCHEMAS.projectile_motion = EXPERIMENT_CONFIG_SCHEMAS.angled_projectile;
-EXPERIMENT_CONFIG_SCHEMAS.inclined_plane = EXPERIMENT_CONFIG_SCHEMAS.incline_with_friction;
+
+const neutralMassExperiments = new Set([
+  "horizontal_projectile", "angled_projectile", "vertical_throw", "elevated_projectile",
+  "falling_object", "different_masses", "simple_pendulum",
+]);
+for (const schema of Object.values(EXPERIMENT_CONFIG_SCHEMAS)) {
+  for (const field of schema.fields) {
+    if (field.min !== undefined && field.max !== undefined && field.min === field.max) field.locked = true;
+    if (field.name === "mass" && neutralMassExperiments.has(schema.experimentId)) {
+      field.neutralReason = "Mass does not change ideal motion without air resistance.";
+    }
+  }
+}
 
 export function getSchemaForExperiment(experimentId: string): ExperimentConfigSchema {
   return EXPERIMENT_CONFIG_SCHEMAS[experimentId] ?? EXPERIMENT_CONFIG_SCHEMAS.angled_projectile;
