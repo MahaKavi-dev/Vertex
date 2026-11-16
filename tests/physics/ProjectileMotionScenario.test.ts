@@ -173,4 +173,65 @@ describe('ProjectileMotionScenario', () => {
     expect(scenario.lifecycle).toBe('COMPLETED');
     expect(scenario.drainEvents().some((e) => e.type === 'landing')).toBe(true);
   });
+
+  it('records pre-impact state once and keeps a fast high drop above the ground', async () => {
+    const config = {
+      ...projectileMotionExampleConfig,
+      initialVelocity: 0,
+      launchAngle: 0,
+      initialHeight: 264,
+      gravity: 40,
+    };
+    const scenario = new ProjectileMotionScenario(config);
+    await scenario.initialize();
+    scenarios.push(scenario);
+    scenario.start();
+    scenario.step(600);
+
+    const events = scenario.drainEvents();
+    const landings = events.filter((event) => event.type === 'landing');
+    const completions = events.filter((event) => event.type === 'completion');
+    const preImpact = landings[0]?.preImpact;
+    expect(landings).toHaveLength(1);
+    expect(completions).toHaveLength(1);
+    expect(preImpact).toMatchObject({
+      position: expect.objectContaining({ y: expect.any(Number) }),
+      velocity: expect.objectContaining({ y: expect.any(Number) }),
+      simulationTime: expect.any(Number),
+    });
+    expect(preImpact!.position.y).toBeGreaterThan(0.17);
+    expect(preImpact!.velocity.y).toBeLessThan(0);
+    expect(landings[0].simulationTime - preImpact!.simulationTime)
+      .toBeCloseTo(scenario.physics.getFixedTimeStep(), 12);
+    expect(Math.hypot(
+      preImpact!.velocity.x,
+      preImpact!.velocity.y,
+      preImpact!.velocity.z,
+    )).toBeCloseTo(Math.sqrt(2 * config.gravity * config.initialHeight), 0);
+    expect(scenario.projectileState!.position.y).toBeGreaterThanOrEqual(0.18 - 0.01);
+  });
+
+  it('advances fractional frame time without losing real time and caps catch-up steps', async () => {
+    const config = { ...projectileMotionExampleConfig, initialHeight: 500, initialVelocity: 0 };
+    const smallFrames = new ProjectileMotionScenario(config);
+    const fixedFrame = new ProjectileMotionScenario(config);
+    const largeFrame = new ProjectileMotionScenario(config);
+    scenarios.push(smallFrames, fixedFrame, largeFrame);
+    await Promise.all([smallFrames.initialize(), fixedFrame.initialize(), largeFrame.initialize()]);
+    smallFrames.start();
+    fixedFrame.start();
+    largeFrame.start();
+
+    for (let index = 0; index < 240; index += 1) smallFrames.advance(1 / 240);
+    for (let index = 0; index < 60; index += 1) fixedFrame.advance(1 / 60);
+    largeFrame.advance(5);
+
+    expect(smallFrames.snapshot.simulationTime).toBeCloseTo(1, 10);
+    expect(fixedFrame.snapshot.simulationTime).toBeCloseTo(1, 10);
+    expect(smallFrames.projectileState!.position.y).toBeCloseTo(
+      fixedFrame.projectileState!.position.y,
+      10,
+    );
+    expect(largeFrame.snapshot.simulationTime).toBeCloseTo(4, 10);
+  });
 });

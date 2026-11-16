@@ -1,6 +1,6 @@
 import { VertexPhysics } from "../VertexPhysics";
 import type { PhysicsEvent, PhysicsObjectState, PhysicsSnapshot, SimulationLifecycle } from "../types";
-import type { ExperimentScenario } from "./ExperimentScenario";
+import { ScenarioAdvanceClock, type ExperimentScenario } from "./ExperimentScenario";
 
 export const PRIMARY_OBJECT_ID = "primary_body";
 export const SECONDARY_OBJECT_ID = "secondary_body";
@@ -15,6 +15,7 @@ export interface GenericScenarioOptions {
 
 export class GenericPhysicsScenario implements ExperimentScenario {
   readonly physics: VertexPhysics;
+  private readonly advanceClock = new ScenarioAdvanceClock();
   readonly experimentId: string;
   readonly config: Record<string, unknown>;
   readonly options: GenericScenarioOptions;
@@ -35,6 +36,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
   }
 
   async initialize(): Promise<void> {
+    this.advanceClock.reset();
     this.events = [];
     this.landingEmitted = false;
     this.completionEmitted = false;
@@ -71,6 +73,7 @@ export class GenericPhysicsScenario implements ExperimentScenario {
         (this.experimentId === "spring_potential"
           ? 1 / 960
           : (this.experimentId === "potential_to_kinetic" ? 1 / 240 : undefined)),
+      completeOnGroundImpact: this.options.completeOnGroundImpact,
     });
 
     // Create ground plane
@@ -393,14 +396,25 @@ export class GenericPhysicsScenario implements ExperimentScenario {
   pause(): void { this.physics.pause(); }
   resume(): void { this.physics.resume(); }
   stop(): void { this.physics.stop(); }
-  restart(): void { this.physics.restart(); }
+  restart(): void { this.advanceClock.reset(); this.physics.restart(); }
   reset(): void {
     this.physics.reset();
     this.events = [];
     this.landingEmitted = false;
     this.completionEmitted = false;
+    this.advanceClock.reset();
   }
   dispose(): void { this.physics.dispose(); }
+
+  advance(dtSeconds: number): PhysicsSnapshot {
+    return this.advanceClock.advance(
+      dtSeconds,
+      this.physics.getFixedTimeStep(),
+      this.lifecycle === "RUNNING",
+      (steps) => this.step(steps),
+      () => this.snapshot,
+    );
+  }
 
   step(steps = 1): PhysicsSnapshot {
     if (this.lifecycle !== "RUNNING") return this.snapshot;

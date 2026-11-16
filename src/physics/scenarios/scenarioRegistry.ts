@@ -101,7 +101,10 @@ for (const experimentId of scenarioIds) {
     experimentId,
     (configuration) => {
       if (experimentId === 'projectile_motion' || experimentId === 'horizontal_projectile' || experimentId === 'angled_projectile' || experimentId === 'vertical_throw' || experimentId === 'elevated_projectile') {
-        return new ProjectileMotionScenario(configuration as ProjectileMotionConfig);
+        const options = experimentId === 'elevated_projectile'
+          ? { fixedTimeStep: 1 / 120 }
+          : undefined;
+        return new ProjectileMotionScenario(configuration as ProjectileMotionConfig, undefined, options);
       }
       if (forceAndInclineScenarioIds.includes(experimentId as ForceAndInclineExperimentId)) {
         if (configuration === null || typeof configuration !== 'object' || Array.isArray(configuration)) {

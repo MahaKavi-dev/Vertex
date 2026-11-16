@@ -8,7 +8,13 @@ export type RigidBodyType = 'dynamic' | 'static';
 export type ColliderShape = 'cuboid' | 'ball';
 /** Valid runtime phases. A world is editable before initialization and complete only when its scenario finishes. */
 export type SimulationLifecycle = 'EDITING' | 'READY' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'STOPPED';
-export type PhysicsEventType = 'collision' | 'contact' | 'impact' | 'landing' | 'completion' | 'reset' | 'restart';
+export type PhysicsEventType = 'collision' | 'contact' | 'impact' | 'landing' | 'completion' | 'reset' | 'restart' | 'warning';
+
+export interface PhysicsPreImpactState {
+  position: Vector3;
+  velocity: Vector3;
+  simulationTime: number;
+}
 
 export interface PhysicsEvent {
   type: PhysicsEventType;
@@ -18,6 +24,7 @@ export interface PhysicsEvent {
   objectBId?: string;
   objectId?: string;
   phase?: 'started' | 'stopped';
+  preImpact?: PhysicsPreImpactState;
   data?: Record<string, unknown>;
 }
 
@@ -46,6 +53,8 @@ export interface PhysicsObjectState {
   acceleration: Vector3;
   /** Net force in newtons acting on the body. */
   force: Vector3;
+  /** Body mass in kilograms, when supplied by the physics runtime. */
+  mass?: number;
   /** Simulation time in seconds. */
   simulationTime: number;
   lifecycle: SimulationLifecycle;
@@ -94,6 +103,14 @@ export interface PhysicsWorldOptions {
   gravity?: Vector3;
   /** Fixed duration of a simulation tick, in seconds. Defaults to 1/60. */
   fixedTimeStep?: number;
+  /** Maximum linear speed in metres per second. */
+  maxSpeed?: number;
+  /** Maximum simulated duration in seconds. Defaults to one hour. */
+  maxSimulationDuration?: number;
+  /** Axis-aligned world boundary; objects outside are stopped and warned. */
+  worldBoundary?: { min: Vector3; max: Vector3 };
+  /** Defaults to true; sandbox disables automatic completion on ground contact. */
+  completeOnGroundImpact?: boolean;
 }
 
 export const EARTH_GRAVITY: Vector3 = { x: 0, y: -9.81, z: 0 };

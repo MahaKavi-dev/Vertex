@@ -1,5 +1,5 @@
 import { VertexPhysics } from '../VertexPhysics';
-import type { ExperimentScenario } from './ExperimentScenario';
+import { ScenarioAdvanceClock, type ExperimentScenario } from './ExperimentScenario';
 import type { PhysicsEvent, PhysicsObjectState, PhysicsSnapshot, SimulationLifecycle } from '../types';
 
 export const FORCE_PRIMARY_OBJECT_ID = 'primary_body';
@@ -11,6 +11,8 @@ const FORCE_GROUND_OBJECT_ID = 'ground';
 const BLOCK_RADIUS = 0.05;
 const RAMP_THICKNESS = 0.1;
 const ANGULAR_EPSILON = 1e-9;
+const GROUND_HALF_THICKNESS = 1;
+const GROUND_HALF_WIDTH = 5_000;
 
 export type ForceAndInclineExperimentId =
   | 'falling_object'
@@ -91,6 +93,7 @@ export function createIncline(
 
 export class ForceAndInclineScenario implements ExperimentScenario {
   readonly physics: VertexPhysics;
+  private readonly advanceClock = new ScenarioAdvanceClock();
   readonly experimentId: ForceAndInclineExperimentId;
   readonly config: Record<string, unknown>;
   private events: PhysicsEvent[] = [];
@@ -115,12 +118,15 @@ export class ForceAndInclineScenario implements ExperimentScenario {
     this.inclineSetup = undefined;
     this.completed = false;
     this.forceApplied = false;
+    this.advanceClock.reset();
 
     const gravity = this.readNumber('gravity', 9.81);
     await this.physics.initialize({
       gravity: this.experimentId === 'falling_object' || this.experimentId === 'different_masses'
         ? { x: 0, y: -gravity, z: 0 }
         : { x: 0, y: 0, z: 0 },
+      completeOnGroundImpact: this.experimentId !== 'falling_object' &&
+        this.experimentId !== 'different_masses',
     });
 
     if (this.experimentId === 'falling_object') {
@@ -161,8 +167,19 @@ export class ForceAndInclineScenario implements ExperimentScenario {
     this.landedObjects = new Set();
     this.completed = false;
     this.forceApplied = false;
+    this.advanceClock.reset();
   }
   dispose(): void { this.physics.dispose(); }
+
+  advance(dtSeconds: number): PhysicsSnapshot {
+    return this.advanceClock.advance(
+      dtSeconds,
+      this.physics.getFixedTimeStep(),
+      this.lifecycle === 'RUNNING',
+      (steps) => this.step(steps),
+      () => this.snapshot,
+    );
+  }
 
   step(steps = 1): PhysicsSnapshot {
     if (this.lifecycle !== 'RUNNING') return this.snapshot;
@@ -216,13 +233,17 @@ export class ForceAndInclineScenario implements ExperimentScenario {
     this.physics.createRigidBody({
       objectId: FORCE_GROUND_OBJECT_ID,
       type: 'static',
-      position: { x: 0, y: -0.05, z: 0 },
+      position: { x: 0, y: -GROUND_HALF_THICKNESS, z: 0 },
     });
     this.physics.createCollider({
       objectId: 'ground-collider',
       bodyId: FORCE_GROUND_OBJECT_ID,
       shape: 'cuboid',
-      dimensions: { x: 1_000, y: 0.05, z: 1_000 },
+      dimensions: {
+        x: GROUND_HALF_WIDTH,
+        y: GROUND_HALF_THICKNESS,
+        z: GROUND_HALF_WIDTH,
+      },
       friction: 0,
     });
   }

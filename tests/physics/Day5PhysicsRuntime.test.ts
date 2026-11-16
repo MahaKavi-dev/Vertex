@@ -44,17 +44,31 @@ describe('Day 5 M2 runtime', () => {
 
   it('emits landing and completion events once and clears them on reset', async () => {
     const physics = await createPhysics();
+    physics.createRigidBody({ objectId: 'ground', type: 'static', position: { x: 0, y: -1, z: 0 } });
+    physics.createCollider({
+      objectId: 'ground-collider',
+      bodyId: 'ground',
+      shape: 'cuboid',
+      dimensions: { x: 5_000, y: 1, z: 5_000 },
+    });
     physics.createRigidBody({ objectId: 'projectile', type: 'dynamic', position: { x: 0, y: 1.5, z: 0 }, velocity: { x: 2, y: 2, z: 0 } });
     physics.createCollider({ objectId: 'projectile-collider', bodyId: 'projectile', shape: 'ball', dimensions: 0.2 });
-    const landingEvents: string[] = [];
-    const completionEvents: string[] = [];
-    physics.on('landing', () => landingEvents.push('landing'));
-    physics.on('completion', () => completionEvents.push('completion'));
+    const landingEvents = [];
+    const completionEvents = [];
+    physics.on('landing', (event) => landingEvents.push(event));
+    physics.on('completion', (event) => completionEvents.push(event));
 
     physics.start();
     physics.step(180);
-    expect(landingEvents.length).toBeGreaterThanOrEqual(1);
-    expect(completionEvents.length).toBeGreaterThanOrEqual(1);
+    const events = physics.drainEvents();
+    expect(events.filter((event) => event.type === 'collision' && event.phase === 'started')).toHaveLength(1);
+    expect(landingEvents).toHaveLength(1);
+    expect(landingEvents[0].preImpact).toMatchObject({
+      position: expect.objectContaining({ y: expect.any(Number) }),
+      velocity: expect.objectContaining({ y: expect.any(Number) }),
+      simulationTime: expect.any(Number),
+    });
+    expect(completionEvents).toHaveLength(1);
 
     physics.reset();
     expect(physics.getEvents()).toEqual([]);

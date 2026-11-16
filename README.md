@@ -13,7 +13,7 @@ The React Compiler is not enabled on this template because of its impact on dev 
 
 ## M2 Physics Runtime Day 5
 
-The physics engine remains the source of truth for simulation state. M1 and M3 consume snapshots, trajectory samples, and events rather than Rapier objects directly.
+VERTEX currently connects 25 experiment scenarios and the sandbox. The physics engine remains the source of truth for simulation state. M1 and M3 consume snapshots, trajectory samples, and events rather than Rapier objects directly.
 
 ### Clean simulation state
 
@@ -41,7 +41,9 @@ The runtime stores trajectory data per object and supports exported samples for 
 
 ### Events and landing behavior
 
-The runtime emits normalized physics events such as `landing` and `completion` using simulation time from M2. Landing is treated as a one-time condition while the body is near the ground and not rising; completion is emitted once after landing and the lifecycle advances to `COMPLETED`.
+The runtime emits normalized physics events such as `landing` and `completion` using simulation time from M2. On the first downward ground-contact start, the landing event includes `preImpact: { position, velocity, simulationTime }` from immediately before that fixed step. Landing and completion each emit once. Dynamic bodies use CCD; projectile and falling-object grounds are wide and thick.
+
+Snapshots report mass in kilograms when available. They do not contain energy samples; M3 computes energy from the measured state, mass, height, and gravity. The default world duration is capped at one hour, and non-finite motion inputs or runtime state stop with a clear error.
 
 The event stream is cleared on reset, and listeners are removed when the runtime is disposed.
 
@@ -60,11 +62,11 @@ The Rapier world remains an implementation detail of M2 and is not exposed to th
 
 ### Scenario architecture
 
-M2 exposes `ExperimentScenario` as the lifecycle boundary for scenario implementations. It provides initialization, start/pause/resume/reset/restart, fixed-step execution, snapshots, trajectories, event draining, and disposal. `ExperimentScenarioRegistry` accepts an opaque M3 configuration and maps an experiment ID to an M2 scenario builder.
+M2 exposes `ExperimentScenario` as the lifecycle boundary for scenario implementations. It provides initialization, start/pause/resume/reset/restart, fixed-step `step()` and real-time `advance(dtSeconds)`, snapshots, trajectories, event draining, and disposal. The advance clock carries fractional frame time forward and caps catch-up at 240 fixed steps per call. `ExperimentScenarioRegistry` accepts an opaque M3 configuration and maps an experiment ID to an M2 scenario builder.
 
 The registry currently contains 25 connected experiment scenarios plus the `sandbox` scenario. The registered IDs are: `horizontal_projectile`, `angled_projectile`, `vertical_throw`, `elevated_projectile`, `falling_object`, `constant_force`, `different_masses`, `opposing_forces`, `frictionless_incline`, `incline_with_friction`, `critical_angle`, `projectile_motion`, `work_done`, `potential_to_kinetic`, `spring_potential`, `elastic_collision`, `inelastic_collision`, `ball_vs_wall`, `uniform_circular_motion`, `rotational_motion`, `torque_and_balance`, `lever_experiment`, `spring_mass_oscillator`, `simple_pendulum`, `damped_oscillation`, `wave_motion`, and `sandbox`.
 
-M2 does not define M3's configuration or result contracts for experiment-specific measurements. The exact M3 contract needed is a discriminated `ExperimentConfiguration` keyed by experiment ID, with validated parameters for body setup, forces, contacts, rotation, constraints, springs, damping, and wave sampling. M3 defines the corresponding `ExperimentResult`; M2 provides snapshots, trajectories, and normalized events for those calculations.
+Build a scenario by registering a builder in `src/physics/scenarios/scenarioRegistry.ts`, constructing bodies and colliders through `VertexPhysics`, then implementing the `ExperimentScenario` lifecycle. Let Rapier state and events supply measurements; do not place bodies at analytical target positions. Every scenario should have a physical or time-based end condition. Revolute joints accept torque in newton-metres and report their measured angle in radians.
 
 ### Public scenario usage
 

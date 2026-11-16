@@ -30,6 +30,15 @@ export class VertexPhysics {
   setForce(objectId: string, force: Vector3): void { this.runtime.setForce(objectId, force); }
   applyTorque(objectId: string, torque: Vector3): void { this.runtime.applyTorque(objectId, torque); }
   createRevoluteJoint(parentId: string, childId: string, axis: Vector3): void { this.runtime.createRevoluteJoint(parentId, childId, axis); }
+  createAnchoredRevoluteJoint(
+    parentId: string,
+    childId: string | null,
+    anchorA: Vector3,
+    anchorB: Vector3,
+    axis: Vector3,
+  ): void {
+    this.runtime.createAnchoredRevoluteJoint(parentId, childId, anchorA, anchorB, axis);
+  }
   applyImpulse(objectId: string, impulse: Vector3): void { this.runtime.applyImpulse(objectId, impulse); }
   start(): void { this.runtime.start(); }
   pause(): void { this.runtime.pause(); }
@@ -50,6 +59,10 @@ export class VertexPhysics {
   on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void { return this.runtime.on(eventType, listener); }
   off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void { this.runtime.off(eventType, listener); }
   getGravity(): Vector3 { return this.runtime.getGravity(); }
+  getFixedTimeStep(): number { return this.runtime.getFixedTimeStep(); }
+  getRevoluteJointAngle(parentId: string, childId: string | null): number | undefined {
+    return this.runtime.getRevoluteJointAngle(parentId, childId);
+  }
   getSimulationTime(): number { return this.runtime.getSimulationTime(); }
   getLifecycle(): SimulationLifecycle { return this.runtime.getLifecycle(); }
   dispose(): void { this.adapter?.dispose(); }
