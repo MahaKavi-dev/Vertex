@@ -75,6 +75,8 @@ export type PhysicsStateListener = (snapshot: PhysicsSnapshot) => void;
 export interface RigidBodyOptions {
   objectId: string;
   type: RigidBodyType;
+  /** Allows scenarios to disable Rapier sleep for slowly accelerated bodies. */
+  canSleep?: boolean;
   /**
    * Additional mass in kilograms. Rapier adds this to any mass contributed by
    * attached colliders, so colliders continue to determine the body's shape.

@@ -34,7 +34,26 @@ unsubscribe();
 
 ## Registered scenarios
 
-VERTEX currently has 25 connected experiment scenarios plus the `sandbox` scenario. The registered IDs are: `horizontal_projectile`, `angled_projectile`, `vertical_throw`, `elevated_projectile`, `falling_object`, `constant_force`, `different_masses`, `opposing_forces`, `frictionless_incline`, `incline_with_friction`, `critical_angle`, `projectile_motion`, `work_done`, `potential_to_kinetic`, `spring_potential`, `elastic_collision`, `inelastic_collision`, `ball_vs_wall`, `uniform_circular_motion`, `rotational_motion`, `torque_and_balance`, `lever_experiment`, `spring_mass_oscillator`, `simple_pendulum`, `damped_oscillation`, `wave_motion`, and `sandbox`.
+VERTEX has 25 connected experiments plus the separate `sandbox` scenario. The
+experiment IDs are: `horizontal_projectile`, `angled_projectile`,
+`vertical_throw`, `elevated_projectile`, `falling_object`, `constant_force`,
+`different_masses`, `opposing_forces`, `frictionless_incline`,
+`incline_with_friction`, `critical_angle`, `work_done`,
+`potential_to_kinetic`, `spring_potential`, `elastic_collision`,
+`inelastic_collision`, `ball_vs_wall`, `uniform_circular_motion`,
+`rotational_motion`, `torque_and_balance`, `lever_experiment`,
+`spring_mass_oscillator`, `simple_pendulum`, `damped_oscillation`, and
+`wave_motion`. `projectile_motion` remains registered as a legacy compatibility
+scenario.
+
+The 14 M2-owned experiments use the projectile, dynamics, incline, and collision
+scenario families. Each family creates bodies and colliders through
+`VertexPhysics`, then measures motion from Rapier snapshots and events. The
+generic compatibility scenarios remain for M3's `work_done`,
+`potential_to_kinetic`, and `spring_potential`, and M4's `uniform_circular_motion`,
+`rotational_motion`, `spring_mass_oscillator`, `simple_pendulum`,
+`damped_oscillation`, `wave_motion`, `torque_and_balance`, and `lever_experiment`.
+Their owners can remove those branches after registering replacements.
 
 Valid lifecycle flow is `EDITING → READY → RUNNING → PAUSED → RUNNING → COMPLETED`. `STOPPED` is terminal until `initialize()` is called again. `reset()` rebuilds the original bodies, velocities, and rotations, clears events, resets time to zero, and returns an initialized runtime to `READY`; `restart()` performs the same reset and immediately starts it. `dispose()` permanently releases the Rapier world. Invalid lifecycle operations and stepping outside `RUNNING` throw clear errors.
 

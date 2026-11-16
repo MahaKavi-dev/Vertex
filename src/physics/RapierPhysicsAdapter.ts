@@ -189,14 +189,14 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
 
   setPosition(objectId: string, position: Vector3): void {
     assertFiniteVector(position, 'position');
-    this.requireDynamicBody(objectId).setTranslation(position, true);
+    this.requireBody(objectId).setTranslation(position, true);
   }
 
   setRotation(objectId: string, rotation: Quaternion): void {
     if (![rotation.x, rotation.y, rotation.z, rotation.w].every(Number.isFinite)) {
       throw new Error('rotation must contain only finite numbers.');
     }
-    this.requireDynamicBody(objectId).setRotation(rotation, true);
+    this.requireBody(objectId).setRotation(rotation, true);
   }
 
   setAngularVelocity(objectId: string, angularVelocity: Vector3): void {
@@ -535,6 +535,9 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   private addBody(world: RAPIER.World, options: RigidBodyOptions): RAPIER.RigidBody {
     const desc = options.type === 'dynamic' ? RAPIER.RigidBodyDesc.dynamic() : RAPIER.RigidBodyDesc.fixed();
     if (options.type === 'dynamic') desc.setCcdEnabled(true);
+    if (options.type === 'dynamic' && options.canSleep !== undefined) {
+      desc.setCanSleep(options.canSleep);
+    }
     const position = options.position ?? origin; const rotation = options.rotation ?? identity;
     desc.setTranslation(position.x, position.y, position.z).setRotation(rotation);
     if (options.mass !== undefined) desc.setAdditionalMass(options.mass);
@@ -563,6 +566,12 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     const body = this.bodies.get(objectId);
     if (!body) throw new Error(`No rigid body exists: ${objectId}`);
     if (!body.isDynamic()) throw new Error(`Rigid body is not dynamic: ${objectId}`);
+    return body;
+  }
+
+  private requireBody(objectId: string): RAPIER.RigidBody {
+    const body = this.bodies.get(objectId);
+    if (!body) throw new Error(`No rigid body exists: ${objectId}`);
     return body;
   }
 

@@ -1,10 +1,9 @@
 import type { ExperimentScenario } from './ExperimentScenario';
 import { ProjectileMotionScenario } from './projectileMotion';
 import type { ProjectileMotionConfig } from '../../modules/physics/types/experiment';
-import {
-  ForceAndInclineScenario,
-  type ForceAndInclineExperimentId,
-} from './forceAndInclineScenarios';
+import { DynamicsScenario, type DynamicsExperimentId } from './dynamicsScenarios';
+import { InclineScenario, type InclineExperimentId } from './inclineScenarios';
+import { CollisionScenario, type CollisionExperimentId } from './collisionScenarios';
 import { GenericPhysicsScenario } from './genericPhysicsScenario';
 import { SandboxScenario } from './sandbox';
 
@@ -38,14 +37,23 @@ export class ExperimentScenarioRegistry {
 
 export const experimentScenarioRegistry = new ExperimentScenarioRegistry();
 
-const forceAndInclineScenarioIds: readonly ForceAndInclineExperimentId[] = [
+const dynamicsScenarioIds: readonly DynamicsExperimentId[] = [
   'falling_object',
   'constant_force',
   'different_masses',
   'opposing_forces',
+];
+
+const inclineScenarioIds: readonly InclineExperimentId[] = [
   'frictionless_incline',
   'incline_with_friction',
   'critical_angle',
+];
+
+const collisionScenarioIds: readonly CollisionExperimentId[] = [
+  'elastic_collision',
+  'inelastic_collision',
+  'ball_vs_wall',
 ];
 
 experimentScenarioRegistry.register('sandbox', (configuration) => new SandboxScenario(configuration as import('../../modules/physics/types/scene').SceneDocument));
@@ -83,9 +91,6 @@ const genericScenarioIds: readonly string[] = [
   'work_done',
   'potential_to_kinetic',
   'spring_potential',
-  'elastic_collision',
-  'inelastic_collision',
-  'ball_vs_wall',
   'uniform_circular_motion',
   'rotational_motion',
   'torque_and_balance',
@@ -102,16 +107,34 @@ for (const experimentId of scenarioIds) {
     (configuration) => {
       if (experimentId === 'projectile_motion' || experimentId === 'horizontal_projectile' || experimentId === 'angled_projectile' || experimentId === 'vertical_throw' || experimentId === 'elevated_projectile') {
         const options = experimentId === 'elevated_projectile'
-          ? { fixedTimeStep: 1 / 120 }
-          : undefined;
+          ? { fixedTimeStep: 1 / 120, experimentId }
+          : { experimentId };
         return new ProjectileMotionScenario(configuration as ProjectileMotionConfig, undefined, options);
       }
-      if (forceAndInclineScenarioIds.includes(experimentId as ForceAndInclineExperimentId)) {
+      if (dynamicsScenarioIds.includes(experimentId as DynamicsExperimentId)) {
         if (configuration === null || typeof configuration !== 'object' || Array.isArray(configuration)) {
           throw new Error(`Invalid ${experimentId} configuration: expected an object.`);
         }
-        return new ForceAndInclineScenario(
-          experimentId as ForceAndInclineExperimentId,
+        return new DynamicsScenario(
+          experimentId as DynamicsExperimentId,
+          configuration as Record<string, unknown>,
+        );
+      }
+      if (inclineScenarioIds.includes(experimentId as InclineExperimentId)) {
+        if (configuration === null || typeof configuration !== 'object' || Array.isArray(configuration)) {
+          throw new Error(`Invalid ${experimentId} configuration: expected an object.`);
+        }
+        return new InclineScenario(
+          experimentId as InclineExperimentId,
+          configuration as Record<string, unknown>,
+        );
+      }
+      if (collisionScenarioIds.includes(experimentId as CollisionExperimentId)) {
+        if (configuration === null || typeof configuration !== 'object' || Array.isArray(configuration)) {
+          throw new Error(`Invalid ${experimentId} configuration: expected an object.`);
+        }
+        return new CollisionScenario(
+          experimentId as CollisionExperimentId,
           configuration as Record<string, unknown>,
         );
       }

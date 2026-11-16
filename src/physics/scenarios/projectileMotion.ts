@@ -11,6 +11,7 @@ export interface ProjectileMotionScenarioOptions {
   fixedTimeStep?: number;
   duration?: number;
   completeOnGroundImpact?: boolean;
+  experimentId?: string;
 }
 
 /**
@@ -23,6 +24,7 @@ export class ProjectileMotionScenario implements ExperimentScenario {
   private events: PhysicsEvent[] = [];
   private readonly config: ProjectileMotionConfig;
   private readonly options: ProjectileMotionScenarioOptions;
+  private readonly experimentId: string;
 
   constructor(
     config: ProjectileMotionConfig,
@@ -32,6 +34,7 @@ export class ProjectileMotionScenario implements ExperimentScenario {
     this.config = { ...config };
     this.physics = physics;
     this.options = { ...options };
+    this.experimentId = options.experimentId ?? 'projectile_motion';
   }
 
   async initialize(): Promise<void> {
@@ -40,18 +43,23 @@ export class ProjectileMotionScenario implements ExperimentScenario {
     }
     this.events = [];
     this.advanceClock.reset();
-    const angle = this.config.launchAngle * Math.PI / 180;
+    const angle = this.launchAngle * Math.PI / 180;
     await this.physics.initialize({
       gravity: { x: 0, y: -this.config.gravity, z: 0 },
       fixedTimeStep: this.options.fixedTimeStep,
       completeOnGroundImpact: this.options.completeOnGroundImpact,
+      maxSimulationDuration: 10_000,
+      worldBoundary: {
+        min: { x: -100_000, y: -20, z: -10_000 },
+        max: { x: 100_000, y: 250_000, z: 10_000 },
+      },
     });
     this.physics.createRigidBody({
       objectId: GROUND_OBJECT_ID, type: 'static', position: { x: 0, y: -1, z: 0 },
     });
     this.physics.createCollider({
       objectId: 'ground-collider', bodyId: GROUND_OBJECT_ID, shape: 'cuboid',
-      dimensions: { x: 5_000, y: 1, z: 5_000 }, restitution: 0, friction: 0.8,
+      dimensions: { x: 100_000, y: 1, z: 100_000 }, restitution: 0, friction: 0.8,
     });
     if (this.config.initialHeight > 0) {
       this.physics.createRigidBody({
@@ -66,7 +74,15 @@ export class ProjectileMotionScenario implements ExperimentScenario {
     }
     this.physics.createRigidBody({
       objectId: PROJECTILE_OBJECT_ID, type: 'dynamic', mass: this.config.mass,
-      position: { x: 0, y: this.config.initialHeight + PROJECTILE_RADIUS, z: 0 },
+      canSleep: false,
+      position: {
+        x: 0,
+        y: this.config.initialHeight + PROJECTILE_RADIUS +
+          (this.experimentId !== 'projectile_motion' &&
+            this.config.initialHeight === 0 &&
+            this.config.initialVelocity > 0 ? 0.01 : 0),
+        z: 0,
+      },
       velocity: {
         x: this.config.initialVelocity * Math.cos(angle),
         y: this.config.initialVelocity * Math.sin(angle), z: 0,
@@ -136,6 +152,7 @@ export class ProjectileMotionScenario implements ExperimentScenario {
   }
 
   private applyAirResistance(): void {
+    if (this.experimentId !== 'projectile_motion') return;
     if (this.config.airResistance === 0) return;
     const velocity = this.projectileState?.velocity;
     if (!velocity) return;
@@ -144,6 +161,12 @@ export class ProjectileMotionScenario implements ExperimentScenario {
       y: -this.config.airResistance * velocity.y,
       z: -this.config.airResistance * velocity.z,
     });
+  }
+
+  private get launchAngle(): number {
+    if (this.experimentId === 'horizontal_projectile') return 0;
+    if (this.experimentId === 'vertical_throw') return 90;
+    return this.config.launchAngle;
   }
 
 }

@@ -5,6 +5,7 @@ import {
   FORCE_PRIMARY_OBJECT_ID,
   FORCE_SECONDARY_OBJECT_ID,
   INCLINE_BLOCK_ID,
+  InclineScenario,
 } from '../../src/physics';
 import { getDefaultConfigForExperiment } from '../../src/modules/experiments/experimentConfigSchemas';
 
@@ -150,32 +151,28 @@ describe('incline scenarios', () => {
     expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
   });
 
-  it('slides at angles above the critical threshold, but not below it', async () => {
+  it('tilts the ramp until the block starts sliding at the critical angle', async () => {
     const base = getDefaultConfigForExperiment('critical_angle');
     const friction = base.staticFriction;
     if (typeof friction !== 'number') throw new Error('Critical angle friction must be a number.');
     const criticalAngle = Math.atan(friction) * 180 / Math.PI;
-    const below = await createScenario('critical_angle', { ...base, angle: criticalAngle - 2 });
-    const belowInitial = below.getState().objects.find((object) => object.objectId === INCLINE_BLOCK_ID)!;
-    below.start();
-    below.step(60);
-    const belowFinal = below.getState().objects.find((object) => object.objectId === INCLINE_BLOCK_ID)!;
-    expect(belowFinal.position).toEqual(belowInitial.position);
-    expect(below.lifecycle).toBe('COMPLETED');
-    expect(below.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
+    const scenario = await createScenario('critical_angle', base);
+    if (!(scenario instanceof InclineScenario)) {
+      throw new Error('critical_angle must use InclineScenario.');
+    }
+    const initial = scenario.getState().objects.find((object) => object.objectId === INCLINE_BLOCK_ID)!;
+    scenario.start();
+    scenario.step(60);
+    expect(scenario.getState().objects.find((object) => object.objectId === INCLINE_BLOCK_ID)!.position)
+      .toEqual(initial.position);
 
-    const above = await createScenario('critical_angle', { ...base, angle: criticalAngle + 2 });
-    const aboveInitial = above.getState().objects.find((object) => object.objectId === INCLINE_BLOCK_ID)!;
-    above.start();
-    above.step(60);
-    const radians = (criticalAngle + 2) * Math.PI / 180;
-    const downhill = { x: Math.cos(radians), y: -Math.sin(radians) };
-    const aboveFinal = above.getState().objects.find((object) => object.objectId === INCLINE_BLOCK_ID)!;
-    const distance = (aboveFinal.position.x - aboveInitial.position.x) * downhill.x
-      + (aboveFinal.position.y - aboveInitial.position.y) * downhill.y;
-    expect(distance).toBeGreaterThan(0.05);
-    expect(above.lifecycle).toBe('COMPLETED');
-    expect(above.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
+    for (let step = 0; step < 3_000 && scenario.lifecycle === 'RUNNING'; step += 1) {
+      scenario.step();
+    }
+
+    expect(scenario.lifecycle).toBe('COMPLETED');
+    expect(Math.abs(scenario.criticalAngleDegrees - criticalAngle)).toBeLessThan(2);
+    expect(scenario.drainEvents().filter((event) => event.type === 'completion')).toHaveLength(1);
   });
 });
 
