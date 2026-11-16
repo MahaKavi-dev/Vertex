@@ -8,83 +8,40 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, leftIcon, rightIcon, className = "", style, id, ...props }, ref) => {
+  ({ label, error, leftIcon, rightIcon, className = "", id, ...props }, ref) => {
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+    const errorId = error && inputId ? `${inputId}-error` : undefined;
+
+    const classes = [
+      "vx-input",
+      leftIcon ? "vx-input--has-left" : "",
+      rightIcon ? "vx-input--has-right" : "",
+      className,
+    ].filter(Boolean).join(" ");
 
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--vx-space-1)", width: "100%" }}>
+      <div className="vx-field">
         {label && (
-          <label
-            htmlFor={inputId}
-            className="vx-caption"
-            style={{ color: "var(--vx-text-muted)", fontWeight: 500 }}
-          >
+          <label htmlFor={inputId} className="vx-caption vx-field-label">
             {label}
           </label>
         )}
 
-        <div
-          style={{
-            position: "relative",
-            display: "flex",
-            alignItems: "center",
-            width: "100%",
-          }}
-        >
-          {leftIcon && (
-            <span
-              style={{
-                position: "absolute",
-                left: "var(--vx-space-3)",
-                color: "var(--vx-text-subtle)",
-                display: "flex",
-                alignItems: "center",
-                pointerEvents: "none",
-              }}
-            >
-              {leftIcon}
-            </span>
-          )}
-
+        <div className="vx-field-control">
+          {leftIcon && <span className="vx-field-icon vx-field-icon--left">{leftIcon}</span>}
           <input
             id={inputId}
             ref={ref}
-            style={{
-              width: "100%",
-              height: "36px",
-              paddingLeft: leftIcon ? "var(--vx-space-8)" : "var(--vx-space-3)",
-              paddingRight: rightIcon ? "var(--vx-space-8)" : "var(--vx-space-3)",
-              background: "var(--vx-surface)",
-              border: `1px solid ${error ? "var(--vx-danger)" : "var(--vx-border)"}`,
-              borderRadius: "var(--vx-radius-sm)",
-              color: "var(--vx-text)",
-              fontSize: "13px",
-              fontFamily: "var(--vx-font-sans)",
-              outline: "none",
-              transition: "border-color 0.15s ease, box-shadow 0.15s ease",
-              ...style,
-            }}
-            className={`vx-input ${className}`}
+            className={classes}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={errorId}
             {...props}
           />
-
-          {rightIcon && (
-            <span
-              style={{
-                position: "absolute",
-                right: "var(--vx-space-3)",
-                color: "var(--vx-text-subtle)",
-                display: "flex",
-                alignItems: "center",
-              }}
-            >
-              {rightIcon}
-            </span>
-          )}
+          {rightIcon && <span className="vx-field-icon vx-field-icon--right">{rightIcon}</span>}
         </div>
 
         {error && (
-          <span className="vx-caption" style={{ color: "var(--vx-danger)" }}>
+          <span id={errorId} className="vx-caption vx-field-error" role="alert">
             {error}
           </span>
         )}

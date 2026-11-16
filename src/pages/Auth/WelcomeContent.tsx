@@ -1,8 +1,53 @@
 import { Link } from "react-router-dom";
-import { Atom, ArrowRight, Gauge, Cpu, Sun, Moon, Play } from "lucide-react";
+import { ArrowRight, Sun, Moon } from "lucide-react";
 import { ScientificAuthBackground } from "../../components/auth/ScientificAuthBackground";
 import { useUIStore } from "../../stores/uiStore";
-import { Button, IconButton, Badge, GlassCard } from "../../components/ui";
+import { Button, IconButton } from "../../components/ui";
+import "./Welcome.css";
+
+/**
+ * Readouts below are the analytical results for the default angled
+ * projectile (20 m/s at 45°, g = 9.81 m/s², launched from the ground).
+ */
+function TrajectoryFigure() {
+  return (
+    <figure className="wl-figure" aria-label="Projectile launched at 20 metres per second and 45 degrees">
+      <div className="wl-figure-head">
+        <strong>Angled projectile</strong>
+        <span>v₀ 20 m/s · θ 45° · g 9.81 m/s²</span>
+      </div>
+
+      <svg className="wl-svg" viewBox="0 0 600 310" role="img" aria-hidden="true">
+        <g className="wl-grid">
+          {[60, 120, 180, 240].map((y) => (
+            <line key={y} x1="40" x2="560" y1={y} y2={y} />
+          ))}
+        </g>
+        <line className="wl-axis" x1="40" x2="560" y1="260" y2="260" />
+        <path className="wl-ghost" d="M40 260 Q300 0 560 260" />
+        <path className="wl-arc" d="M40 260 Q300 0 560 260" />
+
+        <g className="wl-mark wl-mark--apex">
+          <line x1="300" x2="300" y1="130" y2="260" />
+          <circle cx="300" cy="130" r="4" />
+          <text x="312" y="124">apex 10.19 m</text>
+        </g>
+
+        <g className="wl-mark wl-mark--land">
+          <circle cx="560" cy="260" r="4" />
+          <text x="560" y="286" textAnchor="end">range 40.77 m · 2.88 s</text>
+        </g>
+
+        <circle className="wl-ball" r="7" />
+        <text className="wl-tick" x="40" y="280">0</text>
+      </svg>
+
+      <figcaption className="wl-caption">
+        The same equations VERTEX uses to check every simulation result.
+      </figcaption>
+    </figure>
+  );
+}
 
 export function Welcome() {
   const theme = useUIStore((state) => state.theme);
@@ -10,7 +55,6 @@ export function Welcome() {
 
   return (
     <ScientificAuthBackground>
-      {/* PUBLIC NAVBAR */}
       <header
         style={{
           height: "64px",
@@ -24,13 +68,14 @@ export function Welcome() {
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <div
             style={{
-              width: "32px",
-              height: "32px",
+              width: "30px",
+              height: "30px",
               borderRadius: "var(--vx-radius-sm)",
               background: "linear-gradient(135deg, var(--vx-primary), var(--vx-cyan))",
-              color: "#ffffff",
+              color: "#fff",
+              fontFamily: "var(--vx-font-display)",
               fontSize: "15px",
-              fontWeight: 800,
+              fontWeight: 700,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -38,151 +83,65 @@ export function Welcome() {
           >
             V
           </div>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ fontWeight: 700, fontSize: "15px", letterSpacing: "0.5px" }}>VERTEX</span>
-            <span className="vx-caption" style={{ color: "var(--vx-text-subtle)", fontSize: "9px" }}>
-              VIRTUAL LABORATORY
-            </span>
-          </div>
+          <span style={{ fontFamily: "var(--vx-font-display)", fontWeight: 700, fontSize: "16px", letterSpacing: "-0.01em" }}>
+            VERTEX
+          </span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <IconButton
             variant="outline"
             size="sm"
-            icon={theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            icon={theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             onClick={toggleTheme}
           />
-          <Link to="/login" style={{ textDecoration: "none" }}>
-            <Button variant="ghost" size="sm">
-              Log In
-            </Button>
+          <Link to="/login">
+            <Button variant="ghost" size="sm">Log in</Button>
           </Link>
-          <Link to="/signup" style={{ textDecoration: "none" }}>
-            <Button variant="primary" size="sm" icon={<ArrowRight size={14} />}>
-              Get Started
-            </Button>
+          <Link to="/signup">
+            <Button variant="primary" size="sm">Create account</Button>
           </Link>
         </div>
       </header>
 
-      {/* HERO SECTION */}
-      <main
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "var(--vx-space-8) var(--vx-space-6)",
-          maxWidth: "1000px",
-          margin: "0 auto",
-          boxSizing: "border-box",
-          gap: "var(--vx-space-8)",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "var(--vx-space-3)" }}>
-          {/* TECHNICAL HUD TAGS */}
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
-            <Badge variant="primary">3D SIMULATION</Badge>
-            <Badge variant="outline">REAL-TIME PHYSICS</Badge>
-            <Badge variant="outline">INTERACTIVE EXPERIMENTS</Badge>
+      <main className="wl-shell">
+        <section className="wl-hero">
+          <div className="wl-copy">
+            <h1 className="wl-title">Run the experiment, then check the physics.</h1>
+            <p className="wl-lede">
+              Set up a projectile, a pendulum or a collision, watch it run in 3D,
+              and compare what happened with what the equations predict.
+            </p>
+            <div className="wl-actions">
+              <Link to="/signup">
+                <Button variant="primary" size="lg" icon={<ArrowRight size={18} />}>
+                  Start experimenting
+                </Button>
+              </Link>
+              <Link to="/">
+                <Button variant="secondary" size="lg">Try without an account</Button>
+              </Link>
+            </div>
           </div>
 
-          <h1
-            className="vx-display"
-            style={{
-              fontSize: "clamp(28px, 4vw, 42px)",
-              lineHeight: "1.15",
-              color: "var(--vx-text)",
-              maxWidth: "800px",
-              margin: "var(--vx-space-2) 0 0 0",
-            }}
-          >
-            VERTEX Interactive Virtual Laboratory
-          </h1>
+          <TrajectoryFigure />
+        </section>
 
-          <p
-            className="vx-body"
-            style={{
-              color: "var(--vx-text-muted)",
-              maxWidth: "640px",
-              fontSize: "15px",
-              lineHeight: "1.6",
-              margin: 0,
-            }}
-          >
-            High-precision 3D physical simulation platform. Explore rigid body dynamics, projectile kinematics, analytical vector solvers, and real-time telemetry readouts.
-          </p>
-
-          {/* ACTIONS */}
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginTop: "var(--vx-space-4)", flexWrap: "wrap", justifyContent: "center" }}>
-            <Link to="/signup" style={{ textDecoration: "none" }}>
-              <Button variant="primary" size="lg" icon={<ArrowRight size={18} />}>
-                Enter Laboratory
-              </Button>
-            </Link>
-
-            <Link to="/" style={{ textDecoration: "none" }}>
-              <Button variant="secondary" size="lg" icon={<Play size={16} />}>
-                Quick Demo Access
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {/* SCIENTIFIC FEATURE PREVIEWS */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            gap: "var(--vx-space-4)",
-            width: "100%",
-          }}
-        >
-          <GlassCard variant="glass" elevation="sm">
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--vx-space-2)" }}>
-              <div style={{ width: "32px", height: "32px", borderRadius: "var(--vx-radius-sm)", background: "var(--vx-primary-glow)", color: "var(--vx-primary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Atom size={18} />
-              </div>
-              <h3 className="vx-h2" style={{ margin: 0, fontSize: "15px", color: "var(--vx-text)" }}>
-                3D Projectile Kinematics
-              </h3>
-              <p className="vx-body-sm" style={{ margin: 0, color: "var(--vx-text-subtle)", lineHeight: "1.5" }}>
-                Simulate 3D ballistics with dynamic launch angle, initial velocity, height, gravity, and mass configuration.
-              </p>
-            </div>
-          </GlassCard>
-
-          <GlassCard variant="glass" elevation="sm">
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--vx-space-2)" }}>
-              <div style={{ width: "32px", height: "32px", borderRadius: "var(--vx-radius-sm)", background: "rgba(6, 182, 212, 0.15)", color: "var(--vx-cyan)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Cpu size={18} />
-              </div>
-              <h3 className="vx-h2" style={{ margin: 0, fontSize: "15px", color: "var(--vx-text)" }}>
-                Rapier 3D Physics Solver
-              </h3>
-              <p className="vx-body-sm" style={{ margin: 0, color: "var(--vx-text-subtle)", lineHeight: "1.5" }}>
-                High-performance physics engine integration providing continuous collision detection and trajectory calculations.
-              </p>
-            </div>
-          </GlassCard>
-
-          <GlassCard variant="glass" elevation="sm">
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--vx-space-2)" }}>
-              <div style={{ width: "32px", height: "32px", borderRadius: "var(--vx-radius-sm)", background: "rgba(16, 185, 129, 0.15)", color: "var(--vx-emerald)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Gauge size={18} />
-              </div>
-              <h3 className="vx-h2" style={{ margin: 0, fontSize: "15px", color: "var(--vx-text)" }}>
-                Real-Time Telemetry Logs
-              </h3>
-              <p className="vx-body-sm" style={{ margin: 0, color: "var(--vx-text-subtle)", lineHeight: "1.5" }}>
-                Live numerical measurements for flight time, maximum height, total range, landing velocity, and spatial coordinates.
-              </p>
-            </div>
-          </GlassCard>
-        </div>
+        <ul className="wl-points">
+          <li>
+            <h3>25 experiments, 7 topics</h3>
+            <p>From projectile motion and inclines to collisions, rotation and waves.</p>
+          </li>
+          <li>
+            <h3>Live measurements</h3>
+            <p>Position, velocity and acceleration update as the simulation runs, with graphs you can zoom.</p>
+          </li>
+          <li>
+            <h3>Save, compare, explain</h3>
+            <p>Keep your runs, compare two side by side, and ask for a plain-language explanation of the results.</p>
+          </li>
+        </ul>
       </main>
     </ScientificAuthBackground>
   );

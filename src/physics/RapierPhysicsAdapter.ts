@@ -47,6 +47,7 @@ const inverseRotation = (value: Quaternion): Quaternion => ({
 /** Rapier-backed implementation. No UI or application configuration is referenced here. */
 export class RapierPhysicsAdapter implements PhysicsAdapter {
   private world?: RAPIER.World;
+  private eventQueue?: RAPIER.EventQueue;
   private readonly bodies = new Map<string, RAPIER.RigidBody>();
   private readonly colliders = new Map<string, RAPIER.Collider>();
   private readonly bodyDefinitions = new Map<string, RigidBodyOptions>();
@@ -109,6 +110,8 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
       };
     }
     this.buildWorld();
+    this.eventQueue?.free();
+    this.eventQueue = new RAPIER.EventQueue(true);
     this.runtimeFlags.clear();
     this.trajectorySamples.clear();
     this.events = [];
@@ -333,13 +336,11 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     if (this.disposed) throw new Error('Cannot step a disposed physics runtime.');
     if (this.lifecycle !== 'RUNNING') throw new Error(`Cannot step physics lifecycle while ${this.lifecycle}.`);
     const world = this.requireWorld();
-    for (let index = 0; index < steps && this.lifecycle === 'RUNNING'; index += 1) {
-      const previousStates = new Map<string, PhysicsObjectState>();
-      for (const objectId of this.bodies.keys()) {
-        const state = this.getObjectState(objectId);
-        if (state) previousStates.set(objectId, state);
-      }
-      const eventQueue = new RAPIER.EventQueue(true);
+    for (let index = 0; index < steps; index += 1) {
+      const previousVelocities = new Map<string, Vector3>();
+      for (const [objectId, body] of this.bodies) previousVelocities.set(objectId, this.toVector(body.linvel()));
+      const eventQueue = this.eventQueue;
+      if (!eventQueue) throw new Error('Physics event queue is not initialized.');
       world.timestep = this.fixedTimeStep;
       world.step(eventQueue);
       this.simulationTime += this.fixedTimeStep;
@@ -475,6 +476,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
 
   dispose(): void {
     this.disposed = true;
+    this.eventQueue?.free(); this.eventQueue = undefined;
     this.world?.free(); this.world = undefined; this.bodies.clear(); this.colliders.clear(); this.bodyDefinitions.clear();
     this.colliderDefinitions.clear(); this.accelerations.clear(); this.trajectorySamples.clear(); this.events = [];
     this.runtimeFlags.clear(); this.lastForce.clear(); this.lastAcceleration.clear(); this.snapshotListeners.clear(); this.listeners.clear();

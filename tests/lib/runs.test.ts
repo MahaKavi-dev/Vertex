@@ -55,19 +55,22 @@ describe('runs.ts persistence service', () => {
 
     expect(run).toEqual(mockRun);
     expect(mockFrom).toHaveBeenCalledWith('experiment_runs');
-    expect(mockInsert).toHaveBeenCalledWith({
+    expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({
       experiment_id: 'exp-456',
       status: 'COMPLETED',
       input_data: { angle: 45, initialVelocity: 20 },
       result_data: { range: 40.8, flightTime: 2.88 },
-    });
+      started_at: expect.any(String),
+      completed_at: expect.any(String),
+    }));
   });
 
   it('fetches all saved runs ordered by created_at descending', async () => {
-    const mockOrder = vi.fn().mockResolvedValue({
+    const mockRange = vi.fn().mockResolvedValue({
       data: [mockRun],
       error: null,
     });
+    const mockOrder = vi.fn().mockReturnValue({ range: mockRange });
     const mockSelect = vi.fn().mockReturnValue({
       order: mockOrder,
     });
@@ -79,13 +82,12 @@ describe('runs.ts persistence service', () => {
     expect(runs).toEqual([mockRun]);
     expect(mockFrom).toHaveBeenCalledWith('experiment_runs');
     expect(mockOrder).toHaveBeenCalledWith('created_at', { ascending: false });
+    expect(mockRange).toHaveBeenCalledWith(0, 499);
   });
 
   it('fetches runs filtered by experimentId', async () => {
-    const mockOrder = vi.fn().mockResolvedValue({
-      data: [mockRun],
-      error: null,
-    });
+    const mockRange = vi.fn().mockResolvedValue({ data: [mockRun], error: null });
+    const mockOrder = vi.fn().mockReturnValue({ range: mockRange });
     const mockEq = vi.fn().mockReturnValue({
       order: mockOrder,
     });
@@ -99,6 +101,7 @@ describe('runs.ts persistence service', () => {
 
     expect(runs).toEqual([mockRun]);
     expect(mockEq).toHaveBeenCalledWith('experiment_id', 'exp-456');
+    expect(mockRange).toHaveBeenCalledWith(0, 499);
   });
 
   it('fetches a single run by its ID', async () => {

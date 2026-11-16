@@ -1,0 +1,62 @@
+/* VERTEX UI primitives */
+.vx-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--vx-space-2); font-family: var(--vx-font-sans); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; border: 1px solid transparent; transition: background var(--vx-dur-fast) var(--vx-ease), border-color var(--vx-dur-fast) var(--vx-ease), color var(--vx-dur-fast) var(--vx-ease), transform var(--vx-dur-fast) var(--vx-ease); }
+.vx-button:disabled { cursor: not-allowed; opacity: 0.5; }
+.vx-button:not(:disabled):active { transform: translateY(1px); }
+.vx-button--sm { height: 28px; padding: 0 var(--vx-space-3); font-size: 12px; border-radius: var(--vx-radius-sm); }
+.vx-button--md { height: 36px; padding: 0 var(--vx-space-4); font-size: 13.5px; border-radius: var(--vx-radius-sm); }
+.vx-button--lg { height: 44px; padding: 0 var(--vx-space-6); font-size: 15px; border-radius: var(--vx-radius-md); }
+.vx-button--primary { background: var(--vx-primary); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,0.18) inset, 0 1px 2px rgba(0,0,0,0.25); }
+.vx-button--primary:not(:disabled):hover { background: var(--vx-primary-hover); }
+.vx-button--secondary { background: var(--vx-surface-elevated); color: var(--vx-text); border-color: var(--vx-border); }
+.vx-button--secondary:not(:disabled):hover { border-color: color-mix(in srgb, var(--vx-primary) 50%, var(--vx-border)); }
+.vx-button--outline { background: transparent; color: var(--vx-text); border-color: var(--vx-border); }
+.vx-button--outline:not(:disabled):hover { border-color: var(--vx-primary); color: var(--vx-primary); background: var(--vx-primary-glow); }
+.vx-button--ghost { background: transparent; color: var(--vx-text-muted); }
+.vx-button--ghost:not(:disabled):hover { color: var(--vx-text); background: color-mix(in srgb, var(--vx-text) 7%, transparent); }
+.vx-button--danger { background: var(--vx-danger); color: #fff; }
+.vx-button--danger:not(:disabled):hover { filter: brightness(1.08); }
+.vx-button-icon { display: inline-flex; }
+
+.vx-icon-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; border-radius: var(--vx-radius-sm); border: 1px solid transparent; transition: background var(--vx-dur-fast) var(--vx-ease), border-color var(--vx-dur-fast) var(--vx-ease), color var(--vx-dur-fast) var(--vx-ease), transform var(--vx-dur-fast) var(--vx-ease); }
+.vx-icon-button:disabled { cursor: not-allowed; opacity: 0.5; }
+.vx-icon-button:not(:disabled):active { transform: translateY(1px); }
+.vx-icon-button--sm { width: 28px; height: 28px; }
+.vx-icon-button--md { width: 34px; height: 34px; }
+.vx-icon-button--lg { width: 40px; height: 40px; }
+.vx-icon-button--primary { background: var(--vx-primary); color: #fff; }
+.vx-icon-button--primary:not(:disabled):hover { background: var(--vx-primary-hover); }
+.vx-icon-button--secondary { background: var(--vx-surface-elevated); color: var(--vx-text); border-color: var(--vx-border); }
+.vx-icon-button--outline { background: transparent; color: var(--vx-text); border-color: var(--vx-border); }
+.vx-icon-button--secondary:not(:disabled):hover, .vx-icon-button--outline:not(:disabled):hover { border-color: var(--vx-primary); color: var(--vx-primary); background: var(--vx-primary-glow); }
+.vx-icon-button--ghost { background: transparent; color: var(--vx-text-muted); }
+.vx-icon-button--ghost:not(:disabled):hover { color: var(--vx-text); background: color-mix(in srgb, var(--vx-text) 7%, transparent); }
+
+.vx-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--vx-radius-full); font-family: var(--vx-font-sans); font-size: 11px; font-weight: 600; line-height: 14px; border: 1px solid var(--vx-border); }
+.vx-badge--default { background: var(--vx-surface-elevated); color: var(--vx-text-secondary); }
+.vx-badge--primary { background: var(--vx-primary-glow); color: var(--vx-primary); border-color: color-mix(in srgb, var(--vx-primary) 55%, transparent); }
+.vx-badge--success { background: color-mix(in srgb, var(--vx-emerald) 14%, transparent); color: var(--vx-emerald); border-color: color-mix(in srgb, var(--vx-emerald) 55%, transparent); }
+.vx-badge--warning { background: color-mix(in srgb, var(--vx-amber) 14%, transparent); color: var(--vx-amber); border-color: color-mix(in srgb, var(--vx-amber) 55%, transparent); }
+.vx-badge--danger { background: color-mix(in srgb, var(--vx-danger) 14%, transparent); color: var(--vx-danger); border-color: color-mix(in srgb, var(--vx-danger) 55%, transparent); }
+.vx-badge--outline { background: transparent; color: var(--vx-text-muted); }
+
+.vx-glass-card { border-radius: var(--vx-radius-lg); padding: var(--vx-space-4); transition: border-color var(--vx-dur) var(--vx-ease), box-shadow var(--vx-dur) var(--vx-ease); }
+.vx-glass-card--glass { background: var(--vx-glass-bg); border: 1px solid var(--vx-glass-border); backdrop-filter: var(--vx-glass-blur); -webkit-backdrop-filter: var(--vx-glass-blur); }
+.vx-glass-card--solid { background: var(--vx-surface); border: 1px solid var(--vx-border); }
+.vx-glass-card--sm { box-shadow: var(--vx-shadow-sm); }
+.vx-glass-card--md { box-shadow: var(--vx-shadow-md); }
+.vx-glass-card--lg { box-shadow: var(--vx-shadow-lg); }
+
+.vx-field { display: flex; flex-direction: column; gap: var(--vx-space-1); width: 100%; }
+.vx-field-label { color: var(--vx-text-muted); font-weight: 500; }
+.vx-field-control { position: relative; display: flex; align-items: center; width: 100%; }
+.vx-field-icon { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; color: var(--vx-text-subtle); pointer-events: none; }
+.vx-field-icon--left { left: var(--vx-space-3); }
+.vx-field-icon--right { right: var(--vx-space-3); }
+.vx-input { width: 100%; height: 38px; padding: 0 var(--vx-space-3); background: var(--vx-surface-subtle); border: 1px solid var(--vx-border); border-radius: var(--vx-radius-sm); color: var(--vx-text); font-size: 13.5px; font-family: var(--vx-font-sans); outline: none; transition: border-color var(--vx-dur-fast) var(--vx-ease), background var(--vx-dur-fast) var(--vx-ease); }
+.vx-input::placeholder { color: var(--vx-text-subtle); }
+.vx-input:hover { border-color: color-mix(in srgb, var(--vx-primary) 35%, var(--vx-border)); }
+.vx-input:focus { background: var(--vx-surface); border-color: var(--vx-border-focus); }
+.vx-input[aria-invalid="true"] { border-color: var(--vx-danger); }
+.vx-input--has-left { padding-left: 38px; }
+.vx-input--has-right { padding-right: 38px; }
+.vx-field-error { color: var(--vx-danger); }

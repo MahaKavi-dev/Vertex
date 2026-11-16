@@ -45,8 +45,22 @@ export const extractMaximumHeightFromSimulation = (
 export const extractMaximumRangeFromSimulation = (
   snapshots: readonly SimulationSnapshot[],
   initialHeight: number,
+  events: readonly SimulationEvent[] = [],
 ): { value: number; snapshotIndex: number } | undefined => {
   if (snapshots.length === 0) return undefined;
+
+  const landing = events.find((event) => event.type === "landing");
+  if (landing) {
+    const eventDistance = landing.data?.distance;
+    if (typeof eventDistance === "number" && Number.isFinite(eventDistance)) {
+      const snapshotIndex = snapshots.reduce((nearest, snapshot, index) =>
+        Math.abs(snapshot.time - landing.time) < Math.abs(snapshots[nearest].time - landing.time) ? index : nearest, 0);
+      return { value: eventDistance, snapshotIndex };
+    }
+    const snapshotIndex = snapshots.reduce((nearest, snapshot, index) =>
+      Math.abs(snapshot.time - landing.time) < Math.abs(snapshots[nearest].time - landing.time) ? index : nearest, 0);
+    return { value: snapshots[snapshotIndex].distance, snapshotIndex };
+  }
 
   let maxRange = 0;
   let rangeIndex = 0;
@@ -172,7 +186,7 @@ export const extractMeasurementsFromSimulation = (
   const { snapshots } = timeSeries;
 
   const maxHeight = extractMaximumHeightFromSimulation(snapshots);
-  const maxRange = extractMaximumRangeFromSimulation(snapshots, initialHeight);
+  const maxRange = extractMaximumRangeFromSimulation(snapshots, initialHeight, timeSeries.events);
   const flightTime = extractFlightTimeFromSimulation(snapshots, initialHeight, timeSeries.events);
   const maxVelocity = extractMaximumVelocityFromSimulation(snapshots);
 
@@ -233,14 +247,14 @@ export function extractGenericMeasurementsFromSimulation(
 
   const initialHeight = (config.initialHeight as number) ?? 0;
   const maxHeight = extractMaximumHeightFromSimulation(snapshots);
-  const maxRange = extractMaximumRangeFromSimulation(snapshots, initialHeight);
+  const maxRange = extractMaximumRangeFromSimulation(snapshots, initialHeight, timeSeries.events);
   const flightTime = extractFlightTimeFromSimulation(snapshots, initialHeight, timeSeries.events);
   const maxVelocity = extractMaximumVelocityFromSimulation(snapshots);
   const maxAccel = extractMaximumAccelerationFromSimulation(snapshots);
   const lastSnapshot = snapshots[snapshots.length - 1];
 
   return analytical.map((item) => {
-    let simValue = item.value;
+    let simValue: number | undefined;
     let occurredAt = lastSnapshot.time;
     let snapshotIndex = snapshots.length - 1;
 
@@ -276,14 +290,14 @@ export function extractGenericMeasurementsFromSimulation(
         break;
 
       default:
-        simValue = item.value;
+        simValue = undefined;
         break;
     }
 
     return {
       id: item.id,
       label: item.label,
-      value: Number.isFinite(simValue) ? simValue : item.value,
+      value: simValue ?? Number.NaN,
       unit: item.unit,
       occurredAt,
       snapshotIndex,

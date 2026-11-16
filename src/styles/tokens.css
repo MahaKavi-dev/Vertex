@@ -1,44 +1,39 @@
 /* =========================================================
-   VERTEX DESIGN SYSTEM — TOKENS & UTILITIES (PHASE 1)
+   VERTEX DESIGN SYSTEM — TOKENS (v2)
+   Direction: precise lab instrument. Quiet surfaces, one
+   signal colour for live readouts, real monospace for data.
    ========================================================= */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
+@import "./polish.css";
 
 :root {
-  /* =========================================================
-     1. COLOR PALETTE — DARK THEME (DEFAULT)
-     ========================================================= */
-  --vx-bg: #030712;
-  --vx-surface-subtle: #0b0f19;
-  --vx-surface: #111827;
-  --vx-surface-elevated: #1f2937;
+  --vx-bg: #060a13;
+  --vx-surface-subtle: #0b1120;
+  --vx-surface: #101828;
+  --vx-surface-elevated: #172033;
 
-  /* Accents */
   --vx-primary: #3b82f6;
-  --vx-primary-hover: #2563eb;
-  --vx-primary-glow: rgba(59, 130, 246, 0.25);
-  --vx-cyan: #06b6d4;
-  --vx-emerald: #10b981;
-  --vx-amber: #f59e0b;
-  --vx-danger: #ef4444;
+  --vx-primary-hover: #2f6fe0;
+  --vx-primary-glow: rgba(59, 130, 246, 0.2);
+  --vx-cyan: #22b8cf;
+  --vx-emerald: #12b981;
+  --vx-amber: #f5b83d;
+  --vx-signal: #f5b83d;
+  --vx-danger: #ef4a4a;
 
-  /* Borders */
-  --vx-border: #1f2937;
-  --vx-border-subtle: #111827;
-  --vx-border-focus: #3b82f6;
+  --vx-border: #1d283d;
+  --vx-border-subtle: #141d2f;
+  --vx-border-focus: #5b9bff;
 
-  /* Typography Colors */
-  --vx-text: #f9fafb;
-  --vx-text-secondary: #e5e7eb;
-  --vx-text-muted: #9ca3af;
-  --vx-text-subtle: #6b7280;
+  --vx-text: #f3f6fb;
+  --vx-text-secondary: #dbe2ee;
+  --vx-text-muted: #98a4b8;
+  --vx-text-subtle: #6b778c;
 
-  /* Glassmorphism */
-  --vx-glass-bg: rgba(17, 24, 39, 0.75);
-  --vx-glass-border: rgba(255, 255, 255, 0.08);
-  --vx-glass-blur: blur(12px);
+  --vx-glass-bg: rgba(16, 24, 40, 0.78);
+  --vx-glass-border: rgba(255, 255, 255, 0.07);
+  --vx-glass-blur: blur(14px);
 
-  /* =========================================================
-     2. SPACING SYSTEM (4px Grid)
-     ========================================================= */
   --vx-space-1: 4px;
   --vx-space-2: 8px;
   --vx-space-3: 12px;
@@ -47,34 +42,27 @@
   --vx-space-8: 32px;
   --vx-space-12: 48px;
 
-  /* =========================================================
-     3. RADIUS SYSTEM
-     ========================================================= */
   --vx-radius-sm: 6px;
-  --vx-radius-md: 10px;
-  --vx-radius-lg: 16px;
+  --vx-radius-md: 8px;
+  --vx-radius-lg: 14px;
   --vx-radius-full: 9999px;
 
-  /* =========================================================
-     4. ELEVATION / SHADOW SYSTEM
-     ========================================================= */
-  --vx-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
-  --vx-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.25), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
-  --vx-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.35), 0 4px 6px -4px rgba(0, 0, 0, 0.2);
-  --vx-shadow-panel: 0 8px 30px rgba(0, 0, 0, 0.35);
+  --vx-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --vx-shadow-md: 0 4px 10px -2px rgba(0, 0, 0, 0.35);
+  --vx-shadow-lg: 0 14px 28px -8px rgba(0, 0, 0, 0.5);
+  --vx-shadow-panel: 0 10px 32px rgba(0, 0, 0, 0.4);
 
-  /* =========================================================
-     5. TYPOGRAPHY FONTS
-     ========================================================= */
-  --vx-font-sans: "Geist", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --vx-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --vx-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --vx-dur-fast: 120ms;
+  --vx-dur: 200ms;
 
-  /* Focus Ring */
+  --vx-font-display: "Bricolage Grotesque", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --vx-font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --vx-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
   --vx-focus-ring: 0 0 0 2px var(--vx-bg), 0 0 0 4px var(--vx-border-focus);
 
-  /* =========================================================
-     LEGACY ALIASES (Backward Compatibility with existing code)
-     ========================================================= */
+  /* Legacy aliases */
   --vertex-bg: var(--vx-bg);
   --vertex-surface: var(--vx-surface-subtle);
   --vertex-surface-2: var(--vx-surface);
@@ -86,7 +74,7 @@
   --vertex-text-muted: var(--vx-text-muted);
   --vertex-text-subtle: var(--vx-text-subtle);
   --vertex-blue: var(--vx-primary);
-  --vertex-blue-light: #60a5fa;
+  --vertex-blue-light: #6aa6ff;
   --vertex-panel-bg: var(--vx-surface-subtle);
   --vertex-panel-header: var(--vx-surface);
   --vertex-input-bg: var(--vx-surface);
@@ -94,58 +82,50 @@
   --vertex-warning: var(--vx-amber);
   --vertex-danger: var(--vx-danger);
   --vertex-workspace-bg: var(--vx-bg);
-  --vertex-ground: #111827;
+  --vertex-ground: #111b2e;
   --vertex-grid: #1e293b;
   --vertex-grid-section: #334155;
   --vertex-axis: #64748b;
-  --vertex-measurement-bg: rgba(17, 24, 39, 0.92);
+  --vertex-measurement-bg: rgba(16, 24, 40, 0.92);
   --vertex-shadow: var(--vx-shadow-panel);
 }
 
-/* =========================================================
-   LIGHT THEME TOKENS
-   ========================================================= */
 html[data-theme="light"] {
-  --vx-bg: #f8fafc;
-  --vx-surface-subtle: #f1f5f9;
+  --vx-bg: #f3f5f9;
+  --vx-surface-subtle: #eaeef5;
   --vx-surface: #ffffff;
   --vx-surface-elevated: #ffffff;
 
-  /* Accents */
   --vx-primary: #2563eb;
-  --vx-primary-hover: #1d4ed8;
-  --vx-primary-glow: rgba(37, 99, 235, 0.15);
-  --vx-cyan: #0284c7;
-  --vx-emerald: #059669;
-  --vx-amber: #d97706;
-  --vx-danger: #dc2626;
+  --vx-primary-hover: #1d4fd0;
+  --vx-primary-glow: rgba(37, 99, 235, 0.12);
+  --vx-cyan: #0a8ca6;
+  --vx-emerald: #079669;
+  --vx-amber: #b7791f;
+  --vx-signal: #b7791f;
+  --vx-danger: #d32f2f;
 
-  /* Borders */
-  --vx-border: #e2e8f0;
-  --vx-border-subtle: #cbd5e1;
+  --vx-border: #dbe2ee;
+  --vx-border-subtle: #e6ebf3;
   --vx-border-focus: #2563eb;
 
-  /* Typography Colors */
-  --vx-text: #0f172a;
-  --vx-text-secondary: #334155;
-  --vx-text-muted: #475569;
-  --vx-text-subtle: #64748b;
+  --vx-text: #0e1626;
+  --vx-text-secondary: #2b3850;
+  --vx-text-muted: #4a586f;
+  --vx-text-subtle: #66758d;
 
-  /* Glassmorphism */
-  --vx-glass-bg: rgba(255, 255, 255, 0.85);
-  --vx-glass-border: rgba(0, 0, 0, 0.08);
+  --vx-glass-bg: rgba(255, 255, 255, 0.86);
+  --vx-glass-border: rgba(14, 22, 38, 0.08);
 
-  /* Shadows */
-  --vx-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-  --vx-shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.06);
-  --vx-shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.12), 0 4px 6px -4px rgba(15, 23, 42, 0.08);
-  --vx-shadow-panel: 0 8px 30px rgba(15, 23, 42, 0.08);
+  --vx-shadow-sm: 0 1px 2px rgba(14, 22, 38, 0.06);
+  --vx-shadow-md: 0 4px 10px -2px rgba(14, 22, 38, 0.1);
+  --vx-shadow-lg: 0 14px 28px -8px rgba(14, 22, 38, 0.16);
+  --vx-shadow-panel: 0 10px 32px rgba(14, 22, 38, 0.1);
 
-  /* Legacy Aliases in Light Mode */
   --vertex-bg: var(--vx-bg);
   --vertex-surface: var(--vx-surface);
   --vertex-surface-2: var(--vx-surface-subtle);
-  --vertex-surface-3: #e2e8f0;
+  --vertex-surface-3: #dde4ef;
   --vertex-border: var(--vx-border);
   --vertex-border-soft: var(--vx-border-subtle);
   --vertex-text: var(--vx-text);
@@ -157,141 +137,39 @@ html[data-theme="light"] {
   --vertex-panel-bg: var(--vx-surface);
   --vertex-panel-header: var(--vx-surface-subtle);
   --vertex-input-bg: var(--vx-surface-subtle);
-  --vertex-success: var(--vx-emerald);
-  --vertex-warning: var(--vx-amber);
-  --vertex-danger: var(--vx-danger);
-  --vertex-workspace-bg: #f1f5f9;
-  --vertex-ground: #e2e8f0;
-  --vertex-grid: #cbd5e1;
+  --vertex-workspace-bg: #eef2f8;
+  --vertex-ground: #dfe6f1;
+  --vertex-grid: #c9d3e2;
   --vertex-grid-section: #94a3b8;
-  --vertex-axis: #64748b;
   --vertex-measurement-bg: rgba(255, 255, 255, 0.95);
-  --vertex-shadow: var(--vx-shadow-panel);
 }
 
-/* =========================================================
-   TYPOGRAPHY UTILITY CLASSES
-   ========================================================= */
-.vx-display {
-  font-family: var(--vx-font-sans);
-  font-size: clamp(26px, 2.2vw, 32px);
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
+.vx-display { font-family: var(--vx-font-display); font-size: clamp(28px, 2.4vw, 34px); line-height: 1.12; font-weight: 700; letter-spacing: -0.025em; }
+.vx-h1 { font-family: var(--vx-font-display); font-size: clamp(18px, 1.5vw, 20px); line-height: 1.25; font-weight: 700; letter-spacing: -0.015em; }
+.vx-h2 { font-family: var(--vx-font-sans); font-size: 16px; line-height: 1.3; font-weight: 600; }
+.vx-body { font-family: var(--vx-font-sans); font-size: 14px; line-height: 1.5; }
+.vx-body-sm { font-family: var(--vx-font-sans); font-size: 12.5px; line-height: 1.45; }
+.vx-caption { font-family: var(--vx-font-sans); font-size: 11.5px; line-height: 1.35; font-weight: 500; }
+.vx-telemetry { font-family: var(--vx-font-mono); font-size: 11.5px; line-height: 1.35; font-weight: 500; font-variant-numeric: tabular-nums; }
 
-.vx-h1 {
-  font-family: var(--vx-font-sans);
-  font-size: clamp(18px, 1.5vw, 20px);
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
+.vx-glass { background: var(--vx-glass-bg); backdrop-filter: var(--vx-glass-blur); -webkit-backdrop-filter: var(--vx-glass-blur); border: 1px solid var(--vx-glass-border); box-shadow: var(--vx-shadow-md); }
+.vx-card { background: var(--vx-surface); border: 1px solid var(--vx-border); border-radius: var(--vx-radius-md); box-shadow: var(--vx-shadow-sm); transition: border-color var(--vx-dur) var(--vx-ease), box-shadow var(--vx-dur) var(--vx-ease); }
+.vx-card:hover { border-color: color-mix(in srgb, var(--vx-primary) 45%, var(--vx-border)); }
 
-.vx-h2 {
-  font-family: var(--vx-font-sans);
-  font-size: 16px;
-  line-height: 1.3;
-  font-weight: 600;
-}
-
-.vx-body {
-  font-family: var(--vx-font-sans);
-  font-size: 14px;
-  line-height: 1.45;
-  font-weight: 400;
-}
-
-.vx-body-sm {
-  font-family: var(--vx-font-sans);
-  font-size: 12.5px;
-  line-height: 1.4;
-  font-weight: 400;
-}
-
-.vx-caption {
-  font-family: var(--vx-font-sans);
-  font-size: 11px;
-  line-height: 1.35;
-  font-weight: 500;
-}
-
-.vx-telemetry {
-  font-family: var(--vx-font-mono);
-  font-size: 11.5px;
-  line-height: 1.35;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-/* =========================================================
-   SURFACE & GLASS UTILITY CLASSES
-   ========================================================= */
-.vx-glass {
-  background: var(--vx-glass-bg);
-  backdrop-filter: var(--vx-glass-blur);
-  -webkit-backdrop-filter: var(--vx-glass-blur);
-  border: 1px solid var(--vx-glass-border);
-  box-shadow: var(--vx-shadow-md);
-}
-
-.vx-card {
-  background: var(--vx-surface);
-  border: 1px solid var(--vx-border);
-  border-radius: var(--vx-radius-md);
-  box-shadow: var(--vx-shadow-sm);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-}
-
-.vx-card:hover {
-  border-color: var(--vx-border-focus);
-}
-
-/* Accessibility Focus State */
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
   outline: none !important;
   box-shadow: var(--vx-focus-ring) !important;
 }
 
-/* =========================================================
-   GLOBAL APPLICATION SHELL & RESPONSIVE RULES
-   ========================================================= */
+* { scrollbar-width: thin; scrollbar-color: var(--vx-border) transparent; }
+
 @media (max-width: 768px) {
-  .vx-mobile-menu-trigger {
-    display: flex !important;
-  }
-
-  .vx-sidebar {
-    position: fixed !important;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    z-index: 100 !important;
-    width: 255px !important;
-    transform: translateX(-100%);
-    box-shadow: var(--vx-shadow-lg);
-  }
-
-  .vx-sidebar.vx-sidebar-mobile-open {
-    transform: translateX(0) !important;
-  }
-
-  .vx-search-box kbd {
-    display: none !important;
-  }
+  .vx-mobile-menu-trigger { display: flex !important; }
+  .vx-sidebar { position: fixed !important; top: 0; left: 0; bottom: 0; z-index: 100 !important; width: 255px !important; transform: translateX(-100%); box-shadow: var(--vx-shadow-lg); }
+  .vx-sidebar.vx-sidebar-mobile-open { transform: translateX(0) !important; }
+  .vx-search-box kbd { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

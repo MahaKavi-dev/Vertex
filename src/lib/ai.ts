@@ -66,7 +66,8 @@ export async function generateAIExplanation(
 
 /**
  * Invokes the ai-scene Supabase Edge Function to generate scene JSON from a user prompt.
- * Note: Validation and sanitization happens on the client using M3's sanitizeAiScene.
+ * The Edge Function validates the returned document against the canonical v1 schema;
+ * the client normalizes legacy v2 scenes only when they contain no unsupported joints.
  */
 export async function generateScene(prompt: string): Promise<unknown> {
   const trimmed = prompt.trim();

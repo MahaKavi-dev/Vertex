@@ -5,6 +5,7 @@ import {
   getExperimentById,
   updateExperiment,
   deleteExperiment,
+  normalizeSandboxScene,
   type SavedExperiment,
 } from '../../src/lib/experiments';
 
@@ -21,6 +22,27 @@ vi.mock('../../src/lib/supabase', () => ({
     from: mockFrom,
   },
 }));
+
+
+describe('sandbox scene schema normalization', () => {
+  const object = {
+    id: 'ball-1', type: 'ball', position: [0, 2, 0], rotation: [0, 0, 0],
+    size: [1, 1, 1], mass: 2, isStatic: false, friction: 0.5,
+    restitution: 0.4, initialVelocity: [0, 0, 0], color: '#ffffff',
+  };
+
+  it('accepts v1 scenes unchanged', () => {
+    const scene = { version: 1, gravity: 9.81, objects: [object] };
+    expect(normalizeSandboxScene(scene)).toEqual(scene);
+  });
+
+  it('migrates legacy v2 scenes only when they contain no joints', () => {
+    expect(normalizeSandboxScene({ version: 2, gravity: 9.81, objects: [object], joints: [] }))
+      .toEqual({ version: 1, gravity: 9.81, objects: [object] });
+    expect(normalizeSandboxScene({ version: 2, gravity: 9.81, objects: [object], joints: [{ id: 'joint-1' }] }))
+      .toBeNull();
+  });
+});
 
 describe('experiments.ts generic experiment persistence', () => {
   beforeEach(() => {
@@ -164,7 +186,9 @@ describe('experiments.ts generic experiment persistence', () => {
 
     mockFrom.mockReturnValue({
       select: vi.fn().mockReturnValue({
-        order: vi.fn().mockResolvedValue({ data: savedList, error: null }),
+        order: vi.fn().mockReturnValue({
+          range: vi.fn().mockResolvedValue({ data: savedList, error: null }),
+        }),
       }),
     });
 
