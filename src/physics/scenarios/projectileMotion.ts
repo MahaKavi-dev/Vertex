@@ -1,7 +1,7 @@
 import type { ProjectileMotionConfig } from '../../modules/physics/types/experiment';
 import { VertexPhysics } from '../VertexPhysics';
 import type { PhysicsEvent, PhysicsObjectState, PhysicsSnapshot, SimulationLifecycle } from '../types';
-import type { ExperimentScenario } from './ExperimentScenario';
+import { ScenarioAdvanceClock, type ExperimentScenario } from './ExperimentScenario';
 
 export const PROJECTILE_OBJECT_ID = 'projectile';
 const GROUND_OBJECT_ID = 'ground';
@@ -11,6 +11,7 @@ export interface ProjectileMotionScenarioOptions {
   fixedTimeStep?: number;
   duration?: number;
   completeOnGroundImpact?: boolean;
+  experimentId?: string;
 }
 
 /**
@@ -19,10 +20,11 @@ export interface ProjectileMotionScenarioOptions {
  */
 export class ProjectileMotionScenario implements ExperimentScenario {
   readonly physics: VertexPhysics;
+  private readonly advanceClock = new ScenarioAdvanceClock();
   private events: PhysicsEvent[] = [];
-  private landingEmitted = false;
   private readonly config: ProjectileMotionConfig;
   private readonly options: ProjectileMotionScenarioOptions;
+  private readonly experimentId: string;
 
   constructor(
     config: ProjectileMotionConfig,
@@ -32,6 +34,7 @@ export class ProjectileMotionScenario implements ExperimentScenario {
     this.config = { ...config };
     this.physics = physics;
     this.options = { ...options };
+    this.experimentId = options.experimentId ?? 'projectile_motion';
   }
 
   async initialize(): Promise<void> {
@@ -39,22 +42,30 @@ export class ProjectileMotionScenario implements ExperimentScenario {
       throw new Error('duration must be a finite number greater than zero.');
     }
     this.events = [];
-    this.landingEmitted = false;
-    const angle = this.config.launchAngle * Math.PI / 180;
+    this.advanceClock.reset();
+    const angle = this.launchAngle * Math.PI / 180;
     await this.physics.initialize({
       gravity: { x: 0, y: -this.config.gravity, z: 0 },
       fixedTimeStep: this.options.fixedTimeStep,
+      completeOnGroundImpact: this.options.completeOnGroundImpact,
+      maxSimulationDuration: 10_000,
+      worldBoundary: {
+        min: { x: -100_000, y: -20, z: -10_000 },
+        max: { x: 100_000, y: 250_000, z: 10_000 },
+      },
     });
     this.physics.createRigidBody({
-      objectId: GROUND_OBJECT_ID, type: 'static', position: { x: 0, y: -0.05, z: 0 },
+      objectId: GROUND_OBJECT_ID, type: 'static', position: { x: 0, y: -1, z: 0 },
     });
     this.physics.createCollider({
       objectId: 'ground-collider', bodyId: GROUND_OBJECT_ID, shape: 'cuboid',
-      dimensions: { x: 1_000, y: 0.05, z: 1_000 }, restitution: 0, friction: 0.8,
+      dimensions: { x: 100_000, y: 1, z: 100_000 }, restitution: 0, friction: 0.8,
     });
     if (this.config.initialHeight > 0) {
       this.physics.createRigidBody({
-        objectId: 'platform', type: 'static', position: { x: -1.05, y: this.config.initialHeight / 2, z: 0 },
+        objectId: 'platform',
+        type: 'static',
+        position: { x: -(1 + PROJECTILE_RADIUS + 0.05), y: this.config.initialHeight / 2, z: 0 },
       });
       this.physics.createCollider({
         objectId: 'platform-collider', bodyId: 'platform', shape: 'cuboid',
@@ -63,7 +74,15 @@ export class ProjectileMotionScenario implements ExperimentScenario {
     }
     this.physics.createRigidBody({
       objectId: PROJECTILE_OBJECT_ID, type: 'dynamic', mass: this.config.mass,
-      position: { x: 0, y: this.config.initialHeight + PROJECTILE_RADIUS, z: 0 },
+      canSleep: false,
+      position: {
+        x: 0,
+        y: this.config.initialHeight + PROJECTILE_RADIUS +
+          (this.experimentId !== 'projectile_motion' &&
+            this.config.initialHeight === 0 &&
+            this.config.initialVelocity > 0 ? 0.01 : 0),
+        z: 0,
+      },
       velocity: {
         x: this.config.initialVelocity * Math.cos(angle),
         y: this.config.initialVelocity * Math.sin(angle), z: 0,
@@ -79,9 +98,23 @@ export class ProjectileMotionScenario implements ExperimentScenario {
   pause(): void { this.physics.pause(); }
   resume(): void { this.physics.resume(); }
   stop(): void { this.physics.stop(); }
-  restart(): void { this.physics.restart(); }
-  reset(): void { this.physics.reset(); this.events = []; this.landingEmitted = false; }
+  restart(): void { this.advanceClock.reset(); this.physics.restart(); }
+  reset(): void {
+    this.physics.reset();
+    this.events = [];
+    this.advanceClock.reset();
+  }
   dispose(): void { this.physics.dispose(); }
+
+  advance(dtSeconds: number): PhysicsSnapshot {
+    return this.advanceClock.advance(
+      dtSeconds,
+      this.physics.getFixedTimeStep(),
+      this.lifecycle === 'RUNNING',
+      (steps) => this.step(steps),
+      () => this.snapshot,
+    );
+  }
 
   step(steps = 1): PhysicsSnapshot {
     if (this.lifecycle !== 'RUNNING') return this.snapshot;
@@ -90,38 +123,18 @@ export class ProjectileMotionScenario implements ExperimentScenario {
       this.physics.step();
       const events = this.physics.drainEvents();
       this.events.push(...events);
-if (
-  this.options.completeOnGroundImpact !== false &&
-  events.some(
-  (event) =>
-    event.type === 'collision' &&
-    (
-      (event.objectAId === PROJECTILE_OBJECT_ID &&
-        event.objectBId === GROUND_OBJECT_ID) ||
-      (event.objectAId === GROUND_OBJECT_ID &&
-        event.objectBId === PROJECTILE_OBJECT_ID)
-    ) &&
-    event.phase === 'started'
-) &&
-  this.isMovingDownward()
-) {
-  if (!this.landingEmitted) {
-    this.events.push({
-      type: 'landing',
-      simulationTime: this.physics.getSimulationTime(),
-      lifecycleStatus: this.physics.getLifecycle(),
-      objectAId: PROJECTILE_OBJECT_ID,
-      objectBId: GROUND_OBJECT_ID,
-      phase: 'started',
-    });
-
-    this.landingEmitted = true;
-  }
-
-  this.physics.complete();
-}
-      if (this.options.duration !== undefined && this.physics.getSimulationTime() >= this.options.duration) {
+      if (
+        this.options.duration !== undefined &&
+        this.physics.getSimulationTime() >= this.options.duration &&
+        this.lifecycle === 'RUNNING'
+      ) {
         this.physics.complete();
+        this.events.push({
+          type: 'completion',
+          objectId: PROJECTILE_OBJECT_ID,
+          simulationTime: this.physics.getSimulationTime(),
+          lifecycleStatus: 'COMPLETED',
+        });
       }
     }
     return this.snapshot;
@@ -139,6 +152,7 @@ if (
   }
 
   private applyAirResistance(): void {
+    if (this.experimentId !== 'projectile_motion') return;
     if (this.config.airResistance === 0) return;
     const velocity = this.projectileState?.velocity;
     if (!velocity) return;
@@ -149,13 +163,10 @@ if (
     });
   }
 
-  private isMovingDownward(): boolean {
-  const velocity = this.projectileState?.velocity;
-
-  if (!velocity) {
-    return false;
+  private get launchAngle(): number {
+    if (this.experimentId === 'horizontal_projectile') return 0;
+    if (this.experimentId === 'vertical_throw') return 90;
+    return this.config.launchAngle;
   }
 
-  return velocity.y <= 0;
-}
 }

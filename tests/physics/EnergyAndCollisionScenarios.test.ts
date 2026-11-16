@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  COLLISION_PRIMARY_OBJECT_ID,
+  COLLISION_SECONDARY_OBJECT_ID,
+  CollisionScenario,
   createExperimentScenario,
   GenericPhysicsScenario,
-  PRIMARY_OBJECT_ID,
-  SECONDARY_OBJECT_ID,
 } from '../../src/physics';
+import type { ExperimentScenario } from '../../src/physics/scenarios/ExperimentScenario';
 import { getDefaultConfigForExperiment } from '../../src/modules/experiments/experimentConfigSchemas';
 
-const scenarios: GenericPhysicsScenario[] = [];
+const scenarios: Array<{ dispose(): void }> = [];
 
 const createScenario = async (
   experimentId: string,
@@ -23,11 +25,25 @@ const createScenario = async (
   return scenario;
 };
 
+const createCollisionScenario = async (
+  experimentId: string,
+  overrides: Record<string, number> = {},
+): Promise<CollisionScenario> => {
+  const config = { ...getDefaultConfigForExperiment(experimentId), ...overrides };
+  const scenario = createExperimentScenario(experimentId, config);
+  if (!(scenario instanceof CollisionScenario)) {
+    throw new Error(`${experimentId} must use CollisionScenario.`);
+  }
+  scenarios.push(scenario);
+  await scenario.initialize();
+  return scenario;
+};
+
 afterEach(() => scenarios.splice(0).forEach((scenario) => scenario.dispose()));
 
 const expectReset = (
-  scenario: GenericPhysicsScenario,
-  initialState: ReturnType<GenericPhysicsScenario['getState']>,
+  scenario: ExperimentScenario,
+  initialState: ReturnType<ExperimentScenario['getState']>,
 ): void => {
   scenario.reset();
   expect(scenario.getState()).toEqual(initialState);
@@ -119,7 +135,7 @@ describe('energy and collision scenarios', () => {
     const velocity1 = 10;
     const mass2 = 4;
     const velocity2 = 0;
-    const scenario = await createScenario('elastic_collision', {
+    const scenario = await createCollisionScenario('elastic_collision', {
       mass1,
       velocity1,
       mass2,
@@ -130,8 +146,8 @@ describe('energy and collision scenarios', () => {
 
     scenario.start();
     scenario.step(120);
-    const state1 = scenario.getState().objects.find((object) => object.objectId === PRIMARY_OBJECT_ID)!;
-    const state2 = scenario.getState().objects.find((object) => object.objectId === SECONDARY_OBJECT_ID)!;
+    const state1 = scenario.getState().objects.find((object) => object.objectId === COLLISION_PRIMARY_OBJECT_ID)!;
+    const state2 = scenario.getState().objects.find((object) => object.objectId === COLLISION_SECONDARY_OBJECT_ID)!;
     const expectedVelocity1 = ((mass1 - mass2) * velocity1 + 2 * mass2 * velocity2) / (mass1 + mass2);
     const expectedVelocity2 = ((mass2 - mass1) * velocity2 + 2 * mass1 * velocity1) / (mass1 + mass2);
 
@@ -152,7 +168,7 @@ describe('energy and collision scenarios', () => {
     const velocity1 = 12;
     const mass2 = 3;
     const velocity2 = 0;
-    const scenario = await createScenario('inelastic_collision', {
+    const scenario = await createCollisionScenario('inelastic_collision', {
       mass1,
       velocity1,
       mass2,
@@ -163,8 +179,8 @@ describe('energy and collision scenarios', () => {
 
     scenario.start();
     scenario.step(120);
-    const state1 = scenario.getState().objects.find((object) => object.objectId === PRIMARY_OBJECT_ID)!;
-    const state2 = scenario.getState().objects.find((object) => object.objectId === SECONDARY_OBJECT_ID)!;
+    const state1 = scenario.getState().objects.find((object) => object.objectId === COLLISION_PRIMARY_OBJECT_ID)!;
+    const state2 = scenario.getState().objects.find((object) => object.objectId === COLLISION_SECONDARY_OBJECT_ID)!;
     const expectedVelocity = (mass1 * velocity1 + mass2 * velocity2) / (mass1 + mass2);
     const initialKineticEnergy = 0.5 * mass1 * velocity1 ** 2 + 0.5 * mass2 * velocity2 ** 2;
     const finalKineticEnergy = 0.5 * mass1 * state1.velocity.x ** 2 + 0.5 * mass2 * state2.velocity.x ** 2;
@@ -174,11 +190,6 @@ describe('energy and collision scenarios', () => {
     expect(state2.velocity.x).toBeCloseTo(expectedVelocity, 1);
     expect(mass1 * state1.velocity.x + mass2 * state2.velocity.x).toBeCloseTo(mass1 * velocity1 + mass2 * velocity2, 1);
     expect(kineticEnergyLost).toBeCloseTo(initialKineticEnergy - 0.5 * (mass1 + mass2) * expectedVelocity ** 2, 1);
-    expect(scenario.kineticEnergyLost).toBeCloseTo(
-      initialKineticEnergy - 0.5 * (mass1 + mass2) * expectedVelocity ** 2,
-      1,
-    );
-
     scenario.step(180);
     expect(scenario.lifecycle).toBe('COMPLETED');
     expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
@@ -188,7 +199,7 @@ describe('energy and collision scenarios', () => {
   it('scales ball speed by the wall coefficient of restitution', async () => {
     const restitution = 0.8;
     const initialVelocity = 15;
-    const scenario = await createScenario('ball_vs_wall', { restitution, initialVelocity });
+    const scenario = await createCollisionScenario('ball_vs_wall', { restitution, initialVelocity });
     const initialState = scenario.getState();
 
     scenario.start();
@@ -210,7 +221,9 @@ describe('energy and collision scenarios', () => {
       'inelastic_collision',
       'ball_vs_wall',
     ]) {
-      const scenario = await createScenario(experimentId);
+      const scenario = ['elastic_collision', 'inelastic_collision', 'ball_vs_wall'].includes(experimentId)
+        ? await createCollisionScenario(experimentId)
+        : await createScenario(experimentId);
       const initialState = scenario.getState();
       scenario.start();
       scenario.step(1);

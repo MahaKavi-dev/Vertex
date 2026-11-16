@@ -13,7 +13,7 @@ The React Compiler is not enabled on this template because of its impact on dev 
 
 ## M2 Physics Runtime Day 5
 
-The physics engine remains the source of truth for simulation state. M1 and M3 consume snapshots, trajectory samples, and events rather than Rapier objects directly.
+VERTEX currently connects 25 experiment scenarios and the sandbox. The physics engine remains the source of truth for simulation state. M1 and M3 consume snapshots, trajectory samples, and events rather than Rapier objects directly.
 
 ### Clean simulation state
 
@@ -41,7 +41,9 @@ The runtime stores trajectory data per object and supports exported samples for 
 
 ### Events and landing behavior
 
-The runtime emits normalized physics events such as `landing` and `completion` using simulation time from M2. Landing is treated as a one-time condition while the body is near the ground and not rising; completion is emitted once after landing and the lifecycle advances to `COMPLETED`.
+The runtime emits normalized physics events such as `landing` and `completion` using simulation time from M2. On the first downward ground-contact start, the landing event includes `preImpact: { position, velocity, simulationTime }` from immediately before that fixed step. Landing and completion each emit once. Dynamic bodies use CCD; projectile and falling-object grounds are wide and thick.
+
+Snapshots report mass in kilograms when available. They do not contain energy samples; M3 computes energy from the measured state, mass, height, and gravity. The default world duration is capped at one hour, and non-finite motion inputs or runtime state stop with a clear error.
 
 The event stream is cleared on reset, and listeners are removed when the runtime is disposed.
 
@@ -60,15 +62,27 @@ The Rapier world remains an implementation detail of M2 and is not exposed to th
 
 ### Scenario architecture
 
-M2 exposes `ExperimentScenario` as the lifecycle boundary for scenario implementations. It provides initialization, start/pause/resume/reset/restart, fixed-step execution, snapshots, trajectories, event draining, and disposal. `ExperimentScenarioRegistry` accepts an opaque M3 configuration and maps an experiment ID to an M2 scenario builder.
+M2 exposes `ExperimentScenario` as the lifecycle boundary for scenario implementations. It provides initialization, start/pause/resume/reset/restart, fixed-step `step()` and real-time `advance(dtSeconds)`, snapshots, trajectories, event draining, and disposal. The advance clock carries fractional frame time forward and caps catch-up at 240 fixed steps per call. `ExperimentScenarioRegistry` accepts an opaque M3 configuration and maps an experiment ID to a scenario builder. Projectile, dynamics, incline, and collision families each have their own Rapier-backed implementation; M3/M4 compatibility experiments still use `GenericPhysicsScenario` until their owners register replacements.
 
-The registry currently contains one validated entry:
+The registry connects 25 experiments plus the separate `sandbox` scenario. The
+experiment IDs are: `horizontal_projectile`, `angled_projectile`,
+`vertical_throw`, `elevated_projectile`, `falling_object`, `constant_force`,
+`different_masses`, `opposing_forces`, `frictionless_incline`,
+`incline_with_friction`, `critical_angle`, `work_done`,
+`potential_to_kinetic`, `spring_potential`, `elastic_collision`,
+`inelastic_collision`, `ball_vs_wall`, `uniform_circular_motion`,
+`rotational_motion`, `torque_and_balance`, `lever_experiment`,
+`spring_mass_oscillator`, `simple_pendulum`, `damped_oscillation`, and
+`wave_motion`. `projectile_motion` remains registered as a legacy compatibility
+scenario.
 
-- Fully implemented: `projectile_motion`, including gravity, initial height, launch angle, mass, air resistance, ground collision, landing, completion, reset, restart, and trajectory output.
-- Partially implemented: falling-block support and generic Rapier collision/contact runtime capabilities.
-- Planned: the remaining 24 experiment scenario builders.
-
-M2 intentionally does not define the missing configuration or result contracts for those experiments. The exact M3 contract needed before registering them is a discriminated `ExperimentConfiguration` keyed by experiment ID, with validated parameters for body setup, forces, contacts, rotation, constraints, springs, damping, and wave sampling. M3 also needs to define the corresponding `ExperimentResult`; M2 will provide snapshots, trajectories, and normalized events for those calculations.
+Build a scenario by registering a builder in
+`src/physics/scenarios/scenarioRegistry.ts`, constructing bodies and colliders
+through `VertexPhysics`, and implementing the `ExperimentScenario` lifecycle.
+The 14 M2-owned scenarios measure Rapier state and events rather than writing
+analytical target positions. Every scenario should have a physical or
+time-based end condition. Revolute joints accept torque in newton-metres and
+report their measured angle in radians.
 
 ### Public scenario usage
 
@@ -84,10 +98,16 @@ scenario.dispose();
 
 Unsupported experiment IDs fail explicitly. This prevents an experiment name from being presented as implemented before its physics and tests exist.
 
-### Known limitations
+### Compatibility work remaining
 
-- The runtime exposes collision events and rigid-body angular state, but torque, springs, pendulum constraints, inclined-plane helpers, and controlled wave sampling are not yet scenario capabilities.
-- The full project typecheck is currently blocked by existing M3 analysis tests that construct the pre-Day-5 state and event shapes. Those M3-owned files were not changed by M2.
+- The generic compatibility branches for M3 (`work_done`,
+  `potential_to_kinetic`, `spring_potential`) and M4 (`uniform_circular_motion`,
+  `rotational_motion`, `spring_mass_oscillator`, `simple_pendulum`,
+  `damped_oscillation`, `wave_motion`, `torque_and_balance`,
+  `lever_experiment`) remain in place until their owners register replacements.
+- M1 should advance scenarios using real elapsed frame time and render returned
+  snapshots. M3 should continue deriving energy from measured state and mass,
+  since energy samples are not part of the snapshot contract.
 
 ## Expanding the ESLint configuration
 

@@ -30,6 +30,13 @@ export interface PhysicsAdapter {
   /** Applies a world-space torque in newton-metres. */
   applyTorque(objectId: string, torque: Vector3): void;
   createRevoluteJoint(parentId: string, childId: string, axis: Vector3): void;
+  createAnchoredRevoluteJoint(
+    parentId: string,
+    childId: string | null,
+    anchorA: Vector3,
+    anchorB: Vector3,
+    axis: Vector3,
+  ): void;
   /** Applies an instantaneous world-space impulse in newton-seconds. */
   applyImpulse(objectId: string, impulse: Vector3): void;
   start(): void;
@@ -51,6 +58,8 @@ export interface PhysicsAdapter {
   on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void;
   off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void;
   getGravity(): Vector3;
+  getFixedTimeStep(): number;
+  getRevoluteJointAngle(parentId: string, childId: string | null): number | undefined;
   getSimulationTime(): number;
   getLifecycle(): SimulationLifecycle;
   dispose(): void;

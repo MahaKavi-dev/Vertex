@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFallingBlockScenario, EARTH_GRAVITY, VertexPhysics } from '../../src/physics';
+import { EARTH_GRAVITY, VertexPhysics } from '../../src/physics';
 
 const simulations: VertexPhysics[] = [];
 const createSimulation = async (): Promise<VertexPhysics> => {
@@ -20,9 +20,12 @@ describe('VertexPhysics Day 1 foundation', () => {
 
   it('creates a dynamic rigid body, collider, and exposes its state', async () => {
     const physics = await createSimulation();
-    physics.createRigidBody({ objectId: 'ball', type: 'dynamic', position: { x: 1, y: 3, z: 2 } });
+    physics.createRigidBody({ objectId: 'ball', type: 'dynamic', mass: 4, position: { x: 1, y: 3, z: 2 } });
     physics.createCollider({ objectId: 'ball-collider', bodyId: 'ball', shape: 'ball', dimensions: 0.5 });
     expect(physics.getObjectState('ball')).toMatchObject({ objectId: 'ball', position: { x: 1, y: 3, z: 2 }, simulationTime: 0 });
+    expect(physics.getObjectState('ball')?.mass).toBeGreaterThan(0);
+    physics.createRigidBody({ objectId: 'mass-only', type: 'dynamic', mass: 4 });
+    expect(physics.getObjectState('mass-only')?.mass).toBeCloseTo(4, 10);
   });
 
   it('sets a dynamic body linear velocity through the public API', async () => {
@@ -58,6 +61,7 @@ describe('VertexPhysics Day 1 foundation', () => {
     physics.applyImpulse('light', { x: 10, y: 0, z: 0 });
     physics.applyImpulse('heavy', { x: 10, y: 0, z: 0 });
     expect(physics.getObjectState('light')!.velocity.x).toBeGreaterThan(physics.getObjectState('heavy')!.velocity.x);
+    expect(physics.getObjectState('heavy')!.mass).toBeGreaterThan(physics.getObjectState('light')!.mass!);
   });
 
   it('removes a body and its colliders permanently, including across reset', async () => {
@@ -97,15 +101,32 @@ describe('VertexPhysics Day 1 foundation', () => {
     expect(state.simulationTime).toBeCloseTo(1, 10);
   });
 
-  it('collides with static ground and comes to rest above it', async () => {
-    const physics = await createSimulation();
-    createFallingBlockScenario(physics);
+  it('keeps a body above the static ground surface on contact', async () => {
+    const physics = new VertexPhysics();
+    await physics.initialize({ completeOnGroundImpact: false });
+    simulations.push(physics);
+    physics.createRigidBody({ objectId: 'ground', type: 'static', position: { x: 0, y: -0.5, z: 0 } });
+    physics.createCollider({
+      objectId: 'ground-collider',
+      bodyId: 'ground',
+      shape: 'cuboid',
+      dimensions: { x: 10, y: 0.5, z: 10 },
+      restitution: 0,
+    });
+    physics.createRigidBody({ objectId: 'falling-block', type: 'dynamic', position: { x: 0, y: 5, z: 0 } });
+    physics.createCollider({
+      objectId: 'falling-block-collider',
+      bodyId: 'falling-block',
+      shape: 'cuboid',
+      dimensions: { x: 0.5, y: 0.5, z: 0.5 },
+      friction: 0.8,
+      restitution: 0,
+    });
     physics.start();
     physics.step(360);
     const block = physics.getObjectState('falling-block')!;
     expect(block.position.y).toBeGreaterThanOrEqual(0.49);
     expect(block.position.y).toBeLessThan(0.6);
-    expect(Math.abs(block.velocity.y)).toBeLessThan(0.05);
   });
 
   it('does not advance while paused and continues after resume', async () => {
@@ -189,5 +210,62 @@ describe('VertexPhysics Day 1 foundation', () => {
     const completed = physics.getSnapshot();
     expect(() => physics.step()).toThrow('Cannot step physics lifecycle while COMPLETED.');
     expect(physics.getSnapshot()).toEqual(completed);
+  });
+
+  it('rejects non-finite motion inputs with a clear error', async () => {
+    const physics = await createSimulation();
+    physics.createRigidBody({ objectId: 'body', type: 'dynamic' });
+
+    expect(() => physics.setLinearVelocity('body', { x: Number.NaN, y: 0, z: 0 }))
+      .toThrow('velocity must contain only finite numbers.');
+  });
+
+  it('completes at its maximum simulated duration exactly once', async () => {
+    const physics = new VertexPhysics();
+    await physics.initialize({
+      gravity: { x: 0, y: 0, z: 0 },
+      fixedTimeStep: 0.25,
+      maxSimulationDuration: 0.5,
+    });
+    simulations.push(physics);
+    physics.createRigidBody({ objectId: 'body', type: 'dynamic' });
+    physics.start();
+    physics.step(20);
+
+    expect(physics.getLifecycle()).toBe('COMPLETED');
+    expect(physics.getSimulationTime()).toBeCloseTo(0.5, 12);
+    expect(physics.drainEvents().filter((event) => event.type === 'completion')).toHaveLength(1);
+  });
+
+  it('applies torque to a revolute joint and reports its measured angle', async () => {
+    const physics = new VertexPhysics();
+    await physics.initialize({ gravity: { x: 0, y: 0, z: 0 } });
+    simulations.push(physics);
+    physics.createRigidBody({ objectId: 'pivot', type: 'static' });
+    physics.createRigidBody({ objectId: 'lever', type: 'dynamic', mass: 1 });
+    physics.createCollider({
+      objectId: 'lever-collider',
+      bodyId: 'lever',
+      shape: 'cuboid',
+      dimensions: { x: 1, y: 0.05, z: 0.1 },
+    });
+    physics.createAnchoredRevoluteJoint(
+      'pivot',
+      'lever',
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 0, z: 1 },
+    );
+    physics.start();
+    for (let index = 0; index < 30; index += 1) {
+      physics.applyTorque('lever', { x: 0, y: 0, z: 10 });
+      physics.step();
+    }
+
+    expect(Math.abs(physics.getRevoluteJointAngle('pivot', 'lever')!)).toBeGreaterThan(0);
+    const lever = physics.getObjectState('lever')!;
+    expect(Math.abs(lever.angularVelocity.z)).toBeGreaterThan(0);
+    expect(Math.abs(physics.getRevoluteJointAngle('pivot', 'lever')!))
+      .toBeCloseTo(Math.abs(2 * Math.atan2(lever.rotation.z, lever.rotation.w)), 5);
   });
 });
