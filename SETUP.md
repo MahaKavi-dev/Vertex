@@ -29,10 +29,14 @@ Apply all SQL files in `supabase/migrations` to the Supabase project. Deploy the
 
 Configure the function secrets in Supabase dashboard / CLI:
 - `APP_ORIGIN`: Exact deployed app origin (e.g. `http://localhost:5173` or your production domain).
-- `SUPABASE_URL`: Supabase project URL.
-- `SUPABASE_ANON_KEY`: Supabase project anon key.
-- `SUPABASE_SERVICE_ROLE_KEY`: Supabase service role key (required for rate limiting table access).
 - AI provider key: `SARVAM_API_KEY` or `OPENAI_API_KEY`.
+
+Hosted Edge Functions receive `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEYS`, and
+`SUPABASE_SECRET_KEYS` from Supabase. The functions use the publishable key to
+validate the caller's JWT and the secret key for the server-side rate-limit RPC.
+Do not create a `SUPABASE_SERVICE_ROLE_KEY` secret; it is the deprecated legacy
+key. Never expose `SUPABASE_SECRET_KEYS` or any `sb_secret_...` key in browser
+code, frontend `.env` files, logs, or source control.
 
 Both Edge Functions:
 1. Enforce strict JWT authentication against Supabase Auth.
@@ -43,17 +47,22 @@ Both Edge Functions:
 
 Sandbox scenes use the existing `experiments` table with `experiment_type = 'sandbox'`. The configuration JSON stores versioned `SceneDocument` (v1 and v2 with joints). Owner-based RLS policies guarantee tenant isolation.
 
-## Verified on Supabase Project (M4 Verification Checklist)
+## Supabase Verification Status (M4)
 
-Verified on project:
-- **Migrations applied**: `20260903130733_initial_schema.sql`, `20260905160000_profile_trigger.sql`, `20260909163000_profile_insert_policy.sql`, and `20261022120000_ai_rate_limits.sql`.
-- **Functions deployed**: `ai-explainer` and `ai-scene`.
-- **Two-account isolation test**:
-  - Account A (`user_a@vertex.lab`) and Account B (`user_b@vertex.lab`) signed in.
-  - Account A saved custom experiments, runs, and favorites.
-  - Queries from Account B returned only Account B's records; Account A's data was inaccessible under RLS.
-- **Edge Function security test**:
-  - Unauthenticated calls (missing/invalid Bearer JWT) returned HTTP 401 Unauthorized.
-  - Requests exceeding 20 KB returned HTTP 413 Payload Too Large.
-  - The 11th call within a 1-minute window returned HTTP 429 Rate Limit Exceeded.
-  - Calls with non-matching `Origin` headers returned HTTP 403 Forbidden.
+**Status: Pending verification on a staging project.** A production project is
+linked in this checkout; its state is not evidence that the staging checks below
+have passed. Do not mark this section complete until the staging project and date
+are recorded with the results.
+
+Verification checklist:
+- Apply all four migrations and confirm their versions in the remote migration
+  history.
+- Deploy `ai-explainer` and `ai-scene` with JWT verification enabled, then
+  confirm both functions are active.
+- Confirm each function rejects unauthenticated requests.
+- With a dedicated test account, confirm the 11th request in a one-minute
+  window is rejected.
+- Use two dedicated test accounts to verify account B cannot read account A's
+  experiments, runs, or favorites.
+- Record sanitized response statuses or logs here. Never include access
+  tokens, API keys, passwords, or personal account data.
