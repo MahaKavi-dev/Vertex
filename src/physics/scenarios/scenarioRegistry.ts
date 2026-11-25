@@ -7,6 +7,11 @@ import {
 } from './forceAndInclineScenarios';
 import { GenericPhysicsScenario } from './genericPhysicsScenario';
 import { SandboxScenario } from './sandbox';
+import {
+  createM4Scenario,
+  M4_EXPERIMENT_IDS,
+  type M4ExperimentId,
+} from './numerical';
 
 export type ScenarioBuilder = (configuration: unknown) => ExperimentScenario;
 
@@ -86,14 +91,6 @@ const genericScenarioIds: readonly string[] = [
   'elastic_collision',
   'inelastic_collision',
   'ball_vs_wall',
-  'uniform_circular_motion',
-  'rotational_motion',
-  'torque_and_balance',
-  'lever_experiment',
-  'spring_mass_oscillator',
-  'simple_pendulum',
-  'damped_oscillation',
-  'wave_motion',
 ];
 
 for (const experimentId of scenarioIds) {
@@ -111,6 +108,12 @@ for (const experimentId of scenarioIds) {
           experimentId as ForceAndInclineExperimentId,
           configuration as Record<string, unknown>,
         );
+      }
+      if (M4_EXPERIMENT_IDS.includes(experimentId as M4ExperimentId)) {
+        if (configuration === null || typeof configuration !== 'object' || Array.isArray(configuration)) {
+          throw new Error(`Invalid ${experimentId} configuration: expected an object.`);
+        }
+        return createM4Scenario(experimentId as M4ExperimentId, configuration as Record<string, unknown>);
       }
       if (genericScenarioIds.includes(experimentId)) {
         if (configuration === null || typeof configuration !== 'object' || Array.isArray(configuration)) {

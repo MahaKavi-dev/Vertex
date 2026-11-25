@@ -60,6 +60,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function getDefaultApiKey(environmentName: string): string | undefined {
+  const rawKeys = Deno.env.get(environmentName);
+  if (!rawKeys) return undefined;
+
+  let keys: unknown;
+  try {
+    keys = JSON.parse(rawKeys);
+  } catch (error) {
+    console.error(`${environmentName} is not valid JSON:`, error);
+    throw new Error(`${environmentName} must contain a JSON key map.`, { cause: error });
+  }
+
+  if (!isRecord(keys) || typeof keys.default !== "string" || !keys.default) {
+    throw new Error(`${environmentName} must contain a non-empty default key.`);
+  }
+  return keys.default;
+}
+
 function isValidExplanationPayload(experiment: unknown, result: unknown): boolean {
   if (!isRecord(experiment) || !isRecord(result)) return false;
   if (typeof experiment.name !== "string" || typeof experiment.description !== "string" || typeof experiment.experiment_type !== "string") return false;
@@ -103,16 +121,23 @@ Deno.serve(async (req) => {
   const jwt = authHeader.slice(7);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  let supabaseSecretKey: string | undefined;
+  let supabasePublishableKey: string | undefined;
+  try {
+    supabaseSecretKey = getDefaultApiKey("SUPABASE_SECRET_KEYS");
+    supabasePublishableKey = getDefaultApiKey("SUPABASE_PUBLISHABLE_KEYS");
+  } catch (error) {
+    console.error("Supabase API key configuration is invalid:", error);
+    return jsonResponse({ error: "Supabase service unavailable" }, 500, headers);
+  }
 
-  if (!supabaseUrl || (!supabaseServiceKey && !supabaseAnonKey)) {
+  if (!supabaseUrl || !supabaseSecretKey || !supabasePublishableKey) {
     console.error("Supabase environment configuration missing");
     return jsonResponse({ error: "Supabase service unavailable" }, 500, headers);
   }
 
   // Authenticate user with their JWT
-  const userClient = createClient(supabaseUrl, supabaseAnonKey ?? supabaseServiceKey!, {
+  const userClient = createClient(supabaseUrl, supabasePublishableKey, {
     global: { headers: { Authorization: `Bearer ${jwt}` } },
   });
 
@@ -142,7 +167,7 @@ Deno.serve(async (req) => {
   }
 
   // ── 4. Rate limiting (fail closed) ────────────────────────────────────────
-  const serviceClient = createClient(supabaseUrl, supabaseServiceKey ?? supabaseAnonKey!);
+  const serviceClient = createClient(supabaseUrl, supabaseSecretKey);
   const windowStart = new Date(
     Math.floor(Date.now() / RATE_LIMIT_WINDOW_MS) * RATE_LIMIT_WINDOW_MS
   ).toISOString();
