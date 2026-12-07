@@ -4,9 +4,10 @@ const WORLD_SCALE = 0.08;
 const GROUND_Y = 0.3;
 
 export default function LaunchPlatform() {
-  const initialHeight = useUIStore(
-    (state) => state.projectileConfig.initialHeight
-  );
+  const initialHeight = useUIStore((state) => {
+    const height = state.genericConfig.initialHeight;
+    return typeof height === "number" && Number.isFinite(height) ? height : 0;
+  });
 
   const theme = useUIStore((state) => state.theme);
 

@@ -15,7 +15,7 @@ function worldPosition(target: PhysicsObjectState | Vector3 | undefined) {
   const pos = "position" in target ? target.position : target;
   return [
     pos.x * SCALE,
-    GROUND_Y + Math.max(-2, pos.y) * SCALE,
+    GROUND_Y + pos.y * SCALE,
     pos.z * SCALE,
   ] as const;
 }
@@ -96,7 +96,7 @@ function PendulumVisual({ bobRef }: { bobRef: React.RefObject<Object3D | null> }
 }
 
 function CircularPath({ radius }: { radius: number }) {
-  const centerWorld = worldPosition({ x: 0, y: 3, z: 0 });
+  const centerWorld = worldPosition({ x: 0, y: 1, z: 0 });
   return (
     <>
       <mesh position={centerWorld}>
@@ -114,16 +114,36 @@ function CircularPath({ radius }: { radius: number }) {
 function InclineVisual({ angle, length = 10 }: { angle: number; length?: number }) {
   const rad = (angle * Math.PI) / 180;
   const lenWorld = length * SCALE;
-  const midX = -5 + 0.5 * length * Math.cos(rad);
-  const midY = 5 - 0.5 * length * Math.sin(rad);
+  const midX = -0.5 * length + 0.5 * length * Math.cos(rad);
+  const midY = 0.5 * length * Math.sin(rad);
   const midWorld = worldPosition({ x: midX, y: midY, z: 0 });
+  const footWorld = worldPosition({
+    x: -0.5 * length + length * Math.cos(rad),
+    y: 0,
+    z: 0,
+  });
   const rampThickness = 0.06;
 
   return (
-    <mesh position={[midWorld[0], midWorld[1] - rampThickness / 2, 0]} rotation={[0, 0, -rad]}>
-      <boxGeometry args={[lenWorld, rampThickness, 1.5 * SCALE]} />
-      <meshStandardMaterial roughness={0.75} metalness={0.1} color="#64748b" />
-    </mesh>
+    <>
+      <mesh position={[midWorld[0], midWorld[1] - rampThickness / 2, 0]} rotation={[0, 0, -rad]}>
+        <boxGeometry args={[lenWorld, rampThickness, 1.5 * SCALE]} />
+        <meshStandardMaterial roughness={0.75} metalness={0.1} color="#64748b" />
+      </mesh>
+      <Line
+        points={[
+          [footWorld[0], footWorld[1] + 0.03, footWorld[2]],
+          [footWorld[0] - 0.6 * SCALE, footWorld[1] + 0.03, footWorld[2]],
+          [
+            footWorld[0] - 0.6 * Math.cos(rad) * SCALE,
+            footWorld[1] + 0.6 * Math.sin(rad) * SCALE + 0.03,
+            footWorld[2],
+          ],
+        ]}
+        color="#fbbf24"
+        lineWidth={2}
+      />
+    </>
   );
 }
 
@@ -136,22 +156,35 @@ function WallVisual() {
   );
 }
 
-function LeverVisual() {
+function LeverVisual({
+  leftArm,
+  rightArm,
+  leftMass,
+  rightMass,
+}: {
+  leftArm: number;
+  rightArm: number;
+  leftMass: number;
+  rightMass: number;
+}) {
+  const beamLength = Math.max(leftArm, rightArm, 0.2) * SCALE;
+  const leftPosition = -leftArm * SCALE;
+  const rightPosition = rightArm * SCALE;
   return (
     <>
-      <mesh position={[0, 0.45, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <boxGeometry args={[0.16, 6, 0.16]} />
+      <mesh position={[0, 0, 0]}>
+        <boxGeometry args={[beamLength * 2, 0.12, 0.18]} />
         <meshStandardMaterial roughness={0.6} />
       </mesh>
-      <mesh position={[-1.5, 0.58, 0]}>
-        <sphereGeometry args={[0.22, 20, 20]} />
+      <mesh position={[leftPosition, 0.2, 0]}>
+        <sphereGeometry args={[Math.max(0.13, Math.min(0.32, 0.13 + leftMass * 0.002)), 20, 20]} />
         <meshStandardMaterial color="#3b82f6" roughness={0.25} />
       </mesh>
-      <mesh position={[1.5, 0.58, 0]}>
-        <sphereGeometry args={[0.22, 20, 20]} />
+      <mesh position={[rightPosition, 0.2, 0]}>
+        <sphereGeometry args={[Math.max(0.13, Math.min(0.32, 0.13 + rightMass * 0.002)), 20, 20]} />
         <meshStandardMaterial color="#f97316" roughness={0.25} />
       </mesh>
-      <mesh position={[0, 0.15, 0]} rotation={[0, 0, Math.PI]}>
+      <mesh position={[0, -0.28, 0]} rotation={[0, 0, Math.PI]}>
         <coneGeometry args={[0.35, 0.6, 3]} />
         <meshStandardMaterial roughness={0.6} />
       </mesh>
@@ -174,57 +207,31 @@ function WorkForceVisual({ angle }: { angle: number }) {
   );
 }
 
-function PotentialEnergyVisual() {
-  return (
-    <>
-      <InclineVisual angle={30} length={10} />
-      <mesh position={[-0.16, 1.04, 0]}>
-        <sphereGeometry args={[0.24, 24, 24]} />
-        <meshStandardMaterial color="#f59e0b" roughness={0.2} metalness={0.15} />
-      </mesh>
-      <mesh position={[1.35, 0.52, 0]}>
-        <boxGeometry args={[0.5, 0.5, 0.5]} />
-        <meshStandardMaterial color="#22c55e" roughness={0.3} />
-      </mesh>
-    </>
-  );
+function PotentialEnergyVisual({ angle, length }: { angle: number; length: number }) {
+  return <InclineVisual angle={angle} length={length} />;
 }
 
-function WaveGuide({ amplitude, frequency }: { amplitude: number; frequency: number }) {
+function WaveGuide({ getSamples }: { getSamples: () => Array<{ x: number; displacement: number }> }) {
   const lineRef = useRef<{ geometry?: { setPositions?: (positions: number[]) => void } }>(null);
-  const amp = Math.min(1.2, Math.max(0.15, amplitude));
-  const freq = Math.max(0.5, frequency);
-
-  const initialPoints: [number, number, number][] = [];
-  for (let i = -24; i <= 24; i += 1) {
-    const x = i * 0.12;
-    const y = 0.7 + amp * Math.sin((i / 24) * Math.PI * 2 * freq);
-    initialPoints.push([x, y, 0]);
-  }
-
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (lineRef.current?.geometry?.setPositions) {
-      const time = clock.getElapsedTime();
-      const flat: number[] = [];
-      for (let i = -24; i <= 24; i += 1) {
-        const x = i * 0.12;
-        const y = 0.7 + amp * Math.sin((i / 24) * Math.PI * 2 * freq - time * freq * 2);
-        flat.push(x, y, 0);
-      }
-      lineRef.current.geometry.setPositions(flat);
+      const positions = getSamples().map(({ x, displacement }) => [
+        x * SCALE,
+        GROUND_Y + (0.7 + displacement) * SCALE,
+        0,
+      ]).flat();
+      if (positions.length >= 6) lineRef.current.geometry.setPositions(positions);
     }
   });
 
-  return <Line ref={lineRef as never} points={initialPoints} color="#a78bfa" lineWidth={2} />;
+  return <Line ref={lineRef as never} points={[[0, GROUND_Y, 0], [0.01, GROUND_Y, 0]]} color="#a78bfa" lineWidth={2} />;
 }
 
 export default function GenericPhysicsObject() {
   const groupRef = useRef<Group>(null);
   const primaryRef = useRef<Object3D>(null);
   const secondaryRef = useRef<Mesh>(null);
-  const rotatingDiscRef = useRef<Group>(null);
   const simulationRef = useRef<ReturnType<typeof createGenericSimulation> | null>(null);
-  const accumulatorRef = useRef(0);
 
   const selectedExperiment = useUIStore((state) => state.selectedExperiment);
   const genericConfig = useUIStore((state) => state.genericConfig);
@@ -251,7 +258,6 @@ export default function GenericPhysicsObject() {
           return;
         }
         simulationRef.current = simulation;
-        accumulatorRef.current = 0;
         setSimulationError(null);
       } catch (error) {
         console.error("Generic physics simulation initialization error:", error);
@@ -279,12 +285,6 @@ export default function GenericPhysicsObject() {
     const simulation = simulationRef.current;
     if (!simulation) return;
 
-    if (selectedExperiment === "rotational_motion" && simulationRunning && rotatingDiscRef.current) {
-      const torque = Number(genericConfig.torque ?? 20);
-      const inertia = Math.max(0.01, Number(genericConfig.inertia ?? 4));
-      rotatingDiscRef.current.rotation.z += (torque / inertia) * delta * 0.05;
-    }
-
     if (simulation.getLifecycle() === "COMPLETED") {
       completeSimulation();
       return;
@@ -292,19 +292,9 @@ export default function GenericPhysicsObject() {
 
     if (simulationRunning) {
       simulation.run();
-      const fixedTimeStep = 1 / 60;
-      accumulatorRef.current += Math.min(delta, 0.1);
-      let steps = 0;
-      while (accumulatorRef.current >= fixedTimeStep && steps < 5) {
-        simulation.update();
-        accumulatorRef.current -= fixedTimeStep;
-        steps += 1;
-        if (simulation.getLifecycle() === "COMPLETED") break;
-      }
-      if (steps >= 5) accumulatorRef.current = 0;
+      simulation.advance(delta);
     } else if (simulation.getLifecycle() === "RUNNING") {
       simulation.pause();
-      accumulatorRef.current = 0;
     }
 
     const primaryState = simulation.getState() ?? undefined;
@@ -329,8 +319,8 @@ export default function GenericPhysicsObject() {
   const radius = Number(genericConfig.radius ?? 5) * SCALE;
   const angle = Number(genericConfig.angle ?? 30);
   const inclineLength = Number(genericConfig.length ?? 10);
-  const amplitude = Number(genericConfig.amplitude ?? 0.5);
-  const frequency = Number(genericConfig.frequency ?? 2);
+  const potentialAngle = Number(genericConfig.angle ?? 30);
+  const potentialLength = Number(genericConfig.length ?? 10);
   const isCollision =
     selectedExperiment === "elastic_collision" ||
     selectedExperiment === "inelastic_collision";
@@ -340,16 +330,22 @@ export default function GenericPhysicsObject() {
       {selectedExperiment === "uniform_circular_motion" && <CircularPath radius={radius} />}
       {(selectedExperiment === "frictionless_incline" || selectedExperiment === "incline_with_friction" || selectedExperiment === "critical_angle" || selectedExperiment === "inclined_plane") && <InclineVisual angle={angle} length={inclineLength} />}
       {(selectedExperiment === "simple_pendulum") && <PendulumVisual bobRef={primaryRef} />}
-      {(selectedExperiment === "spring_potential" || selectedExperiment === "spring_mass_oscillator" || selectedExperiment === "damped_oscillation") && <SpringVisual initialExtension={Number(genericConfig.displacement ?? 0)} bobRef={primaryRef} />}
+      {(selectedExperiment === "spring_potential" || selectedExperiment === "spring_mass_oscillator" || selectedExperiment === "damped_oscillation") && (
+        <SpringVisual
+          initialExtension={Number(genericConfig.amplitude ?? genericConfig.initialDisplacement ?? genericConfig.displacement ?? 0)}
+          bobRef={primaryRef}
+        />
+      )}
       {(selectedExperiment === "ball_vs_wall") && <WallVisual />}
-      {(selectedExperiment === "lever_experiment" || selectedExperiment === "torque_and_balance") && <LeverVisual />}
       {selectedExperiment === "work_done" && <WorkForceVisual angle={Number(genericConfig.angle ?? 0)} />}
-      {selectedExperiment === "potential_to_kinetic" && <PotentialEnergyVisual />}
-      {selectedExperiment === "wave_motion" && <WaveGuide amplitude={amplitude} frequency={frequency} />}
+      {selectedExperiment === "potential_to_kinetic" && <PotentialEnergyVisual angle={potentialAngle} length={potentialLength} />}
+      {selectedExperiment === "wave_motion" && <WaveGuide getSamples={() => simulationRef.current?.getWaveSamples() ?? []} />}
 
       {selectedExperiment === "rotational_motion" ? (
-        <group ref={primaryRef as React.RefObject<Group>} position={[0, GROUND_Y, 0]}>
-          <group ref={rotatingDiscRef}>
+        <group
+          ref={primaryRef as React.RefObject<Group>}
+          position={[0, GROUND_Y, 0]}
+        >
             <mesh rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[0.7, 0.7, 0.12, 32]} />
               <meshStandardMaterial roughness={0.3} metalness={0.4} color="#2563eb" />
@@ -366,7 +362,15 @@ export default function GenericPhysicsObject() {
               <cylinderGeometry args={[0.15, 0.15, 0.04, 16]} />
               <meshStandardMaterial color="#ef4444" metalness={0.6} />
             </mesh>
-          </group>
+        </group>
+      ) : selectedExperiment === "lever_experiment" || selectedExperiment === "torque_and_balance" ? (
+        <group ref={primaryRef as React.RefObject<Group>} position={[0, GROUND_Y, 0]}>
+          <LeverVisual
+            leftArm={Number(genericConfig.distance1 ?? genericConfig.loadArm ?? 1)}
+            rightArm={Number(genericConfig.distance2 ?? genericConfig.effortArm ?? 1)}
+            leftMass={Number(genericConfig.mass1 ?? genericConfig.loadForce ?? 1)}
+            rightMass={Number(genericConfig.mass2 ?? genericConfig.effortForce ?? 1)}
+          />
         </group>
       ) : (
         <mesh ref={primaryRef as React.RefObject<Mesh>} position={[0, GROUND_Y, 0]}>

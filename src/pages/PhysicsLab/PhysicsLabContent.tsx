@@ -67,17 +67,16 @@ export function PhysicsLab() {
   const [showVectors, setShowVectors] = useState(true);
   const [showMarkers, setShowMarkers] = useState(true);
 
-  // Sync route param to selected experiment if provided
+  const routeExperiment = expParam === "projectile_motion"
+    ? "projectile_motion"
+    : expParam
+      ? getExperimentDefinition(expParam)?.id as ExperimentType | undefined
+      : undefined;
+  const routeSelectionReady = !routeExperiment || selectedExperiment === routeExperiment;
+
   useEffect(() => {
-    if (!expParam) return;
-    if (expParam === "projectile_motion") {
-      setSelectedExperiment("projectile_motion");
-      return;
-    }
-    if (getExperimentDefinition(expParam)) {
-      setSelectedExperiment(expParam as ExperimentType);
-    }
-  }, [expParam, setSelectedExperiment]);
+    if (routeExperiment) setSelectedExperiment(routeExperiment);
+  }, [routeExperiment, setSelectedExperiment]);
 
   useEffect(() => {
     if (window.innerWidth > 850) {
@@ -299,9 +298,11 @@ export function PhysicsLab() {
             }}
             dpr={[1, 2]}
           >
-            <Suspense fallback={null}>
-              <PhysicsScene />
-            </Suspense>
+            {routeSelectionReady && (
+              <Suspense fallback={null}>
+                <PhysicsScene />
+              </Suspense>
+            )}
           </Canvas>
 
           {simulationInitializing && (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentRef } from "react";
+import { useEffect, useMemo, useRef, type ComponentRef } from "react";
 import { Grid, OrbitControls } from "@react-three/drei";
 
 import Projectile from "../objects/Projectile";
@@ -10,22 +10,24 @@ import LaunchMarker from "../objects/LaunchMarker";
 import LandingMarker from "../objects/LandingMarker";
 
 import MeasurementMarkers from "../objects/MeasurementMarkers";
-import { DEFAULT_CAMERA_POSITION, DEFAULT_CAMERA_TARGET } from "../constants/camera";
 import GenericPhysicsObject from "../objects/GenericPhysicsObject";
 import { isGenericExperiment } from "../constants/genericExperiments";
 import { useUIStore } from "../../stores/uiStore";
+import { calculateSceneFraming } from "../utils/sceneFraming";
 
 function Ground({
   lightTheme,
+  size,
 }: {
   lightTheme: boolean;
+  size: number;
 }) {
   return (
     <mesh
       rotation={[-Math.PI / 2, 0, 0]}
       position={[0, -0.02, 0]}
     >
-      <planeGeometry args={[30, 30]} />
+      <planeGeometry args={[size, size]} />
 
       <meshStandardMaterial
         color={
@@ -42,8 +44,10 @@ function Ground({
 
 function AxisLines({
   lightTheme,
+  size,
 }: {
   lightTheme: boolean;
+  size: number;
 }) {
   const axisColor = lightTheme
     ? 0x64748b
@@ -52,9 +56,9 @@ function AxisLines({
   return (
     <>
       {/* X axis */}
-      <mesh position={[4, 0.01, 0]}>
+      <mesh position={[size / 2, 0.01, 0]}>
         <boxGeometry
-          args={[8, 0.015, 0.015]}
+          args={[size, 0.015, 0.015]}
         />
 
         <meshBasicMaterial
@@ -63,9 +67,9 @@ function AxisLines({
       </mesh>
 
       {/* Y axis */}
-      <mesh position={[0, 2, 0]}>
+      <mesh position={[0, size / 2, 0]}>
         <boxGeometry
-          args={[0.015, 4, 0.015]}
+          args={[0.015, size, 0.015]}
         />
 
         <meshBasicMaterial
@@ -78,26 +82,31 @@ function AxisLines({
 
 export default function PhysicsScene() {
   const selectedExperiment = useUIStore((state) => state.selectedExperiment);
+  const genericConfig = useUIStore((state) => state.genericConfig);
   const theme = useUIStore((state) => state.theme);
   const cameraResetKey = useUIStore((state) => state.cameraResetKey);
 
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
+  const framing = useMemo(
+    () => calculateSceneFraming(selectedExperiment, genericConfig),
+    [selectedExperiment, genericConfig],
+  );
 
   useEffect(() => {
-    if (cameraResetKey > 0 && controlsRef.current) {
+    if (controlsRef.current) {
       controlsRef.current.object.position.set(
-        DEFAULT_CAMERA_POSITION[0],
-        DEFAULT_CAMERA_POSITION[1],
-        DEFAULT_CAMERA_POSITION[2]
+        framing.cameraPosition[0],
+        framing.cameraPosition[1],
+        framing.cameraPosition[2],
       );
       controlsRef.current.target.set(
-        DEFAULT_CAMERA_TARGET[0],
-        DEFAULT_CAMERA_TARGET[1],
-        DEFAULT_CAMERA_TARGET[2]
+        framing.target[0],
+        framing.target[1],
+        framing.target[2],
       );
       controlsRef.current.update();
     }
-  }, [cameraResetKey]);
+  }, [cameraResetKey, framing]);
 
   const lightTheme = theme === "light";
 
@@ -137,69 +146,43 @@ export default function PhysicsScene() {
           ENVIRONMENT
           ================================================= */}
 
-      <Ground
-        lightTheme={lightTheme}
-      />
+      <group scale={framing.scaleFactor}>
+        <Ground lightTheme={lightTheme} size={framing.gridSize * 1.25} />
 
-      <Grid
-        args={[30, 30]}
-        cellSize={1}
-        cellThickness={
-          lightTheme
-            ? 0.65
-            : 0.8
-        }
-        cellColor={
-          lightTheme
-            ? "#b7c4d2"
-            : "#315579"
-        }
-        sectionSize={5}
-        sectionThickness={
-          lightTheme
-            ? 1.1
-            : 1.4
-        }
-        sectionColor={
-          lightTheme
-            ? "#708399"
-            : "#3b82c4"
-        }
-        fadeDistance={35}
-        fadeStrength={
-          lightTheme
-            ? 0.55
-            : 0.8
-        }
-      />
+        <Grid
+          args={[framing.gridSize, framing.gridSize]}
+          cellSize={1}
+          cellThickness={lightTheme ? 0.65 : 0.8}
+          cellColor={lightTheme ? "#b7c4d2" : "#315579"}
+          sectionSize={5}
+          sectionThickness={lightTheme ? 1.1 : 1.4}
+          sectionColor={lightTheme ? "#708399" : "#3b82c4"}
+          fadeDistance={framing.gridSize * 0.7}
+          fadeStrength={lightTheme ? 0.55 : 0.8}
+        />
 
-      <AxisLines
-        lightTheme={lightTheme}
-      />
+        <AxisLines lightTheme={lightTheme} size={framing.gridSize} />
 
-      {/* =================================================
-          SIMULATION
-          ================================================= */}
+        {!isGenericExperiment(selectedExperiment) && (
+          <>
+            <LaunchPlatform />
+            <LaunchMarker />
+            <LandingMarker />
+            <MeasurementMarkers />
+          </>
+        )}
 
-      {!isGenericExperiment(selectedExperiment) && (
-        <>
-          <LaunchPlatform />
-          <LaunchMarker />
-          <LandingMarker />
-          <MeasurementMarkers />
-        </>
-      )}
-
-      {isGenericExperiment(selectedExperiment) ? (
-        <GenericPhysicsObject />
-      ) : (
-        <>
-          <Trajectory />
-          <Projectile />
-          <VelocityVector />
-          <LaunchAngle />
-        </>
-      )}
+        {isGenericExperiment(selectedExperiment) ? (
+          <GenericPhysicsObject />
+        ) : (
+          <>
+            <Trajectory />
+            <Projectile />
+            <VelocityVector />
+            <LaunchAngle />
+          </>
+        )}
+      </group>
 
       {/* =================================================
           CAMERA
@@ -211,10 +194,10 @@ export default function PhysicsScene() {
         enableDamping
         dampingFactor={0.08}
         minDistance={3}
-        maxDistance={35}
         minPolarAngle={0.05}
         maxPolarAngle={Math.PI / 2 + 0.05}
-        target={DEFAULT_CAMERA_TARGET}
+        target={framing.target}
+        maxDistance={framing.maxCameraDistance}
       />
     </>
   );

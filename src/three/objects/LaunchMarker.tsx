@@ -1,9 +1,10 @@
 import { useUIStore } from "../../stores/uiStore";
 
 export default function LaunchMarker() {
-  const initialHeight = useUIStore(
-    (state) => state.projectileConfig.initialHeight
-  );
+  const initialHeight = useUIStore((state) => {
+    const height = state.genericConfig.initialHeight;
+    return typeof height === "number" && Number.isFinite(height) ? height : 0;
+  });
 
   const scale = 0.08;
   const yPosition = 0.3 + initialHeight * scale + 0.005;
