@@ -34,14 +34,6 @@ describe('3D Camera Controls & Reset View Behavior', () => {
       simulationMeasurements: [
         { label: 'Maximum Height', value: 5.1, unit: 'm' },
       ],
-      projectileConfig: {
-        mass: 2,
-        initialVelocity: 20,
-        launchAngle: 45,
-        gravity: 9.81,
-        initialHeight: 0,
-        airResistance: 0,
-      },
     });
 
     const resetKeyBefore = useUIStore.getState().resetKey;

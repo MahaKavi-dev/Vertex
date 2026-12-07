@@ -6,9 +6,15 @@ import {
 } from "../../modules/physics/validation/experimentValidator";
 
 export default function ExperimentPanel() {
-  const config = useUIStore(
-    (state) => state.projectileConfig
-  );
+  const genericConfig = useUIStore((state) => state.genericConfig);
+  const config = {
+    mass: typeof genericConfig.mass === "number" ? genericConfig.mass : 2,
+    initialVelocity: typeof genericConfig.initialVelocity === "number" ? genericConfig.initialVelocity : 20,
+    launchAngle: typeof genericConfig.launchAngle === "number" ? genericConfig.launchAngle : 0,
+    gravity: typeof genericConfig.gravity === "number" ? genericConfig.gravity : 9.81,
+    initialHeight: typeof genericConfig.initialHeight === "number" ? genericConfig.initialHeight : 10,
+    airResistance: typeof genericConfig.airResistance === "number" ? genericConfig.airResistance : 0,
+  };
 
   const simulationRunning = useUIStore(
     (state) => state.simulationRunning
@@ -23,9 +29,7 @@ export default function ExperimentPanel() {
     (state) => state.simulationError
   );
 
-  const setProjectileConfig = useUIStore(
-    (state) => state.setProjectileConfig
-  );
+  const setGenericConfig = useUIStore((state) => state.setGenericConfig);
 
   const validation = validateProjectileMotionConfig(config);
 
@@ -33,10 +37,7 @@ export default function ExperimentPanel() {
     key: keyof typeof config,
     value: number
   ) => {
-    setProjectileConfig({
-      ...config,
-      [key]: value,
-    });
+    setGenericConfig({ ...genericConfig, [key]: value });
   };
 
   return (

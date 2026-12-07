@@ -22,65 +22,12 @@ import {
 import { useUIStore } from "../../stores/uiStore";
 import type { ExperimentType } from "../../modules/physics/types/genericExperiment";
 import { validateGenericExperimentConfig } from "../../modules/physics/validation/genericValidator";
-import type { ProjectileMotionConfig } from "../../modules/physics/types/experiment";
+import GenericExperimentConfigPanel from "../../components/panels/GenericExperimentConfigPanel";
+import "../../components/panels/GenericExperimentConfigPanel.css";
 
 import ExperimentDetailHeader from "./components/ExperimentDetailHeader";
 import ExperimentDetailPreview from "./components/ExperimentDetailPreview";
 import "./ExperimentDetail.css";
-
-interface SliderControlItemProps {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  unit: string;
-  onChange: (val: number) => void;
-}
-
-function SliderControlItem({
-  label,
-  value,
-  min,
-  max,
-  step,
-  unit,
-  onChange,
-}: SliderControlItemProps) {
-  return (
-    <div className="interactive-param-item">
-      <div className="interactive-param-header">
-        <label>{label}</label>
-        <span className="param-val-badge">
-          {value.toFixed(step < 1 ? (step < 0.1 ? 2 : 1) : 0)} {unit}
-        </span>
-      </div>
-      <div className="interactive-param-control">
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-        />
-        <input
-          type="number"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          onChange={(e) => {
-            const val = Number(e.target.value);
-            if (!isNaN(val)) {
-              onChange(val);
-            }
-          }}
-        />
-      </div>
-    </div>
-  );
-}
 
 type TabType =
   | "overview"
@@ -96,8 +43,6 @@ export function ExperimentDetail() {
 
   const [activeTab, setActiveTab] = useState<TabType>("overview");
 
-  const projectileConfig = useUIStore((state) => state.projectileConfig);
-  const setProjectileConfig = useUIStore((state) => state.setProjectileConfig);
   const genericConfig = useUIStore((state) => state.genericConfig);
   const setSelectedExperiment = useUIStore((state) => state.setSelectedExperiment);
 
@@ -156,15 +101,6 @@ export function ExperimentDetail() {
   const validation = isConnected
     ? validateGenericExperimentConfig(experiment.id, genericConfig)
     : { valid: true, errors: [] };
-
-  const updateParam = (key: keyof ProjectileMotionConfig, val: number) => {
-    setProjectileConfig({
-      ...projectileConfig,
-      [key]: val,
-      launchAngle: experiment?.id === "horizontal_projectile" ? 0 : (key === "launchAngle" ? val : projectileConfig.launchAngle),
-      airResistance: 0,
-    });
-  };
 
   const handleLaunch = () => {
     if (isConnected && validation.valid) {
@@ -464,56 +400,7 @@ export function ExperimentDetail() {
                 </div>
 
                 <div className="interactive-param-group">
-                  <SliderControlItem
-                    label="Initial Velocity"
-                    value={projectileConfig.initialVelocity}
-                    min={0}
-                    max={50}
-                    step={1}
-                    unit="m/s"
-                    onChange={(val) => updateParam("initialVelocity", val)}
-                  />
-
-                  <SliderControlItem
-                    label="Launch Height"
-                    value={projectileConfig.initialHeight}
-                    min={0}
-                    max={20}
-                    step={0.5}
-                    unit="m"
-                    onChange={(val) => updateParam("initialHeight", val)}
-                  />
-
-                  <SliderControlItem
-                    label="Gravity"
-                    value={projectileConfig.gravity}
-                    min={0.1}
-                    max={20}
-                    step={0.01}
-                    unit="m/s²"
-                    onChange={(val) => updateParam("gravity", val)}
-                  />
-
-                  <SliderControlItem
-                    label="Mass"
-                    value={projectileConfig.mass}
-                    min={0.1}
-                    max={10}
-                    step={0.1}
-                    unit="kg"
-                    onChange={(val) => updateParam("mass", val)}
-                  />
-
-                  <div className="fixed-param-item">
-                    <span className="fixed-param-label">Launch Angle</span>
-                    <span className="fixed-param-badge">0° (Fixed for Horizontal Projectile)</span>
-                  </div>
-
-                  <div className="fixed-param-item">
-                    <span className="fixed-param-label">Air Resistance</span>
-                    <span className="fixed-param-badge">0 (Ideal / No Drag)</span>
-                  </div>
-
+                  <GenericExperimentConfigPanel />
                   {!validation.valid && (
                     <div className="validation-error-box">
                       {validation.errors.map((err) => (

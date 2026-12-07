@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import type { ProjectileMotionConfig } from "../modules/physics/types/experiment";
 import type { ExperimentType } from "../modules/physics/types/genericExperiment";
 import type {
   SimulationMeasurement,
@@ -7,7 +6,11 @@ import type {
 } from "../modules/physics/types/timeSeries";
 import type { SavedExperiment } from "../lib/experiments";
 import type { SavedRun } from "../lib/runs";
-import { getDefaultConfigForExperiment } from "../modules/experiments/experimentConfigSchemas";
+import {
+  getDefaultConfigForExperiment,
+  getSchemaForExperiment,
+  hasExperimentConfigSchema,
+} from "../modules/experiments/experimentConfigSchemas";
 
 type Theme = "dark" | "light";
 
@@ -25,6 +28,7 @@ interface UIState {
 
   simulationRunning: boolean;
   simulationCompleted: boolean;
+  configurationDirty: boolean;
   simulationTime: number;
 
   simulationError: string | null;
@@ -48,7 +52,6 @@ interface UIState {
 
   selectedExperiment: ExperimentType;
 
-  projectileConfig: ProjectileMotionConfig;
   genericConfig: Record<string, unknown>;
 
   experimentName: string;
@@ -98,10 +101,6 @@ interface UIState {
 
   setSelectedExperiment: (experiment: ExperimentType) => void;
 
-  setProjectileConfig: (
-    config: ProjectileMotionConfig
-  ) => void;
-
   setGenericConfig: (
     config: Record<string, unknown>
   ) => void;
@@ -130,6 +129,26 @@ const getInitialTheme = (): Theme => {
   return "light";
 };
 
+export function normalizeExperimentConfig(
+  experimentId: string,
+  configuration: Record<string, unknown>,
+): Record<string, number | boolean> {
+  const defaults = getDefaultConfigForExperiment(experimentId);
+  const fields = getSchemaForExperiment(experimentId).fields;
+
+  for (const field of fields) {
+    const value = configuration[field.name];
+    if (field.locked) continue;
+    if (field.type === "number" && typeof value === "number" && Number.isFinite(value)) {
+      defaults[field.name] = value;
+    } else if (field.type === "boolean" && typeof value === "boolean") {
+      defaults[field.name] = value;
+    }
+  }
+
+  return defaults;
+}
+
 export const useUIStore = create<UIState>((set) => ({
   selectedObject: null,
   activeTool: "select",
@@ -144,6 +163,7 @@ export const useUIStore = create<UIState>((set) => ({
 
   simulationRunning: false,
   simulationCompleted: false,
+  configurationDirty: false,
   simulationTime: 0,
 
   simulationError: null,
@@ -167,14 +187,6 @@ export const useUIStore = create<UIState>((set) => ({
 
   selectedExperiment: "projectile_motion",
 
-  projectileConfig: {
-    mass: 2,
-    initialVelocity: 20,
-    launchAngle: 0,
-    gravity: 9.81,
-    initialHeight: 10,
-    airResistance: 0,
-  },
   genericConfig: getDefaultConfigForExperiment("projectile_motion"),
 
   experimentName: "Projectile Motion Experiment",
@@ -247,6 +259,7 @@ export const useUIStore = create<UIState>((set) => ({
           editMode: "simulation",
           simulationRunning: true,
           simulationCompleted: false,
+          configurationDirty: false,
           simulationTime: 0,
           simulationSnapshots: [],
           simulationMeasurements: [],
@@ -264,6 +277,7 @@ export const useUIStore = create<UIState>((set) => ({
           editMode: "simulation",
           simulationRunning: true,
           simulationCompleted: false,
+          configurationDirty: false,
           simulationTime: 0,
           simulationSnapshots: [],
           simulationMeasurements: [],
@@ -298,6 +312,7 @@ export const useUIStore = create<UIState>((set) => ({
       editMode: "edit",
       simulationRunning: false,
       simulationCompleted: false,
+      configurationDirty: false,
       simulationTime: 0,
       simulationSnapshots: [],
       simulationMeasurements: [],
@@ -381,17 +396,10 @@ export const useUIStore = create<UIState>((set) => ({
       cameraResetKey: state.cameraResetKey + 1,
     })),
   setSelectedExperiment: (experiment) =>
-    set((state) => ({
+    set({
       selectedExperiment: experiment,
       genericConfig: getDefaultConfigForExperiment(experiment),
-      projectileConfig:
-        experiment === "horizontal_projectile" || experiment === "projectile_motion"
-          ? {
-              ...state.projectileConfig,
-              launchAngle: 0,
-              initialHeight: state.projectileConfig.initialHeight || 10,
-            }
-          : state.projectileConfig,
+      configurationDirty: false,
       simulationRunning: false,
       simulationCompleted: false,
       simulationTime: 0,
@@ -402,25 +410,11 @@ export const useUIStore = create<UIState>((set) => ({
       aiExplanation: null,
       aiLoading: false,
       aiError: null,
-    })),
+    }),
   setGenericConfig: (config) =>
     set((state) => ({
       genericConfig: config,
-      simulationRunning: false,
-      simulationCompleted: false,
-      simulationTime: 0,
-      simulationSnapshots: [],
-      simulationMeasurements: [],
-      simulationError: null,
-      simulationInitializing: false,
-      aiExplanation: null,
-      aiLoading: false,
-      aiError: null,
-      replayKey: state.replayKey + 1,
-    })),
-  setProjectileConfig: (config) =>
-    set((state) => ({
-      projectileConfig: config,
+      configurationDirty: true,
       simulationRunning: false,
       simulationCompleted: false,
       simulationTime: 0,
@@ -435,28 +429,30 @@ export const useUIStore = create<UIState>((set) => ({
     })),
 
   loadExperimentConfig: (experiment) =>
-    set((state) => ({
-      experimentName: experiment.name,
-      experimentDescription: experiment.description || "",
-      selectedExperiment: (experiment.experimentType as ExperimentType) || state.selectedExperiment,
-      genericConfig: experiment.configuration,
-      projectileConfig: {
-        ...state.projectileConfig,
-        ...experiment.configuration,
-      },
-      simulationRunning: false,
-      simulationCompleted: false,
-      simulationTime: 0,
-      simulationSnapshots: [],
-      simulationMeasurements: [],
-      simulationError: null,
-      simulationInitializing: false,
-      aiExplanation: null,
-      aiLoading: false,
-      aiError: null,
-      replayKey: state.replayKey + 1,
-      editMode: "edit",
-    })),
+    set((state) => {
+      const experimentType = experiment.experimentType && hasExperimentConfigSchema(experiment.experimentType)
+        ? experiment.experimentType as ExperimentType
+        : state.selectedExperiment;
+      return {
+        experimentName: experiment.name,
+        experimentDescription: experiment.description || "",
+        selectedExperiment: experimentType,
+        genericConfig: normalizeExperimentConfig(experimentType, experiment.configuration),
+        configurationDirty: false,
+        simulationRunning: false,
+        simulationCompleted: false,
+        simulationTime: 0,
+        simulationSnapshots: [],
+        simulationMeasurements: [],
+        simulationError: null,
+        simulationInitializing: false,
+        aiExplanation: null,
+        aiLoading: false,
+        aiError: null,
+        replayKey: state.replayKey + 1,
+        editMode: "edit",
+      };
+    }),
 
   setExperimentName: (name) =>
     set({

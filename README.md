@@ -191,3 +191,14 @@ npm run build
 ```
 
 Then test the critical end-to-end path for at least one experiment in each family: configure → run → observe → measurements → graph → save → history → compare/export → AI question.
+
+### M1 browser smoke test
+
+The Playwright smoke suite opens all 25 experiments, captures the default scene, applies minimum/maximum editable settings, runs both configurations, and checks for browser errors, blank WebGL canvases, and non-finite telemetry. Install Chromium once, then run:
+
+```bash
+npx playwright install chromium
+npm run test:browser
+```
+
+Screenshots and test output are written under `test-results/physics-smoke/` and are intentionally excluded from version control.

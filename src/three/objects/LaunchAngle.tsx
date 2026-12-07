@@ -2,12 +2,14 @@ import { Line } from "@react-three/drei";
 import { useUIStore } from "../../stores/uiStore";
 
 export default function LaunchAngle() {
-  const angle = useUIStore(
-    (state) => state.projectileConfig.launchAngle
-  );
-  const initialHeight = useUIStore(
-    (state) => state.projectileConfig.initialHeight
-  );
+  const angle = useUIStore((state) => {
+    const value = state.genericConfig.launchAngle;
+    return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  });
+  const initialHeight = useUIStore((state) => {
+    const value = state.genericConfig.initialHeight;
+    return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  });
 
   const scale = 0.08;
   const yLaunch = 0.3 + (initialHeight + 0.18) * scale;

@@ -1,10 +1,14 @@
 import { useUIStore } from "../../stores/uiStore";
 
+function formatNumber(value: number): string {
+  return Number.isFinite(value) ? value.toFixed(2) : "—";
+}
+
 function formatVector(
   vector: { x: number; y: number; z: number },
   unit: string
 ): string {
-  return `(${vector.x.toFixed(2)}, ${vector.y.toFixed(2)}, ${vector.z.toFixed(2)}) ${unit}`;
+  return `(${formatNumber(vector.x)}, ${formatNumber(vector.y)}, ${formatNumber(vector.z)}) ${unit}`;
 }
 
 function TelemetryRow({
@@ -53,9 +57,26 @@ function TelemetryRow({
 export default function LiveTelemetry() {
   const snapshots = useUIStore((state) => state.simulationSnapshots);
   const latestSnapshot = snapshots[snapshots.length - 1];
+  const telemetryValues = latestSnapshot
+    ? [
+      latestSnapshot.time,
+      latestSnapshot.position.x,
+      latestSnapshot.position.y,
+      latestSnapshot.position.z,
+      latestSnapshot.velocity.x,
+      latestSnapshot.velocity.y,
+      latestSnapshot.velocity.z,
+      latestSnapshot.acceleration.x,
+      latestSnapshot.acceleration.y,
+      latestSnapshot.acceleration.z,
+    ]
+    : [];
+  const hasNonFiniteTelemetry = telemetryValues.some((value) => !Number.isFinite(value));
 
   return (
     <section
+      data-testid="live-telemetry"
+      data-non-finite={hasNonFiniteTelemetry ? "true" : "false"}
       style={{
         padding: "16px 14px",
         borderBottom: "1px solid var(--vertex-border, rgba(51, 65, 85, 0.45))",
@@ -90,9 +111,14 @@ export default function LiveTelemetry() {
         </div>
       ) : (
         <div>
+          {hasNonFiniteTelemetry && (
+            <div role="alert" style={{ color: "#f87171", fontSize: "0.75rem" }}>
+              Non-finite simulation telemetry detected.
+            </div>
+          )}
           <TelemetryRow
             label="Time"
-            value={`${latestSnapshot.time.toFixed(2)} s`}
+            value={`${formatNumber(latestSnapshot.time)} s`}
           />
 
           <TelemetryRow
