@@ -30,18 +30,18 @@ describe("ExperimentDetail Data & Integration Contract", () => {
     expect(experiment?.preview.description).toBeTruthy();
   });
 
-  it("contains valid preview configuration for non-projectile coming soon experiments", () => {
+  it("contains simulator contracts for generic physics experiments", () => {
     const experiment = getExperimentDefinition("angled_projectile");
     expect(experiment).toBeDefined();
-    expect(experiment?.status).toBe("ui_ready");
-    expect(experiment?.simulator.available).toBe(false);
+    expect(experiment?.status).toBe("connected");
+    expect(experiment?.simulator.available).toBe(true);
+    expect(experiment?.simulator.type).toBe("projectile_motion");
     expect(experiment?.preview.type).toBe("projectile");
-    expect(experiment?.preview.enabled).toBe(false);
 
     const incline = getExperimentDefinition("frictionless_incline");
     expect(incline).toBeDefined();
     expect(incline?.preview.type).toBe("inclined_plane");
-    expect(incline?.simulator.available).toBe(false);
+    expect(incline?.simulator.available).toBe(true);
   });
 
   it("returns undefined for non-existent experiment identifiers", () => {

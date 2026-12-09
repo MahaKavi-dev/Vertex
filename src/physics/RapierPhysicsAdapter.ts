@@ -25,10 +25,12 @@ const copyRotation = (value: Quaternion = identity): Quaternion => ({ ...value }
 /** Rapier-backed implementation. No UI or application configuration is referenced here. */
 export class RapierPhysicsAdapter implements PhysicsAdapter {
   private world?: RAPIER.World;
+  private eventQueue?: RAPIER.EventQueue;
   private readonly bodies = new Map<string, RAPIER.RigidBody>();
   private readonly colliders = new Map<string, RAPIER.Collider>();
   private readonly bodyDefinitions = new Map<string, RigidBodyOptions>();
   private readonly colliderDefinitions = new Map<string, ColliderOptions>();
+  private readonly revoluteJointDefinitions: Array<{ parentId: string; childId: string; axis: Vector3 }> = [];
   private readonly accelerations = new Map<string, Vector3>();
   private readonly trajectorySamples = new Map<string, PhysicsTrajectorySample[]>();
   private readonly listeners = new Map<PhysicsEventType, Set<(event: PhysicsEvent) => void>>();
@@ -51,6 +53,8 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.fixedTimeStep = options.fixedTimeStep ?? DEFAULT_FIXED_TIME_STEP;
     if (!Number.isFinite(this.fixedTimeStep) || this.fixedTimeStep <= 0) throw new Error('fixedTimeStep must be a finite number greater than zero.');
     this.buildWorld();
+    this.eventQueue?.free();
+    this.eventQueue = new RAPIER.EventQueue(true);
     this.runtimeFlags.clear();
     this.trajectorySamples.clear();
     this.events = [];
@@ -97,6 +101,9 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     if (this.disposed) throw new Error('Physics world has been disposed.');
     if (!this.bodies.has(options.bodyId)) throw new Error(`No rigid body exists for collider: ${options.bodyId}`);
     if (this.colliderDefinitions.has(options.objectId)) throw new Error(`Collider already exists: ${options.objectId}`);
+    if (options.density !== undefined && (!Number.isFinite(options.density) || options.density < 0)) {
+      throw new Error('density must be a finite number greater than or equal to zero.');
+    }
     this.colliderDefinitions.set(options.objectId, {
       ...options, dimensions: typeof options.dimensions === 'number' ? options.dimensions : copyVector(options.dimensions),
     });
@@ -107,19 +114,62 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.requireDynamicBody(objectId).setLinvel(velocity, true);
   }
 
+  setPosition(objectId: string, position: Vector3): void {
+    this.requireDynamicBody(objectId).setTranslation(position, true);
+  }
+
+  setRotation(objectId: string, rotation: Quaternion): void {
+    this.requireDynamicBody(objectId).setRotation(rotation, true);
+  }
+
+  setAngularVelocity(objectId: string, angularVelocity: Vector3): void {
+    this.requireDynamicBody(objectId).setAngvel(angularVelocity, true);
+  }
+
   applyForce(objectId: string, force: Vector3): void {
     const body = this.requireDynamicBody(objectId);
     body.addForce(force, true);
     this.lastForce.set(objectId, { x: force.x, y: force.y, z: force.z });
-    const mass = body.mass();
+    const mass = this.getMass(body, objectId);
     const acceleration = mass > 0 ? { x: force.x / mass, y: force.y / mass, z: force.z / mass } : copyVector(origin);
     this.lastAcceleration.set(objectId, acceleration);
+  }
+
+  setForce(objectId: string, force: Vector3): void {
+    this.requireDynamicBody(objectId).resetForces(false);
+    this.applyForce(objectId, force);
+  }
+
+  applyTorque(objectId: string, torque: Vector3): void {
+    if (![torque.x, torque.y, torque.z].every(Number.isFinite)) {
+      throw new Error('torque must contain only finite numbers.');
+    }
+    this.requireDynamicBody(objectId).addTorque(torque, true);
+  }
+
+  createRevoluteJoint(parentId: string, childId: string, axis: Vector3): void {
+    if (![axis.x, axis.y, axis.z].every(Number.isFinite) || Math.hypot(axis.x, axis.y, axis.z) === 0) {
+      throw new Error('revolute joint axis must be a finite non-zero vector.');
+    }
+    const parent = this.bodies.get(parentId);
+    if (!parent) throw new Error(`No rigid body exists: ${parentId}`);
+    const child = this.bodies.get(childId);
+    if (!child) throw new Error(`No rigid body exists: ${childId}`);
+    const magnitude = Math.hypot(axis.x, axis.y, axis.z);
+    const normalizedAxis = { x: axis.x / magnitude, y: axis.y / magnitude, z: axis.z / magnitude };
+    this.revoluteJointDefinitions.push({ parentId, childId, axis: normalizedAxis });
+    this.requireWorld().createImpulseJoint(
+      RAPIER.JointData.revolute({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, normalizedAxis),
+      parent,
+      child,
+      true,
+    );
   }
 
   applyImpulse(objectId: string, impulse: Vector3): void {
     const body = this.requireDynamicBody(objectId);
     body.applyImpulse(impulse, true);
-    const mass = body.mass();
+    const mass = this.getMass(body, objectId);
     if (mass > 0) {
       this.lastAcceleration.set(objectId, {
         x: impulse.x / mass,
@@ -139,7 +189,8 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     for (let index = 0; index < steps; index += 1) {
       const previousVelocities = new Map<string, Vector3>();
       for (const [objectId, body] of this.bodies) previousVelocities.set(objectId, this.toVector(body.linvel()));
-      const eventQueue = new RAPIER.EventQueue(true);
+      const eventQueue = this.eventQueue;
+      if (!eventQueue) throw new Error('Physics event queue is not initialized.');
       world.timestep = this.fixedTimeStep;
       world.step(eventQueue);
       this.simulationTime += this.fixedTimeStep;
@@ -267,9 +318,11 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
 
   dispose(): void {
     this.disposed = true;
+    this.eventQueue?.free(); this.eventQueue = undefined;
     this.world?.free(); this.world = undefined; this.bodies.clear(); this.colliders.clear(); this.bodyDefinitions.clear();
     this.colliderDefinitions.clear(); this.accelerations.clear(); this.trajectorySamples.clear(); this.events = [];
     this.runtimeFlags.clear(); this.lastForce.clear(); this.lastAcceleration.clear(); this.snapshotListeners.clear(); this.listeners.clear();
+    this.revoluteJointDefinitions.length = 0;
     this.simulationTime = 0; this.lifecycle = 'STOPPED';
   }
 
@@ -281,6 +334,17 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
     this.colliders.clear();
     for (const definition of this.bodyDefinitions.values()) this.bodies.set(definition.objectId, this.addBody(this.world, definition));
     for (const definition of this.colliderDefinitions.values()) this.addCollider(this.world, definition);
+    for (const definition of this.revoluteJointDefinitions) {
+      const parent = this.bodies.get(definition.parentId);
+      const child = this.bodies.get(definition.childId);
+      if (!parent || !child) throw new Error('Cannot restore revolute joint: one or both rigid bodies are missing.');
+      this.world.createImpulseJoint(
+        RAPIER.JointData.revolute({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, definition.axis),
+        parent,
+        child,
+        true,
+      );
+    }
   }
 
   private addBody(world: RAPIER.World, options: RigidBodyOptions): RAPIER.RigidBody {
@@ -299,6 +363,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
       : RAPIER.ColliderDesc.ball(options.dimensions as number);
     if (options.restitution !== undefined) shape.setRestitution(options.restitution);
     if (options.friction !== undefined) shape.setFriction(options.friction);
+    if (options.density !== undefined) shape.setDensity(options.density);
     shape.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
     this.colliders.set(options.objectId, world.createCollider(shape, this.bodies.get(options.bodyId)!));
   }
@@ -340,7 +405,7 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   }
 
   private getForceForBody(body: RAPIER.RigidBody, objectId: string): Vector3 {
-    const mass = body.mass();
+    const mass = this.getMass(body, objectId);
     const gravityForce = { x: 0, y: this.gravity.y * mass, z: 0 };
     const existing = this.lastForce.get(objectId);
     if (!existing) return gravityForce;
@@ -352,12 +417,17 @@ export class RapierPhysicsAdapter implements PhysicsAdapter {
   }
 
   private getAccelerationForBody(body: RAPIER.RigidBody, objectId: string, force: Vector3): Vector3 {
-    const mass = body.mass();
+    const mass = this.getMass(body, objectId);
     const stored = this.lastAcceleration.get(objectId);
     if (!stored) {
       return mass > 0 ? { x: force.x / mass, y: force.y / mass, z: force.z / mass } : { x: 0, y: 0, z: 0 };
     }
     return { x: stored.x, y: stored.y, z: stored.z };
+  }
+
+  private getMass(body: RAPIER.RigidBody, objectId: string): number {
+    const mass = body.mass();
+    return mass > 0 ? mass : this.bodyDefinitions.get(objectId)?.mass ?? 0;
   }
 
   private recordTrajectorySamples(): void {

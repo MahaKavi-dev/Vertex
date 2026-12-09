@@ -122,6 +122,24 @@ describe("All 25 Physics Experiments Integration Test Suite", () => {
       // T = 2 * pi * sqrt(2 / 9.81) ≈ 2.838s
       expect(period).toBeCloseTo(2.838, 2);
     });
+
+    it("should classify critical-angle motion from the configured incline angle", () => {
+      const below = calculateAnalyticalResults("critical_angle", { mass: 2, staticFriction: 0.5, angle: 20, gravity: 9.81 });
+      const above = calculateAnalyticalResults("critical_angle", { mass: 2, staticFriction: 0.5, angle: 30, gravity: 9.81 });
+
+      expect(below.find((r) => r.id === "critical_angle")?.value).toBeCloseTo(26.565, 2);
+      expect(below.find((r) => r.id === "sliding_state")?.value).toBe(0);
+      expect(above.find((r) => r.id === "sliding_state")?.value).toBe(1);
+    });
+
+    it("should preserve configured wave frequency and wavelength while deriving wave speed", () => {
+      const res = calculateAnalyticalResults("wave_motion", {
+        frequency: 2, amplitude: 0.5, wavelength: 4,
+      });
+      expect(res.find((r) => r.id === "frequency")?.value).toBe(2);
+      expect(res.find((r) => r.id === "wavelength")?.value).toBe(4);
+      expect(res.find((r) => r.id === "wave_speed")?.value).toBeCloseTo(8, 5);
+    });
   });
 
   describe("4. Time-Series Measurement Pipeline & Comparison", () => {

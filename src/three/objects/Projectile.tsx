@@ -1,9 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Mesh } from "three";
 
 import { useUIStore } from "../../stores/uiStore";
 import { createProjectileSimulation } from "../physics/PhysicsSimulation";
+import type { ProjectileMotionConfig } from "../../modules/physics/types/experiment";
+
+function numberSetting(config: Record<string, unknown>, key: string, fallback: number): number {
+  const value = config[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
 
 export default function Projectile() {
   const projectileRef = useRef<Mesh>(null);
@@ -11,8 +17,6 @@ export default function Projectile() {
   const simulationRef = useRef<
     ReturnType<typeof createProjectileSimulation> | null
   >(null);
-
-  const accumulatorRef = useRef(0);
 
   const simulationRunning = useUIStore(
     (state) => state.simulationRunning
@@ -26,8 +30,17 @@ export default function Projectile() {
     (state) => state.replayKey
   );
 
-  const config = useUIStore(
-    (state) => state.projectileConfig
+  const genericConfig = useUIStore((state) => state.genericConfig);
+  const config = useMemo(
+    (): ProjectileMotionConfig => ({
+      mass: numberSetting(genericConfig, "mass", 2),
+      initialVelocity: numberSetting(genericConfig, "initialVelocity", 20),
+      launchAngle: numberSetting(genericConfig, "launchAngle", 0),
+      gravity: numberSetting(genericConfig, "gravity", 9.81),
+      initialHeight: numberSetting(genericConfig, "initialHeight", 10),
+      airResistance: numberSetting(genericConfig, "airResistance", 0),
+    }),
+    [genericConfig],
   );
 
   const completeSimulation = useUIStore(
@@ -41,9 +54,13 @@ export default function Projectile() {
   const setSimulationError = useUIStore(
     (state) => state.setSimulationError
   );
+  const setSimulationInitializing = useUIStore(
+    (state) => state.setSimulationInitializing
+  );
 
   useEffect(() => {
     let cancelled = false;
+    setSimulationInitializing(true);
 
     const setup = async () => {
       try {
@@ -58,14 +75,13 @@ export default function Projectile() {
         }
 
         simulationRef.current = simulation;
-        accumulatorRef.current = 0;
 
         const scale = 0.08;
 
         if (projectileRef.current) {
           projectileRef.current.position.set(
             0,
-            0.3 + config.initialHeight * scale,
+            0.3 + (config.initialHeight + 0.18) * scale,
             0
           );
         }
@@ -77,13 +93,16 @@ export default function Projectile() {
           );
           pauseSimulation();
         }
+      } finally {
+        if (!cancelled) setSimulationInitializing(false);
       }
     };
 
-    setup();
+    void setup();
 
     return () => {
       cancelled = true;
+      setSimulationInitializing(false);
 
       simulationRef.current?.clearState();
       simulationRef.current?.physics.dispose();
@@ -95,79 +114,56 @@ export default function Projectile() {
     replayKey,
     pauseSimulation,
     setSimulationError,
+    setSimulationInitializing,
   ]);
 
   useFrame((_, delta) => {
-  const simulation = simulationRef.current;
-  const projectile = projectileRef.current;
-
-  if (!simulation || !projectile) return;
-
-  // Never advance a completed simulation.
-  if (simulation.getLifecycle() === "COMPLETED") {
-    completeSimulation();
-    return;
-  }
-
-  if (!simulationRunning) {
-    if (simulation.getLifecycle() === "RUNNING") {
-      simulation.pause();
-    }
-    accumulatorRef.current = 0;
-    return;
-  }
-
-  simulation.run();
-
-  const fixedTimeStep = 1 / 60;
-  const scale = 0.08;
-  const maxSubSteps = 5;
-
-  // Clamp delta to prevent startup hitches and tab switch frame stalls
-  const clampedDelta = Math.min(delta, 0.1);
-  accumulatorRef.current += clampedDelta;
-
-  let subSteps = 0;
-  while (accumulatorRef.current >= fixedTimeStep && subSteps < maxSubSteps) {
-    simulation.update();
-    accumulatorRef.current -= fixedTimeStep;
-    subSteps += 1;
+    const simulation = simulationRef.current;
+    const projectile = projectileRef.current;
+    if (!simulation || !projectile) return;
 
     if (simulation.getLifecycle() === "COMPLETED") {
-      break;
+      completeSimulation();
+      return;
     }
-  }
 
-  if (subSteps >= maxSubSteps) {
-    accumulatorRef.current = 0;
-  }
+    if (!simulationRunning) {
+      if (simulation.getLifecycle() === "RUNNING") simulation.pause();
+      return;
+    }
 
-  const state = simulation.getState();
+    simulation.run();
+    simulation.advance(delta);
 
-  if (!state) return;
+    const state = simulation.getState();
+    if (!state) return;
+    const scale = 0.08;
+    projectile.position.set(
+      state.position.x * scale,
+      0.3 + state.position.y * scale,
+      state.position.z * scale,
+    );
 
-  projectile.position.set(
-    state.position.x * scale,
-    0.3 + state.position.y * scale,
-    state.position.z * scale
-  );
-
-  if (simulation.getLifecycle() === "COMPLETED") {
-    completeSimulation();
-  }
-});
+    if (simulation.getLifecycle() === "COMPLETED") completeSimulation();
+  });
 
   return (
     <mesh
       ref={projectileRef}
       position={[
         0,
-        0.3 + config.initialHeight * 0.08,
+        0.3 + (config.initialHeight+0.18) * 0.08,
         0,
       ]}
     >
       <sphereGeometry args={[0.18, 32, 32]} />
-      <meshStandardMaterial color="#3b82f6" />
+      <meshStandardMaterial
+        color="#ef4444"
+        roughness={0.15}
+        metalness={0.15}
+        emissive="#7f1d1d"
+        emissiveIntensity={0.15}
+      />
     </mesh>
   );
 }

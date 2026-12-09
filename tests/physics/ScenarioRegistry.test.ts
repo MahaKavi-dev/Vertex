@@ -14,8 +14,11 @@ describe('ExperimentScenarioRegistry', () => {
     expect(createExperimentScenario('projectile_motion', projectileMotionExampleConfig)).toBeInstanceOf(ProjectileMotionScenario);
   });
 
-  it('registers and initializes every configured experiment ID', async () => {
-    for (const experiment of EXPERIMENT_REGISTRY) {
+  it('registers and initializes every available connected experiment ID', async () => {
+    const availableExperiments = EXPERIMENT_REGISTRY.filter((e) => e.available);
+    expect(availableExperiments.length).toBe(25);
+
+    for (const experiment of availableExperiments) {
       const config = getDefaultConfigForExperiment(experiment.id);
       expect(experimentScenarioRegistry.has(experiment.id)).toBe(true);
       const scenario = createExperimentScenario(experiment.id, config);
@@ -28,9 +31,49 @@ describe('ExperimentScenarioRegistry', () => {
     }
   });
 
+  it('creates and initializes every registered ID with its schema defaults', async () => {
+    for (const experimentId of experimentScenarioRegistry.ids.filter((id) => id !== 'sandbox')) {
+      const config = getDefaultConfigForExperiment(experimentId);
+      const scenario = createExperimentScenario(experimentId, config);
+      await scenario.initialize();
+      expect(scenario.getState().objects.length, experimentId).toBeGreaterThan(0);
+      scenario.dispose();
+    }
+  });
+
   it('rejects unsupported experiment IDs explicitly', () => {
+    const implementedStageOneIds = new Set([
+      'work_done',
+      'potential_to_kinetic',
+      'spring_potential',
+      'elastic_collision',
+      'inelastic_collision',
+      'ball_vs_wall',
+      'uniform_circular_motion',
+      'rotational_motion',
+      'torque_and_balance',
+      'lever_experiment',
+      'spring_mass_oscillator',
+      'simple_pendulum',
+      'damped_oscillation',
+      'wave_motion',
+    ]);
+    const unsupportedExperiments = EXPERIMENT_REGISTRY.filter(
+      (experiment) => !experiment.available && !implementedStageOneIds.has(experiment.id),
+    );
+    for (const experiment of unsupportedExperiments) {
+      expect(experimentScenarioRegistry.has(experiment.id)).toBe(false);
+      expect(() => createExperimentScenario(experiment.id, {})).toThrow(
+        `Unsupported physics scenario: ${experiment.id}`,
+      );
+    }
+
     expect(() => createExperimentScenario('not_a_real_experiment', {})).toThrow(
       'Unsupported physics scenario: not_a_real_experiment',
+    );
+    expect(experimentScenarioRegistry.has('inclined_plane')).toBe(false);
+    expect(() => createExperimentScenario('inclined_plane', {})).toThrow(
+      'Unsupported physics scenario: inclined_plane',
     );
   });
 });

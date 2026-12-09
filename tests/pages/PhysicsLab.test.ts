@@ -22,8 +22,8 @@ describe("PhysicsLab Contextual UX Contract", () => {
     expect(typeof store.resetSimulation).toBe("function");
   });
 
-  it("maintains default projectile parameters for contextual lab setup", () => {
-    const config = useUIStore.getState().projectileConfig;
+  it("maintains default projectile parameters in the shared experiment configuration", () => {
+    const config = useUIStore.getState().genericConfig;
     expect(config.initialHeight).toBeGreaterThanOrEqual(0);
     expect(config.initialVelocity).toBeGreaterThan(0);
     expect(config.gravity).toBeGreaterThan(0);

@@ -151,3 +151,54 @@ export default defineConfig([
 ])
 
 ```
+
+## Phase 2 implementation status (September 2026)
+
+The Physics V1 sprint now exposes all 25 registry experiments through the same experiment-driven workflow:
+
+- 25 experiment definitions, configuration schemas, validators, analytical calculations, and scenario registrations.
+- A generic parameter panel renders controls from each experiment schema instead of using a projectile-only control layout.
+- Projectile variants use the shared projectile scenario; the remaining experiments use the reusable generic physics scenario boundary.
+- The 3D lab selects the correct scenario from the active experiment and renders a generic physics object for non-projectile experiments.
+- Saved experiments preserve `experiment_type` and arbitrary JSON configuration so history can reload non-projectile experiments.
+- Completed runs can be stored with generic result payloads and exported through the existing JSON/CSV run-export pipeline.
+- The AI explainer now receives the active experiment type/configuration and an explicit educational question, rather than always describing projectile motion.
+- Existing Supabase RLS, experiment/run storage, comparison, analysis, and AI edge-function architecture are preserved.
+
+### Validation note
+
+The checked-in test suite contains integration coverage for all 25 experiments and the scenario registry. In environments where dependencies are installed, run `npm run typecheck`, `npm test`, and `npm run build` before merging.
+
+## Phase 2 integration checklist — September 2026
+
+The current integration branch includes the remaining M1-facing polish and cross-member wiring:
+
+- Experiment discovery: all 25 experiments are searchable, filterable, grouped by category, and launchable from the lab.
+- Generic experiment UI: controls are schema-driven and reset/validation are shared across experiments.
+- 3D observation: generic experiments now expose experiment-specific visual context for collisions, inclines, pendulums, springs, circular motion, rotation/torque, walls, levers, and waves.
+- Runtime UX: generic simulation initialization has an explicit loading state and recoverable error state.
+- AI interaction: the workspace Ask VERTEX bar now sends a user question together with the active experiment configuration and measured results.
+- Persistence: saved configurations retain the experiment type and arbitrary parameter payload; completed generic runs use the same result storage/export pipeline.
+- Supabase integration: the Edge Function and migrations are included under `supabase/` so the backend pieces can be deployed from the same project tree.
+
+Before merge, run locally with the repository dependencies installed:
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```
+
+Then test the critical end-to-end path for at least one experiment in each family: configure → run → observe → measurements → graph → save → history → compare/export → AI question.
+
+### M1 browser smoke test
+
+The Playwright smoke suite opens all 25 experiments, captures the default scene, applies minimum/maximum editable settings, runs both configurations, and checks for browser errors, blank WebGL canvases, and non-finite telemetry. Install Chromium once, then run:
+
+```bash
+npx playwright install chromium
+npm run test:browser
+```
+
+Screenshots and test output are written under `test-results/physics-smoke/` and are intentionally excluded from version control.

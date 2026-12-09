@@ -1,41 +1,56 @@
 import type { PhysicsAdapter } from './PhysicsAdapter';
-import { RapierPhysicsAdapter } from './RapierPhysicsAdapter';
-import type { ColliderOptions, PhysicsEvent, PhysicsEventType, PhysicsObjectState, PhysicsSnapshot, PhysicsStateListener, PhysicsTrajectorySample, PhysicsWorldOptions, RigidBodyOptions, SimulationLifecycle, Vector3 } from './types';
+import type { ColliderOptions, PhysicsEvent, PhysicsEventType, PhysicsObjectState, PhysicsSnapshot, PhysicsStateListener, PhysicsTrajectorySample, PhysicsWorldOptions, Quaternion, RigidBodyOptions, SimulationLifecycle, Vector3 } from './types';
 
-/** Application-facing physics capability layer. Rendering code consumes state snapshots only. */
+/** Application-facing physics capability layer. Rapier is loaded only when a world is initialized. */
 export class VertexPhysics {
-  private readonly adapter: PhysicsAdapter;
+  private adapter?: PhysicsAdapter;
 
-  constructor(adapter: PhysicsAdapter = new RapierPhysicsAdapter()) {
-    this.adapter = adapter;
+  constructor(adapter?: PhysicsAdapter) { this.adapter = adapter; }
+
+  async initialize(options?: PhysicsWorldOptions): Promise<void> {
+    if (!this.adapter) {
+      const { RapierPhysicsAdapter } = await import('./RapierPhysicsAdapter');
+      this.adapter = new RapierPhysicsAdapter();
+    }
+    await this.adapter.initialize(options);
   }
-  initialize(options?: PhysicsWorldOptions): Promise<void> { return this.adapter.initialize(options); }
-  createRigidBody(options: RigidBodyOptions): void { this.adapter.createRigidBody(options); }
-  removeRigidBody(objectId: string): void { this.adapter.removeRigidBody(objectId); }
-  createCollider(options: ColliderOptions): void { this.adapter.createCollider(options); }
-  setLinearVelocity(objectId: string, velocity: Vector3): void { this.adapter.setLinearVelocity(objectId, velocity); }
-  applyForce(objectId: string, force: Vector3): void { this.adapter.applyForce(objectId, force); }
-  applyImpulse(objectId: string, impulse: Vector3): void { this.adapter.applyImpulse(objectId, impulse); }
-  start(): void { this.adapter.start(); }
-  pause(): void { this.adapter.pause(); }
-  resume(): void { this.adapter.resume(); }
-  stop(): void { this.adapter.stop(); }
-  restart(): void { this.adapter.restart(); }
-  complete(): void { this.adapter.complete(); }
-  reset(): void { this.adapter.reset(); }
-  step(steps = 1): void { this.adapter.step(steps); }
-  getObjectState(objectId: string): PhysicsObjectState | undefined { return this.adapter.getObjectState(objectId); }
-  getAllObjectStates(): PhysicsObjectState[] { return this.adapter.getAllObjectStates(); }
-  getSnapshot(): PhysicsSnapshot { return this.adapter.getSnapshot(); }
-  subscribe(listener: PhysicsStateListener): () => void { return this.adapter.subscribe(listener); }
-  drainEvents(): PhysicsEvent[] { return this.adapter.drainEvents(); }
-  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[] { return this.adapter.getTrajectorySamples(objectId); }
-  getAllTrajectorySamples(): PhysicsTrajectorySample[] { return this.adapter.getAllTrajectorySamples(); }
-  getEvents(): PhysicsEvent[] { return this.adapter.getEvents(); }
-  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void { return this.adapter.on(eventType, listener); }
-  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void { this.adapter.off(eventType, listener); }
-  getGravity(): Vector3 { return this.adapter.getGravity(); }
-  getSimulationTime(): number { return this.adapter.getSimulationTime(); }
-  getLifecycle(): SimulationLifecycle { return this.adapter.getLifecycle(); }
-  dispose(): void { this.adapter.dispose(); }
+
+  private get runtime(): PhysicsAdapter {
+    if (!this.adapter) throw new Error('Physics runtime is not initialized.');
+    return this.adapter;
+  }
+  createRigidBody(options: RigidBodyOptions): void { this.runtime.createRigidBody(options); }
+  removeRigidBody(objectId: string): void { this.runtime.removeRigidBody(objectId); }
+  createCollider(options: ColliderOptions): void { this.runtime.createCollider(options); }
+  setLinearVelocity(objectId: string, velocity: Vector3): void { this.runtime.setLinearVelocity(objectId, velocity); }
+  setPosition(objectId: string, position: Vector3): void { this.runtime.setPosition(objectId, position); }
+  setRotation(objectId: string, rotation: Quaternion): void { this.runtime.setRotation(objectId, rotation); }
+  setAngularVelocity(objectId: string, angularVelocity: Vector3): void { this.runtime.setAngularVelocity(objectId, angularVelocity); }
+  applyForce(objectId: string, force: Vector3): void { this.runtime.applyForce(objectId, force); }
+  setForce(objectId: string, force: Vector3): void { this.runtime.setForce(objectId, force); }
+  applyTorque(objectId: string, torque: Vector3): void { this.runtime.applyTorque(objectId, torque); }
+  createRevoluteJoint(parentId: string, childId: string, axis: Vector3): void { this.runtime.createRevoluteJoint(parentId, childId, axis); }
+  applyImpulse(objectId: string, impulse: Vector3): void { this.runtime.applyImpulse(objectId, impulse); }
+  start(): void { this.runtime.start(); }
+  pause(): void { this.runtime.pause(); }
+  resume(): void { this.runtime.resume(); }
+  stop(): void { this.runtime.stop(); }
+  restart(): void { this.runtime.restart(); }
+  complete(): void { this.runtime.complete(); }
+  reset(): void { this.runtime.reset(); }
+  step(steps = 1): void { this.runtime.step(steps); }
+  getObjectState(objectId: string): PhysicsObjectState | undefined { return this.runtime.getObjectState(objectId); }
+  getAllObjectStates(): PhysicsObjectState[] { return this.runtime.getAllObjectStates(); }
+  getSnapshot(): PhysicsSnapshot { return this.runtime.getSnapshot(); }
+  subscribe(listener: PhysicsStateListener): () => void { return this.runtime.subscribe(listener); }
+  drainEvents(): PhysicsEvent[] { return this.runtime.drainEvents(); }
+  getTrajectorySamples(objectId: string): PhysicsTrajectorySample[] { return this.runtime.getTrajectorySamples(objectId); }
+  getAllTrajectorySamples(): PhysicsTrajectorySample[] { return this.runtime.getAllTrajectorySamples(); }
+  getEvents(): PhysicsEvent[] { return this.runtime.getEvents(); }
+  on(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): () => void { return this.runtime.on(eventType, listener); }
+  off(eventType: PhysicsEventType, listener: (event: PhysicsEvent) => void): void { this.runtime.off(eventType, listener); }
+  getGravity(): Vector3 { return this.runtime.getGravity(); }
+  getSimulationTime(): number { return this.runtime.getSimulationTime(); }
+  getLifecycle(): SimulationLifecycle { return this.runtime.getLifecycle(); }
+  dispose(): void { this.adapter?.dispose(); }
 }

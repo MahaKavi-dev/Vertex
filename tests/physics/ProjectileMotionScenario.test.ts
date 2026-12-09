@@ -147,4 +147,30 @@ describe('ProjectileMotionScenario', () => {
     scenario.step(600);
     expect(scenario.snapshot).toEqual(first);
   });
+
+  it('correctly configures and simulates horizontal projectile motion from an elevated platform', async () => {
+    const config = {
+      mass: 2,
+      initialVelocity: 20,
+      launchAngle: 0,
+      gravity: 9.81,
+      initialHeight: 18,
+      airResistance: 0,
+    };
+    const scenario = new ProjectileMotionScenario(config);
+    await scenario.initialize();
+    scenarios.push(scenario);
+
+    const projectile = scenario.projectileState!;
+    expect(projectile.position.x).toBe(0);
+    expect(projectile.position.y).toBeCloseTo(18.18, 5);
+    expect(projectile.velocity.x).toBeCloseTo(20, 5);
+    expect(projectile.velocity.y).toBeCloseTo(0, 5);
+    expect(projectile.velocity.z).toBe(0);
+
+    scenario.start();
+    scenario.step(600);
+    expect(scenario.lifecycle).toBe('COMPLETED');
+    expect(scenario.drainEvents().some((e) => e.type === 'landing')).toBe(true);
+  });
 });

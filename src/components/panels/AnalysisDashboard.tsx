@@ -1,69 +1,19 @@
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useUIStore } from "../../stores/uiStore";
+import { getExperimentSpecForUI } from "./experimentSpecView";
 
-function formatValue(
-  value: number | undefined
-): string {
-  if (
-    value === undefined ||
-    !Number.isFinite(value)
-  ) {
-    return "—";
-  }
-
-  return value.toFixed(2);
+function formatValue(value: number | undefined): string {
+  return value !== undefined && Number.isFinite(value) ? value.toFixed(3) : "—";
 }
 
 export default function AnalysisDashboard() {
-  const measurements = useUIStore(
-    (state) => state.simulationMeasurements
-  );
-
-  const snapshots = useUIStore(
-    (state) => state.simulationSnapshots
-  );
-
-  const maximumHeight = measurements.find(
-    (measurement) =>
-      measurement.id === "maximum_height"
-  );
-
-  const maximumRange = measurements.find(
-    (measurement) =>
-      measurement.id === "maximum_range"
-  );
-
-  const flightTime = measurements.find(
-    (measurement) =>
-      measurement.id === "flight_time"
-  );
-
-  const maximumVelocity = measurements.find(
-    (measurement) =>
-      measurement.id === "maximum_velocity"
-  );
-
-  const cards = [
-    {
-      label: "Maximum Height",
-      value: maximumHeight?.value,
-      unit: "m",
-    },
-    {
-      label: "Maximum Range",
-      value: maximumRange?.value,
-      unit: "m",
-    },
-    {
-      label: "Flight Time",
-      value: flightTime?.value,
-      unit: "s",
-    },
-    {
-      label: "Maximum Velocity",
-      value: maximumVelocity?.value,
-      unit: "m/s",
-    },
-  ];
+  const measurements = useUIStore((state) => state.simulationMeasurements);
+  const completed = useUIStore((state) => state.simulationCompleted);
+  const experimentId = useUIStore((state) => state.selectedExperiment);
+  const configuration = useUIStore((state) => state.genericConfig);
+  const spec = getExperimentSpecForUI(experimentId);
+  const measuredById = new Map<string, (typeof measurements)[number]>();
+  for (const measurement of measurements) measuredById.set(measurement.id, measurement);
 
   return (
     <section
@@ -82,10 +32,10 @@ export default function AnalysisDashboard() {
           textTransform: "uppercase",
         }}
       >
-        ANALYSIS RESULTS
+        SIMULATION RESULTS
       </div>
 
-      {snapshots.length === 0 ? (
+      {!completed ? (
         <div
           style={{
             padding: "12px",
@@ -96,67 +46,82 @@ export default function AnalysisDashboard() {
             fontSize: "0.78rem",
             lineHeight: 1.5,
           }}
+          role="status"
         >
-          Run the simulation to generate analysis results.
+          Results appear after the simulation reaches its end condition.
         </div>
       ) : (
-        <div
-          className="analysis-grid"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "8px",
-          }}
-        >
-          {cards.map((card) => (
-            <div
-              key={card.label}
-              style={{
-                padding: "10px 12px",
-                borderRadius: "8px",
-                background: "var(--vertex-surface-2, #1e293b)",
-                border: "1px solid var(--vertex-border-soft, rgba(51, 65, 85, 0.35))",
-                display: "flex",
-                flexDirection: "column",
-                gap: "4px",
-              }}
-            >
-              <div
-                style={{
-                  color: "var(--vertex-text-muted, #94a3b8)",
-                  fontSize: "0.72rem",
-                  fontWeight: 500,
-                }}
-              >
-                {card.label}
-              </div>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.72rem" }}>
+            <thead>
+              <tr>
+                {["Measurement", "Simulation", "Theory", "Difference", "Check"].map((heading) => (
+                  <th
+                    key={heading}
+                    scope="col"
+                    style={{
+                      padding: "7px 5px",
+                      color: "var(--vertex-text-muted, #94a3b8)",
+                      textAlign: heading === "Measurement" ? "left" : "right",
+                      borderBottom: "1px solid var(--vertex-border-soft, rgba(51, 65, 85, 0.35))",
+                    }}
+                  >
+                    {heading}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {spec.measurements.map((measurementSpec) => {
+                const measured = measuredById.get(measurementSpec.id)?.value;
+                const theory = measurementSpec.theory(configuration);
+                const validPair = measured !== undefined && Number.isFinite(measured) &&
+                  theory !== undefined && Number.isFinite(theory);
+                const difference = validPair ? Math.abs(measured - theory) : undefined;
+                const tolerance = theory === undefined ? undefined : Math.abs(theory) * measurementSpec.tolerance;
+                const withinTolerance = difference !== undefined && tolerance !== undefined &&
+                  difference <= Math.max(tolerance, measurementSpec.tolerance * 1e-6);
 
-              <div
-                style={{
-                  color: "var(--vertex-text, #f8fafc)",
-                  fontSize: "1.15rem",
-                  fontWeight: 700,
-                  lineHeight: 1.2,
-                  fontVariantNumeric: "tabular-nums",
-                  display: "flex",
-                  alignItems: "baseline",
-                  gap: "4px",
-                }}
-              >
-                {formatValue(card.value)}
-
-                <span
-                  style={{
-                    color: "var(--vertex-blue-light, #60a5fa)",
-                    fontSize: "0.7rem",
-                    fontWeight: 600,
-                  }}
-                >
-                  {card.unit}
-                </span>
-              </div>
-            </div>
-          ))}
+                return (
+                  <tr key={measurementSpec.id}>
+                    <th
+                      scope="row"
+                      style={{
+                        padding: "8px 5px",
+                        color: "var(--vertex-text, #f8fafc)",
+                        fontWeight: 600,
+                        textAlign: "left",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {measurementSpec.label} ({measurementSpec.unit})
+                    </th>
+                    <td style={{ padding: "8px 5px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      {formatValue(measured)}
+                    </td>
+                    <td style={{ padding: "8px 5px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      {formatValue(theory)}
+                    </td>
+                    <td style={{ padding: "8px 5px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      {formatValue(difference)}
+                    </td>
+                    <td
+                      aria-label={withinTolerance ? "Within tolerance" : "Outside tolerance"}
+                      title={`Allowed difference: ${formatValue(tolerance)} ${measurementSpec.unit}`}
+                      style={{
+                        padding: "8px 5px",
+                        textAlign: "right",
+                        color: withinTolerance ? "#22c55e" : "#f59e0b",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {withinTolerance ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </section>

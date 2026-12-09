@@ -10,6 +10,8 @@ export interface ConfigFieldDefinition {
   max?: number;
   step?: number;
   description: string;
+  locked?: boolean;
+  neutralReason?: string;
 }
 
 export interface ExperimentConfigSchema {
@@ -80,7 +82,7 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     experimentId: "falling_object",
     fields: [
       { name: "mass", label: "Mass", unit: "kg", type: "number", default: 5, min: 0.1, max: 500, step: 0.1, description: "Object mass" },
-      { name: "initialHeight", label: "Initial Height", unit: "m", type: "number", default: 20, min: 0.1, max: 1000, step: 0.5, description: "Drop height" },
+      { name: "initialHeight", label: "Initial Height", unit: "m", type: "number", default: 20, min: 0, max: 1000, step: 0.5, description: "Drop height" },
       { name: "initialVelocity", label: "Initial Velocity", unit: "m/s", type: "number", default: 0, min: 0, max: 100, step: 0.5, description: "Initial downward speed" },
       { name: "gravity", label: "Gravity", unit: "m/s²", type: "number", default: 9.81, min: 0.1, max: 50, step: 0.01, description: "Gravitational acceleration" },
     ],
@@ -105,7 +107,7 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     fields: [
       { name: "mass1", label: "Mass 1", unit: "kg", type: "number", default: 2, min: 0.1, max: 200, step: 0.1, description: "First object mass" },
       { name: "mass2", label: "Mass 2", unit: "kg", type: "number", default: 10, min: 0.1, max: 200, step: 0.1, description: "Second object mass" },
-      { name: "initialHeight", label: "Height", unit: "m", type: "number", default: 20, min: 0.1, max: 500, step: 0.5, description: "Drop height for both" },
+      { name: "initialHeight", label: "Height", unit: "m", type: "number", default: 20, min: 0, max: 500, step: 0.5, description: "Drop height for both" },
       { name: "gravity", label: "Gravity", unit: "m/s²", type: "number", default: 9.81, min: 0.1, max: 50, step: 0.01, description: "Gravity" },
     ],
     defaultConfig: { mass1: 2, mass2: 10, initialHeight: 20, gravity: 9.81 },
@@ -154,7 +156,7 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
     experimentId: "critical_angle",
     fields: [
       { name: "mass", label: "Mass", unit: "kg", type: "number", default: 2, min: 0.1, max: 100, step: 0.1, description: "Block mass" },
-      { name: "staticFriction", label: "Static Friction (μs)", unit: "", type: "number", default: 0.5, min: 0.01, max: 2.0, step: 0.01, description: "Coefficient of static friction" },
+      { name: "staticFriction", label: "Static Friction (μs)", unit: "", type: "number", default: 0.5, min: 0, max: 2.0, step: 0.01, description: "Coefficient of static friction" },
       { name: "gravity", label: "Gravity", unit: "m/s²", type: "number", default: 9.81, min: 0.1, max: 50, step: 0.01, description: "Gravity" },
     ],
     defaultConfig: { mass: 2, staticFriction: 0.5, gravity: 9.81 },
@@ -167,8 +169,9 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "force", label: "Applied Force", unit: "N", type: "number", default: 100, min: 0, max: 5000, step: 5, description: "Force magnitude" },
       { name: "distance", label: "Displacement", unit: "m", type: "number", default: 10, min: 0, max: 500, step: 0.5, description: "Distance moved" },
       { name: "angle", label: "Force Angle", unit: "°", type: "number", default: 0, min: 0, max: 90, step: 1, description: "Angle relative to motion" },
+      { name: "mass", label: "Mass", unit: "kg", type: "number", default: 2, min: 0.1, max: 100, step: 0.1, description: "Block mass" },
     ],
-    defaultConfig: { force: 100, distance: 10, angle: 0 },
+    defaultConfig: { force: 100, distance: 10, angle: 0, mass: 2 },
   },
 
   // 13. Potential → Kinetic
@@ -271,8 +274,9 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "effortArm", label: "Effort Arm Length", unit: "m", type: "number", default: 4, min: 0.1, max: 20, step: 0.1, description: "Effort distance to fulcrum" },
       { name: "loadArm", label: "Load Arm Length", unit: "m", type: "number", default: 1, min: 0.1, max: 20, step: 0.1, description: "Load distance to fulcrum" },
       { name: "loadForce", label: "Load Resistance Force", unit: "N", type: "number", default: 200, min: 1, max: 5000, step: 5, description: "Load force to lift" },
+      { name: "effortForce", label: "Effort Force", unit: "N", type: "number", default: 50, min: 0, max: 5000, step: 5, description: "Applied effort force" },
     ],
-    defaultConfig: { effortArm: 4, loadArm: 1, loadForce: 200 },
+    defaultConfig: { effortArm: 4, loadArm: 1, loadForce: 200, effortForce: 50 },
   },
 
   // 22. Spring-Mass Oscillator
@@ -282,9 +286,8 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "mass", label: "Oscillator Mass", unit: "kg", type: "number", default: 2, min: 0.01, max: 100, step: 0.1, description: "Attached mass" },
       { name: "springConstant", label: "Spring Constant (k)", unit: "N/m", type: "number", default: 100, min: 0.1, max: 5000, step: 5, description: "Spring stiffness" },
       { name: "amplitude", label: "Initial Amplitude", unit: "m", type: "number", default: 0.5, min: 0.01, max: 10, step: 0.05, description: "Initial stretch offset" },
-      { name: "damping", label: "Damping Coefficient", unit: "N·s/m", type: "number", default: 0, min: 0, max: 50, step: 0.1, description: "Damping friction" },
     ],
-    defaultConfig: { mass: 2, springConstant: 100, amplitude: 0.5, damping: 0 },
+    defaultConfig: { mass: 2, springConstant: 100, amplitude: 0.5 },
   },
 
   // 23. Simple Pendulum
@@ -318,19 +321,33 @@ export const EXPERIMENT_CONFIG_SCHEMAS: Record<string, ExperimentConfigSchema> =
       { name: "frequency", label: "Wave Frequency (f)", unit: "Hz", type: "number", default: 2, min: 0.1, max: 50, step: 0.1, description: "Oscillation frequency" },
       { name: "amplitude", label: "Wave Amplitude (A)", unit: "m", type: "number", default: 0.5, min: 0.01, max: 5, step: 0.05, description: "Peak displacement" },
       { name: "wavelength", label: "Wavelength (λ)", unit: "m", type: "number", default: 4, min: 0.1, max: 100, step: 0.5, description: "Spatial wavelength" },
-      { name: "tension", label: "Medium Tension (T)", unit: "N", type: "number", default: 100, min: 1, max: 2000, step: 10, description: "String/medium tension" },
-      { name: "linearDensity", label: "Linear Density (μ)", unit: "kg/m", type: "number", default: 0.05, min: 0.001, max: 5, step: 0.005, description: "Mass per unit length" },
     ],
-    defaultConfig: { frequency: 2, amplitude: 0.5, wavelength: 4, tension: 100, linearDensity: 0.05 },
+    defaultConfig: { frequency: 2, amplitude: 0.5, wavelength: 4 },
   },
 };
 
 // Aliases for legacy projectile motion
 EXPERIMENT_CONFIG_SCHEMAS.projectile_motion = EXPERIMENT_CONFIG_SCHEMAS.angled_projectile;
-EXPERIMENT_CONFIG_SCHEMAS.inclined_plane = EXPERIMENT_CONFIG_SCHEMAS.incline_with_friction;
+
+const neutralMassExperiments = new Set([
+  "horizontal_projectile", "angled_projectile", "vertical_throw", "elevated_projectile",
+  "falling_object", "different_masses", "simple_pendulum",
+]);
+for (const schema of Object.values(EXPERIMENT_CONFIG_SCHEMAS)) {
+  for (const field of schema.fields) {
+    if (field.min !== undefined && field.max !== undefined && field.min === field.max) field.locked = true;
+    if (field.name === "mass" && neutralMassExperiments.has(schema.experimentId)) {
+      field.neutralReason = "Mass does not change ideal motion without air resistance.";
+    }
+  }
+}
 
 export function getSchemaForExperiment(experimentId: string): ExperimentConfigSchema {
   return EXPERIMENT_CONFIG_SCHEMAS[experimentId] ?? EXPERIMENT_CONFIG_SCHEMAS.angled_projectile;
+}
+
+export function hasExperimentConfigSchema(experimentId: string): boolean {
+  return Object.prototype.hasOwnProperty.call(EXPERIMENT_CONFIG_SCHEMAS, experimentId);
 }
 
 export function getDefaultConfigForExperiment(experimentId: string): Record<string, number | boolean> {

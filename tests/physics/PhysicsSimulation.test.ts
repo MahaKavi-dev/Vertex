@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createProjectileSimulation } from '../../src/three/physics/PhysicsSimulation';
+import { createGenericSimulation, createProjectileSimulation } from '../../src/three/physics/PhysicsSimulation';
 import { useUIStore } from '../../src/stores/uiStore';
 import type { ProjectileMotionConfig } from '../../src/modules/physics/types/experiment';
+import { getDefaultConfigForExperiment } from '../../src/modules/experiments/experimentConfigSchemas';
 
 const simulations: ReturnType<typeof createProjectileSimulation>[] = [];
+const genericSimulations: ReturnType<typeof createGenericSimulation>[] = [];
 
 const createTestConfig = (
       initialHeight = 0
@@ -20,6 +22,11 @@ afterEach(() => {
     simulation.clearState();
     simulation.physics.dispose();
   });
+  genericSimulations.splice(0).forEach((simulation) => {
+    simulation.clearState();
+    simulation.physics.dispose();
+  });
+  useUIStore.getState().setSelectedExperiment("projectile_motion");
   useUIStore.getState().resetSimulation();
 });
 
@@ -46,6 +53,42 @@ describe('M1 projectile simulation time bridge', () => {
 
     expect(runningTime).toBeCloseTo(1 / 60, 12);
     expect(useUIStore.getState().simulationTime).toBe(runningTime);
+  });
+
+  it('advances fine-step scenarios by elapsed frame time instead of one internal tick', async () => {
+    const config = getDefaultConfigForExperiment("spring_potential");
+    const simulation = createGenericSimulation("spring_potential", config);
+    genericSimulations.push(simulation);
+
+    await simulation.initialize();
+    simulation.run();
+    simulation.advance(1 / 60);
+
+    expect(simulation.getState()?.simulationTime).toBeCloseTo(1 / 60, 6);
+  });
+
+  it('keeps the fine-step potential-to-kinetic scenario at real-time speed', async () => {
+    const config = getDefaultConfigForExperiment("potential_to_kinetic");
+    const simulation = createGenericSimulation("potential_to_kinetic", config);
+    genericSimulations.push(simulation);
+
+    await simulation.initialize();
+    simulation.run();
+    simulation.advance(1 / 60);
+
+    expect(simulation.getState()?.simulationTime).toBeCloseTo(1 / 60, 6);
+  });
+
+  it('uses the numerical scenario advance contract at real-time speed', async () => {
+    const config = getDefaultConfigForExperiment("spring_mass_oscillator");
+    const simulation = createGenericSimulation("spring_mass_oscillator", config);
+    genericSimulations.push(simulation);
+
+    await simulation.initialize();
+    simulation.run();
+    simulation.advance(1 / 60);
+
+    expect(simulation.getState()?.simulationTime).toBeCloseTo(1 / 60, 6);
   });
 
   it('publishes the final M2 time after completion', async () => {
@@ -159,8 +202,8 @@ describe('M1 projectile experiment lifecycle hardening', () => {
     simulation.update();
     useUIStore.getState().completeSimulation();
 
-    useUIStore.getState().setProjectileConfig({
-      ...createTestConfig(0),
+    useUIStore.getState().setGenericConfig({
+      ...useUIStore.getState().genericConfig,
       launchAngle: 60,
     });
 
@@ -191,7 +234,7 @@ describe('M1 projectile experiment lifecycle hardening', () => {
     const state = useUIStore.getState();
     expect(state.experimentName).toBe("Loaded High Angle Test");
     expect(state.experimentDescription).toBe("Test loaded experiment description");
-    expect(state.projectileConfig).toEqual(loadedConfig);
+    expect(state.genericConfig).toMatchObject(loadedConfig);
     expect(state.simulationRunning).toBe(false);
     expect(state.simulationCompleted).toBe(false);
     expect(state.simulationTime).toBe(0);
@@ -204,8 +247,8 @@ describe('M1 projectile experiment lifecycle hardening', () => {
     useUIStore.getState().setAIExplanation("Old explanation text");
     expect(useUIStore.getState().aiExplanation).toBe("Old explanation text");
 
-    useUIStore.getState().setProjectileConfig({
-      ...createTestConfig(0),
+    useUIStore.getState().setGenericConfig({
+      ...useUIStore.getState().genericConfig,
       launchAngle: 50,
     });
 
@@ -228,8 +271,8 @@ describe('M1 projectile experiment lifecycle hardening', () => {
     expect(useUIStore.getState().simulationError).toBeNull();
 
     useUIStore.getState().setSimulationError("Initialization failed");
-    useUIStore.getState().setProjectileConfig({
-      ...createTestConfig(0),
+    useUIStore.getState().setGenericConfig({
+      ...useUIStore.getState().genericConfig,
       launchAngle: 55,
     });
     expect(useUIStore.getState().simulationError).toBeNull();

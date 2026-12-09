@@ -1,15 +1,17 @@
-import { useEffect } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 
-import Home from "./pages/Home/Home";
-import PhysicsLab from "./pages/PhysicsLab/PhysicsLab";
-import Physics from "./pages/Physics/Physics";
-import Experiments from "./pages/Experiments/Experiments";
-import ExperimentDetail from "./pages/ExperimentDetail/ExperimentDetail";
-import Welcome from "./pages/Auth/Welcome";
-import Login from "./pages/Auth/Login";
-import Signup from "./pages/Auth/Signup";
-import Onboarding from "./pages/Auth/Onboarding";
+import PageLoadingFallback from "./pages/PageLoadingFallback";
+const Home = lazy(() => import("./pages/Home/Home"));
+const PhysicsLab = lazy(() => import("./pages/PhysicsLab/PhysicsLab"));
+const Physics = lazy(() => import("./pages/Physics/Physics"));
+const Experiments = lazy(() => import("./pages/Experiments/Experiments"));
+const ExperimentDetail = lazy(() => import("./pages/ExperimentDetail/ExperimentDetail"));
+const Welcome = lazy(() => import("./pages/Auth/Welcome"));
+const Login = lazy(() => import("./pages/Auth/Login"));
+const Signup = lazy(() => import("./pages/Auth/Signup"));
+const Onboarding = lazy(() => import("./pages/Auth/Onboarding"));
+const Sandbox = lazy(() => import("./pages/Sandbox/Sandbox"));
 
 import { useUIStore } from "./stores/uiStore";
 
@@ -36,7 +38,7 @@ function App() {
     <BrowserRouter>
       <ThemeManager />
 
-      <Routes>
+      <Suspense fallback={<PageLoadingFallback />}><Routes>
         <Route
           path="/"
           element={<Home />}
@@ -58,6 +60,7 @@ function App() {
           path="/physics/lab"
           element={<PhysicsLab />}
         />
+        <Route path="/physics/sandbox" element={<Sandbox />} />
 
         <Route
           path="/auth"
@@ -83,7 +86,12 @@ function App() {
           path="/onboarding"
           element={<Onboarding />}
         />
-      </Routes>
+
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
+        />
+      </Routes></Suspense>
     </BrowserRouter>
   );
 }

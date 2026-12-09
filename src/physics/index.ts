@@ -6,4 +6,6 @@ export * from './scenarios/fallingBlock';
 export * from './scenarios/ExperimentScenario';
 export * from './scenarios/projectileMotion';
 export * from './scenarios/genericPhysicsScenario';
+export * from './scenarios/forceAndInclineScenarios';
+export * from './scenarios/numerical';
 export * from './scenarios/scenarioRegistry';

@@ -133,6 +133,7 @@ export default function ExperimentHistory() {
     loadExperimentConfig({
       name: exp.name,
       description: exp.description,
+      experimentType: exp.experiment_type,
       configuration: exp.configuration,
     });
     setActivePanel(null);
@@ -573,10 +574,10 @@ export default function ExperimentHistory() {
                         marginTop: "2px",
                       }}
                     >
-                      <span className="config-pill">v₀: {exp.configuration.initialVelocity} m/s</span>
-                      <span className="config-pill">θ: {exp.configuration.launchAngle}°</span>
-                      <span className="config-pill">h₀: {exp.configuration.initialHeight} m</span>
-                      <span className="config-pill">g: {exp.configuration.gravity} m/s²</span>
+                      <span className="config-pill">v₀: {Number(exp.configuration.initialVelocity)} m/s</span>
+                      <span className="config-pill">θ: {Number(exp.configuration.launchAngle)}°</span>
+                      <span className="config-pill">h₀: {Number(exp.configuration.initialHeight)} m</span>
+                      <span className="config-pill">g: {Number(exp.configuration.gravity)} m/s²</span>
                     </div>
                   )}
 

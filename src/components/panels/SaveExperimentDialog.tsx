@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { X, Save } from "lucide-react";
 import { useUIStore } from "../../stores/uiStore";
-import { validateProjectileMotionConfig } from "../../modules/physics/validation/experimentValidator";
+import { saveExperiment } from "../../lib/experiments";
+import { saveCompletedGenericRun } from "../../lib/runs";
+import { validateGenericExperimentConfig } from "../../modules/physics/validation/genericValidator";
 
 interface SaveExperimentDialogProps {
   open: boolean;
@@ -12,7 +14,8 @@ export default function SaveExperimentDialog({
   open,
   onClose,
 }: SaveExperimentDialogProps) {
-  const config = useUIStore((state) => state.projectileConfig);
+  const selectedExperiment = useUIStore((state) => state.selectedExperiment);
+  const config = useUIStore((state) => state.genericConfig);
   const storedName = useUIStore((state) => state.experimentName);
   const storedDescription = useUIStore((state) => state.experimentDescription);
   const setExperimentName = useUIStore((state) => state.setExperimentName);
@@ -52,7 +55,7 @@ export default function SaveExperimentDialog({
 
   const handleSave = async () => {
     const trimmedName = name.trim();
-    const validation = validateProjectileMotionConfig(config);
+    const validation = validateGenericExperimentConfig(selectedExperiment, config);
 
     if (!trimmedName) {
       setError("Enter an experiment name.");
@@ -68,25 +71,24 @@ export default function SaveExperimentDialog({
       setSaving(true);
       setError("");
 
-      const { saveExperiment } = await import("../../lib/experiments");
       const savedExp = await saveExperiment(
         trimmedName,
         description.trim(),
-        "projectile_motion",
-        config as unknown as Record<string, unknown>
+        selectedExperiment,
+        config
       );
 
-      if (
-        simulationCompleted &&
-        simulationMeasurements.length > 0 &&
-        savedExp?.id
-      ) {
-        const { saveRun } = await import("../../lib/runs");
-        await saveRun(
+      if (simulationCompleted && savedExp?.id) {
+        await saveCompletedGenericRun(
           savedExp.id,
-          "completed",
-          config as unknown as Record<string, unknown>,
-          { measurements: simulationMeasurements }
+          {
+            experiment: selectedExperiment,
+            version: "1.0",
+            status: "completed",
+            configuration: config,
+            measurements: simulationMeasurements,
+          },
+          config,
         );
       }
 
@@ -178,7 +180,7 @@ export default function SaveExperimentDialog({
                 fontSize: "10px",
               }}
             >
-              Save the current projectile configuration to your library.
+              Save the current experiment configuration and latest results to your library.
             </p>
           </div>
 

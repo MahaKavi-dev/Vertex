@@ -1,23 +1,73 @@
 import { supabase } from './supabase';
 import type { ProjectileMotionConfig } from '../modules/physics/types/experiment';
+import type { SceneDocument } from '../modules/physics/types/scene';
+import { validateSceneDocument } from '../modules/physics/validation/sceneValidator';
 
-export interface SavedExperiment {
+export interface SceneJointLike {
+  id: string;
+  type: string;
+  objectA: string;
+  objectB: string | null;
+  anchorA: [number, number, number];
+  anchorB: [number, number, number];
+  restLength: number;
+  stiffness: number;
+  damping: number;
+}
+
+export interface SceneDocumentV2Like {
+  version: 2;
+  gravity: number;
+  objects: SceneDocument['objects'];
+  joints: SceneJointLike[];
+}
+
+function isSceneV2Like(val: unknown): val is SceneDocumentV2Like {
+  if (!val || typeof val !== 'object') return false;
+  const scene = val as Partial<SceneDocumentV2Like>;
+  // V2 joint data is not yet part of the sandbox runtime. Only migrate V2
+  // documents with no joints; never silently discard physics constraints.
+  return scene.version === 2 && Array.isArray(scene.joints) && scene.joints.length === 0 &&
+    validateSceneDocument({ ...scene, version: 1 });
+}
+
+export function normalizeSandboxScene(value: unknown): SceneDocument | null {
+  if (validateSceneDocument(value)) return value;
+  if (isSceneV2Like(value)) {
+    const scene = { ...value, version: 1 } as unknown as Record<string, unknown>;
+    delete scene.joints;
+    return scene as unknown as SceneDocument;
+  }
+  return null;
+}
+
+export function isValidSandboxScene(value: unknown): boolean {
+  return normalizeSandboxScene(value) !== null;
+}
+
+
+export type ExperimentConfiguration = Record<string, unknown> | ProjectileMotionConfig;
+
+export interface SavedExperiment<T = ExperimentConfiguration> {
   id: string;
   user_id: string;
   name: string;
   description: string | null;
   experiment_type: string;
-  configuration: ProjectileMotionConfig;
+  configuration: T;
   created_at: string;
   updated_at: string;
 }
 
-export async function saveExperiment(
+export async function saveExperiment<T = Record<string, unknown>>(
   name: string,
   description: string,
   experimentType: string,
-  configuration: Record<string, unknown>
-) {
+  configuration: T
+): Promise<SavedExperiment<T>> {
+  if (experimentType === 'sandbox' && !isValidSandboxScene(configuration)) {
+    throw new Error('Sandbox configuration must be a valid SceneDocument (v1 or v2).');
+  }
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -66,10 +116,23 @@ export async function saveExperiment(
     throw error;
   }
 
-  return data as SavedExperiment;
+  return data as SavedExperiment<T>;
 }
 
-export async function getSavedExperiments(): Promise<SavedExperiment[]> {
+export async function saveSandboxScene(name: string, scene: SceneDocument): Promise<SavedExperiment<SceneDocument>> {
+  return saveExperiment<SceneDocument>(name, 'VERTEX sandbox scene', 'sandbox', scene);
+}
+
+export async function getSavedSandboxScenes(): Promise<SavedExperiment<SceneDocument>[]> {
+  const rows = await getSavedExperiments<SceneDocument>();
+  return rows.flatMap((row) => {
+    if (row.experiment_type !== 'sandbox') return [];
+    const configuration = normalizeSandboxScene(row.configuration);
+    return configuration ? [{ ...row, configuration }] : [];
+  });
+}
+
+export async function getSavedExperiments<T = ExperimentConfiguration>(): Promise<SavedExperiment<T>[]> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -78,21 +141,27 @@ export async function getSavedExperiments(): Promise<SavedExperiment[]> {
     return [];
   }
 
-  const { data, error } = await supabase
-    .from('experiments')
-    .select('*')
-    .order('created_at', { ascending: false });
+  const pageSize = 500;
+  const rows: SavedExperiment<T>[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('experiments')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(from, from + pageSize - 1);
 
-  if (error) {
-    throw error;
+    if (error) throw error;
+    const page = (data as SavedExperiment<T>[]) ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
   }
 
-  return (data as SavedExperiment[]) ?? [];
+  return rows;
 }
 
-export async function getExperimentById(
+export async function getExperimentById<T = ExperimentConfiguration>(
   id: string
-): Promise<SavedExperiment | null> {
+): Promise<SavedExperiment<T> | null> {
   const { data, error } = await supabase
     .from('experiments')
     .select('*')
@@ -103,34 +172,34 @@ export async function getExperimentById(
     throw error;
   }
 
-  return data as SavedExperiment;
+  return data as SavedExperiment<T>;
 }
 
 /**
  * Backwards-compatible alias used by older code.
  */
-export async function getExperiments(): Promise<SavedExperiment[]> {
-  return getSavedExperiments();
+export async function getExperiments<T = ExperimentConfiguration>(): Promise<SavedExperiment<T>[]> {
+  return getSavedExperiments<T>();
 }
 
 /**
  * Backwards-compatible alias used by older code.
  */
-export async function getExperiment(
+export async function getExperiment<T = ExperimentConfiguration>(
   id: string
-): Promise<SavedExperiment | null> {
-  return getExperimentById(id);
+): Promise<SavedExperiment<T> | null> {
+  return getExperimentById<T>(id);
 }
 
-export async function updateExperiment(
+export async function updateExperiment<T = ExperimentConfiguration>(
   id: string,
   updates: {
     name?: string;
     description?: string;
     experimentType?: string;
-    configuration?: Record<string, unknown>;
+    configuration?: T;
   }
-): Promise<SavedExperiment> {
+): Promise<SavedExperiment<T>> {
   const { data, error } = await supabase
     .from('experiments')
     .update({
@@ -154,7 +223,7 @@ export async function updateExperiment(
     throw error;
   }
 
-  return data as SavedExperiment;
+  return data as SavedExperiment<T>;
 }
 
 export async function deleteExperiment(id: string): Promise<void> {
