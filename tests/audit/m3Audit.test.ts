@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createExperimentScenario } from "../../src/physics/scenarios/scenarioRegistry";
 import { getDefaultConfigForExperiment } from "../../src/modules/experiments/experimentConfigSchemas";
+import { EXPERIMENT_CONFIG_SCHEMAS } from "../../src/modules/experiments/experimentConfigSchemas";
 import { experimentSpecIds, experimentSpecs } from "../../src/modules/physics/experimentSpecs";
 import { knownFailing } from "./knownFailing";
 
 type AuditStatus = "PASS" | "FAIL" | "BLOCKED" | "NOT TESTED";
-interface AuditRow { id: string; completed: boolean; largestError: string; settings: string; status: AuditStatus; reason?: string; }
+interface AuditRow { id: string; completed: boolean; stateSafe: boolean; largestError: string; settings: string; measurements: string; classification: string; status: AuditStatus; reason?: string; }
 
 const finiteState = (state: ReturnType<ReturnType<typeof createExperimentScenario>["getState"]>) => state.objects.every((object) =>
   [object.position.x, object.position.y, object.position.z, object.velocity.x, object.velocity.y, object.velocity.z,
@@ -22,12 +23,15 @@ async function runDefault(id: string): Promise<AuditRow> {
     const completed = state.lifecycle === "COMPLETED";
     const safe = finiteState(state) && state.objects.every((object) => object.position.y >= -0.2);
     scenario.dispose();
-    if (!completed || !safe) return { id, completed, largestError: "n/a", settings: "NOT TESTED", status: knownFailing.includes(id as never) ? "BLOCKED" : "FAIL", reason: completed ? "non-finite state or ground penetration" : "did not complete within 600 deterministic steps" };
+    if (!completed || !safe) return { id, completed, stateSafe: safe, largestError: "n/a", settings: "NOT TESTED", measurements: "NOT TESTED", classification: "E", status: knownFailing.includes(id as never) ? "BLOCKED" : "FAIL", reason: completed ? "non-finite state or ground penetration" : "did not complete within 600 deterministic steps" };
     const spec = experimentSpecs[id as keyof typeof experimentSpecs];
     const unavailable = spec.measurements.some((measurement) => measurement.extract({ snapshots: [], events: [], startTime: 0, endTime: 0, duration: 0, sampleCount: 0 }) === undefined);
-    return { id, completed: true, largestError: "not computed without runtime time-series adapter", settings: "NOT TESTED", status: unavailable ? "BLOCKED" : "PASS", reason: unavailable ? "required extractor telemetry unavailable" : undefined };
+    const schema = EXPERIMENT_CONFIG_SCHEMAS[id];
+    const settings = schema?.fields.every((field) => field.locked || field.neutralReason || (field.min !== undefined && field.max !== undefined)) ? "CLASSIFIED" : "INCOMPLETE";
+    const classification = unavailable ? "D" : settings === "CLASSIFIED" ? "A" : "C";
+    return { id, completed: true, stateSafe: true, largestError: "not computed without runtime time-series adapter", settings, measurements: unavailable ? "BLOCKED: missing telemetry" : "PASS", classification, status: unavailable ? "BLOCKED" : "PASS", reason: unavailable ? "required extractor telemetry unavailable" : undefined };
   } catch (error) {
-    return { id, completed: false, largestError: "n/a", settings: "NOT TESTED", status: knownFailing.includes(id as never) ? "BLOCKED" : "FAIL", reason: error instanceof Error ? error.message : String(error) };
+    return { id, completed: false, stateSafe: false, largestError: "n/a", settings: "NOT TESTED", measurements: "NOT TESTED", classification: "E", status: knownFailing.includes(id as never) ? "BLOCKED" : "FAIL", reason: error instanceof Error ? error.message : String(error) };
   }
 }
 
