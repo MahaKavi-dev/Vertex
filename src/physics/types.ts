@@ -8,7 +8,49 @@ export type RigidBodyType = 'dynamic' | 'static';
 export type ColliderShape = 'cuboid' | 'ball';
 /** Valid runtime phases. A world is editable before initialization and complete only when its scenario finishes. */
 export type SimulationLifecycle = 'EDITING' | 'READY' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'STOPPED';
-export type PhysicsEventType = 'collision' | 'contact' | 'impact' | 'landing' | 'completion' | 'reset' | 'restart';
+export type PhysicsEventType = 'collision' | 'contact' | 'impact' | 'landing' | 'slip_start' | 'completion' | 'reset' | 'restart';
+
+export interface LandingEventData {
+  [key: string]: unknown;
+  preImpact: {
+    simulationTime: number;
+    position: Vector3;
+    velocity: Vector3;
+  };
+}
+
+export interface CollisionEventData {
+  [key: string]: unknown;
+  bodies: string[];
+  velocitiesBefore: Record<string, Vector3>;
+  velocitiesAfter: Record<string, Vector3>;
+}
+
+export interface SlipStartEventData {
+  [key: string]: unknown;
+  angle: number;
+}
+
+export interface CompletionEventData {
+  [key: string]: unknown;
+  reason: string;
+}
+
+export type PhysicsEventData =
+  | LandingEventData
+  | CollisionEventData
+  | SlipStartEventData
+  | CompletionEventData
+  | Record<string, unknown>;
+
+export interface PhysicsChannels {
+  angle?: number;
+  angularVelocity?: number;
+  kineticEnergy?: number;
+  potentialEnergy?: number;
+  springEnergy?: number;
+  distanceAlongPath?: number;
+}
 
 export interface PhysicsEvent {
   type: PhysicsEventType;
@@ -18,7 +60,7 @@ export interface PhysicsEvent {
   objectBId?: string;
   objectId?: string;
   phase?: 'started' | 'stopped';
-  data?: Record<string, unknown>;
+  data?: PhysicsEventData;
 }
 
 export interface PhysicsTrajectorySample {
@@ -52,6 +94,8 @@ export interface PhysicsObjectState {
   lifecycleStatus: SimulationLifecycle;
   isLanded: boolean;
   isCompleted: boolean;
+  /** Optional simulation-derived telemetry channels. */
+  channels?: PhysicsChannels;
 }
 
 /** A renderer-safe runtime snapshot; it contains no Rapier handles or engine internals. */
@@ -59,6 +103,8 @@ export interface PhysicsSnapshot {
   lifecycle: SimulationLifecycle;
   simulationTime: number;
   objects: PhysicsObjectState[];
+  /** Optional simulation-derived telemetry channels. */
+  channels?: PhysicsChannels;
 }
 
 export type PhysicsStateListener = (snapshot: PhysicsSnapshot) => void;
@@ -94,6 +140,8 @@ export interface PhysicsWorldOptions {
   gravity?: Vector3;
   /** Fixed duration of a simulation tick, in seconds. Defaults to 1/60. */
   fixedTimeStep?: number;
+  /** Maximum simulated duration before the runtime stops with an error. */
+  maximumDuration?: number;
 }
 
 export const EARTH_GRAVITY: Vector3 = { x: 0, y: -9.81, z: 0 };

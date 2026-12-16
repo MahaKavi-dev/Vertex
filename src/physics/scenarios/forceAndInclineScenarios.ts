@@ -98,6 +98,7 @@ export class ForceAndInclineScenario implements ExperimentScenario {
   private inclineSetup?: InclineSetup;
   private completed = false;
   private forceApplied = false;
+  private slipStartEmitted = false;
 
   constructor(
     experimentId: ForceAndInclineExperimentId,
@@ -115,6 +116,8 @@ export class ForceAndInclineScenario implements ExperimentScenario {
     this.inclineSetup = undefined;
     this.completed = false;
     this.forceApplied = false;
+    this.slipStartEmitted = false;
+    this.slipStartEmitted = false;
 
     const gravity = this.readNumber('gravity', 9.81);
     await this.physics.initialize({
@@ -125,7 +128,13 @@ export class ForceAndInclineScenario implements ExperimentScenario {
 
     if (this.experimentId === 'falling_object') {
       this.createGround();
-      this.createFallingBody(FORCE_PRIMARY_OBJECT_ID, this.readNumber('mass'), this.readNumber('initialHeight'));
+      this.createFallingBody(
+        FORCE_PRIMARY_OBJECT_ID,
+        this.readNumber('mass'),
+        this.readNumber('initialHeight'),
+        0,
+        this.readNumber('initialVelocity'),
+      );
       return;
     }
 
@@ -181,7 +190,25 @@ export class ForceAndInclineScenario implements ExperimentScenario {
     return this.snapshot;
   }
 
-  get snapshot(): PhysicsSnapshot { return this.physics.getSnapshot(); }
+  get snapshot(): PhysicsSnapshot {
+    const snapshot = this.physics.getSnapshot();
+    const state = this.physics.getObjectState(
+      this.experimentId === 'falling_object' ? FORCE_PRIMARY_OBJECT_ID
+        : this.experimentId === 'different_masses' ? FORCE_PRIMARY_OBJECT_ID
+        : this.inclineSetup ? INCLINE_BLOCK_ID
+        : FORCE_PRIMARY_OBJECT_ID,
+    );
+    if (!state) return snapshot;
+    const channels = { ...state.channels };
+    if (this.inclineSetup) {
+      const distance = state.position.x * this.inclineSetup.downhillDirection.x
+        + (state.position.y - this.inclineSetup.verticalOffset) * this.inclineSetup.downhillDirection.y
+        - this.inclineSetup.startDistance;
+      channels.distanceAlongPath = Math.max(0, distance);
+      channels.angle = this.inclineSetup.angleRadians;
+    }
+    return { ...snapshot, channels };
+  }
   getState(): PhysicsSnapshot { return this.snapshot; }
   getTrajectory() { return this.physics.getAllTrajectorySamples(); }
   get lifecycle(): SimulationLifecycle { return this.physics.getLifecycle(); }
@@ -232,12 +259,14 @@ export class ForceAndInclineScenario implements ExperimentScenario {
     mass: number,
     height: number,
     xPosition = 0,
+    initialVelocity = 0,
   ): void {
     this.physics.createRigidBody({
       objectId,
       type: 'dynamic',
       mass,
       position: { x: xPosition, y: height + BLOCK_RADIUS, z: 0 },
+      velocity: { x: 0, y: -Math.abs(initialVelocity), z: 0 },
     });
     this.physics.createCollider({
       objectId: `${objectId}-collider`,
@@ -252,7 +281,13 @@ export class ForceAndInclineScenario implements ExperimentScenario {
     if (this.forceApplied) return;
 
     if (this.experimentId === 'constant_force') {
-      this.physics.applyForce(FORCE_PRIMARY_OBJECT_ID, { x: this.readNumber('appliedForce'), y: 0, z: 0 });
+      const mass = this.readNumber('mass');
+      const appliedForce = this.readNumber('appliedForce');
+      const frictionCoefficient = this.readOptionalNumber('friction') ?? 0;
+      const gravity = this.readNumber('gravity', 9.81);
+      const limitingFriction = frictionCoefficient * mass * gravity;
+      const netForce = Math.max(0, appliedForce - limitingFriction);
+      this.physics.applyForce(FORCE_PRIMARY_OBJECT_ID, { x: netForce, y: 0, z: 0 });
       this.forceApplied = true;
       return;
     }
@@ -296,6 +331,21 @@ export class ForceAndInclineScenario implements ExperimentScenario {
     if (this.inclineSetup) {
       const state = this.physics.getObjectState(INCLINE_BLOCK_ID);
       if (!state) return;
+      if (
+        this.experimentId === 'critical_angle' &&
+        !this.slipStartEmitted &&
+        this.inclineSetup.acceleration > 0 &&
+        Math.hypot(state.velocity.x, state.velocity.y, state.velocity.z) > 1e-6
+      ) {
+        this.slipStartEmitted = true;
+        this.events.push({
+          type: 'slip_start',
+          simulationTime: this.physics.getSimulationTime(),
+          lifecycleStatus: this.physics.getLifecycle(),
+          objectId: INCLINE_BLOCK_ID,
+          data: { angle: this.inclineSetup.angleRadians },
+        });
+      }
       const distance = state.position.x * this.inclineSetup.downhillDirection.x
         + (state.position.y - this.inclineSetup.verticalOffset) * this.inclineSetup.downhillDirection.y;
       if (distance >= this.inclineSetup.endDistance) {
@@ -327,6 +377,13 @@ export class ForceAndInclineScenario implements ExperimentScenario {
       objectAId: state.objectId,
       objectBId: rampOrGroundId,
       phase: 'started',
+      data: {
+        preImpact: {
+          simulationTime: this.physics.getSimulationTime(),
+          position: { ...state.position },
+          velocity: { ...state.velocity },
+        },
+      },
     });
   }
 
@@ -339,6 +396,7 @@ export class ForceAndInclineScenario implements ExperimentScenario {
       simulationTime: this.physics.getSimulationTime(),
       lifecycleStatus: 'COMPLETED',
       objectId,
+      data: { reason: 'experiment completion condition reached' },
     });
   }
 

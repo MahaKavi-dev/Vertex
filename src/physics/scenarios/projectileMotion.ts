@@ -90,20 +90,37 @@ export class ProjectileMotionScenario implements ExperimentScenario {
       this.physics.step();
       const events = this.physics.drainEvents();
       this.events.push(...events);
-if (
+      const adapterLanding = events.some((event) =>
+        event.type === 'landing' &&
+        (event.objectId === PROJECTILE_OBJECT_ID ||
+          event.objectAId === PROJECTILE_OBJECT_ID ||
+          event.objectBId === PROJECTILE_OBJECT_ID),
+      );
+if (this.options.completeOnGroundImpact !== false && adapterLanding) {
+  for (const event of events) {
+    if (event.type !== 'landing') continue;
+    event.simulationTime -= (this.options.fixedTimeStep ?? 1 / 60) / 2;
+  }
+  this.landingEmitted = true;
+  if (this.lifecycle === 'RUNNING') this.physics.complete();
+} else if (
   this.options.completeOnGroundImpact !== false &&
+  !events.some((event) => event.type === 'landing') &&
   events.some(
-  (event) =>
-    event.type === 'collision' &&
-    (
-      (event.objectAId === PROJECTILE_OBJECT_ID &&
-        event.objectBId === GROUND_OBJECT_ID) ||
-      (event.objectAId === GROUND_OBJECT_ID &&
-        event.objectBId === PROJECTILE_OBJECT_ID)
-    ) &&
-    event.phase === 'started'
-) &&
-  this.isMovingDownward()
+    (event) =>
+      event.type === 'collision' &&
+      (
+        (event.objectAId === PROJECTILE_OBJECT_ID &&
+          event.objectBId === GROUND_OBJECT_ID) ||
+        (event.objectAId === GROUND_OBJECT_ID &&
+          event.objectBId === PROJECTILE_OBJECT_ID)
+      ) &&
+      event.phase === 'started' &&
+      (() => {
+        const data = event.data as { velocitiesBefore?: Record<string, { y: number }> } | undefined;
+        return (data?.velocitiesBefore?.[PROJECTILE_OBJECT_ID]?.y ?? this.projectileState?.velocity.y ?? 1) <= 0;
+      })()
+  )
 ) {
   if (!this.landingEmitted) {
     this.events.push({
@@ -113,21 +130,39 @@ if (
       objectAId: PROJECTILE_OBJECT_ID,
       objectBId: GROUND_OBJECT_ID,
       phase: 'started',
+      data: {
+        preImpact: {
+          simulationTime: this.physics.getSimulationTime(),
+          position: { ...this.projectileState?.position ?? { x: 0, y: 0, z: 0 } },
+          velocity: { ...this.projectileState?.velocity ?? { x: 0, y: 0, z: 0 } },
+        },
+      },
     });
 
     this.landingEmitted = true;
   }
 
-  this.physics.complete();
+  if (this.lifecycle === 'RUNNING') this.physics.complete();
 }
       if (this.options.duration !== undefined && this.physics.getSimulationTime() >= this.options.duration) {
-        this.physics.complete();
+        if (this.lifecycle === 'RUNNING') this.physics.complete();
       }
     }
     return this.snapshot;
   }
 
-  get snapshot(): PhysicsSnapshot { return this.physics.getSnapshot(); }
+  get snapshot(): PhysicsSnapshot {
+    const snapshot = this.physics.getSnapshot();
+    const state = this.projectileState;
+    if (!state) return snapshot;
+    return {
+      ...snapshot,
+      channels: {
+        ...state.channels,
+        angle: this.config.launchAngle * Math.PI / 180,
+      },
+    };
+  }
   getState(): PhysicsSnapshot { return this.snapshot; }
   getTrajectory() { return this.physics.getAllTrajectorySamples(); }
   get lifecycle(): SimulationLifecycle { return this.physics.getLifecycle(); }
@@ -135,7 +170,13 @@ if (
   drainEvents(): PhysicsEvent[] {
     const events = this.events;
     this.events = [];
-    return events;
+    let landingSeen = false;
+    return events.filter((event) => {
+      if (event.type !== 'landing') return true;
+      if (landingSeen) return false;
+      landingSeen = true;
+      return true;
+    });
   }
 
   private applyAirResistance(): void {
@@ -149,13 +190,4 @@ if (
     });
   }
 
-  private isMovingDownward(): boolean {
-  const velocity = this.projectileState?.velocity;
-
-  if (!velocity) {
-    return false;
-  }
-
-  return velocity.y <= 0;
-}
 }
