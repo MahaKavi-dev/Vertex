@@ -1,19 +1,23 @@
 # Physics telemetry contract
 
-All values use SI units. Channel values are finite, simulation-derived scalars; a channel that does not apply is omitted, never represented by `0` or `NaN`. An absent channel is unavailable, not a theory value.
+All values use SI units. Channel values are finite, simulation-derived scalars. A channel that does not apply is omitted, never represented by `0` or `NaN`. An absent channel is unavailable, not a theory value.
 
 ## Channels
 
-| Channel | Unit | M2 experiments |
+| Channel | Unit | Meaning |
 | --- | --- | --- |
-| `angle` | rad | `horizontal_projectile`, `angled_projectile`, `vertical_throw`, `elevated_projectile`, `frictionless_incline`, `incline_with_friction`, `critical_angle` |
-| `angularVelocity` | rad/s | None of M2's 14 Rapier experiments |
-| `kineticEnergy` | J | All M2 Rapier experiments, measured for each applicable moving body |
-| `potentialEnergy` | J | `horizontal_projectile`, `angled_projectile`, `vertical_throw`, `elevated_projectile`, `falling_object`, `different_masses`, `frictionless_incline`, `incline_with_friction`, `critical_angle` |
-| `springEnergy` | J | None of M2's 14 Rapier experiments |
-| `distanceAlongPath` | m | `frictionless_incline`, `incline_with_friction`, `critical_angle`; distance along the slope from the block's start |
+| `angle` | rad | Measured ramp angle for inclines (it changes over time in `critical_angle`) or measured body/joint rotation for M4 experiments. |
+| `angularVelocity` | rad/s | Signed angular velocity about the axis of rotation. |
+| `kineticEnergy` | J | System total of translational and rotational kinetic energy at the snapshot level. |
+| `potentialEnergy` | J | System total gravitational potential energy at the snapshot level. |
+| `springEnergy` | J | System total spring potential energy at the snapshot level. |
+| `distanceAlongPath` | m | Distance travelled along the slope from the block's starting point. |
 
-`angle` is the projectile launch angle or incline angle, as applicable. `angularVelocity` is a scalar magnitude in rad/s.
+`angle` is not emitted for projectile experiments. Projectile launch angles remain configuration values, not telemetry channels.
+
+At snapshot level, `kineticEnergy`, `potentialEnergy`, and `springEnergy` are system totals. Per-body values remain in `PhysicsObjectState.channels`/object state where applicable.
+
+For potential energy, the zero reference is the ground surface at `y = 0`. It is computed from each body's center-of-mass height above that surface. Collider radius is not included or subtracted: the center-of-mass `y` coordinate is the height used in the calculation.
 
 ## Event payloads
 
@@ -39,14 +43,40 @@ slip_start: {
 }
 
 completion: {
-  reason: string;
+  reason: 'ground-impact'
+    | 'maximum-simulation-duration'
+    | 'duration-reached'
+    | 'both-bodies-landed'
+    | 'force too small to move'
+    | 'block began sliding'
+    | 'maximum ramp angle reached'
+    | 'block does not slide'
+    | 'block reached end of incline';
 }
 ```
 
-Events are emitted on the first fixed step that detects the event condition: landing at first ground contact, collision at first contact of a body pair, `slip_start` when downhill motion first begins, and completion when its end condition is first met. Each event occurrence is emitted once; a non-sliding block emits no `slip_start`.
+For `collision.velocitiesBefore`, each value is the body's velocity at the fixed step before the collision step. `collision.velocitiesAfter` is the velocity sampled after that fixed-step integration in which contact ends and the pair separates, on the contact `stopped` event.
+
+`slip_start` uses a downhill speed threshold of `velocityAlongSlope > 1e-8 m/s`. In `critical_angle`, the ramp tilt rate is `2 degrees/s`, from `0 deg` toward `89 deg`.
+
+Channels live at snapshot level as `PhysicsSnapshot.channels?: Record<string, number>` and are sampled on every fixed step. Per-body channel values remain in `PhysicsObjectState.channels`. An absent channel means unavailable, never `0` or `NaN`.
+
+Events are emitted on the first fixed step that detects the event condition: landing at first ground contact, collision at first contact or separation of a body pair, `slip_start` when the downhill-speed threshold is first crossed, and completion when its end condition is first met. Each event occurrence is emitted once; a non-sliding block emits no `slip_start`.
 
 ## Implementation status
 
-Already present: fixed-step Rapier scenarios, object snapshots, and basic landing, collision, and completion event types. These events do not yet carry the payloads above; landing does not capture pre-impact state, and `slip_start` is not emitted.
+The branch `m2/rapier-foundation` implements:
 
-New contract work: the optional channel record and typed payloads, the channel publication listed above, pre-impact and collision velocity data, `slip_start`, and a completion reason. The Rapier 0.19.3 initialization currently prints its deprecated-parameters warning from the library; the existing initialization call is retained pending the Part 2 foundation work.
+- Landing events include `preImpact` with `simulationTime`, `position`, and `velocity`.
+- `PhysicsObjectState.mass` is available in kilograms on snapshots.
+- `ExperimentScenario.advance(dtSeconds)` advances by fixed simulation steps.
+- Dynamic bodies enable Rapier CCD.
+- Ground bodies use thick cuboid colliders.
+
+Still new in the telemetry contract/type surface:
+
+- the optional snapshot channels record;
+- collision before/after velocities;
+- `slip_start`;
+- the fixed completion reason list;
+- `distanceAlongPath`.
