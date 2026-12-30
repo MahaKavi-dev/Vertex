@@ -73,4 +73,22 @@ describe('WaveMotionScenario', () => {
       reason: 'completed five wave periods',
     });
   });
+
+  it('publishes fixed-position probes that change when wavelength changes', async () => {
+    const longerWave = new WaveMotionScenario({
+      frequency: 2,
+      amplitude: 0.5,
+      wavelength: 8,
+    });
+    await longerWave.initialize();
+    try {
+      const shortWaveProbe = scenario.getWaveProbeSamples()[0].channels.waveProbe1;
+      const longWaveProbe = longerWave.getWaveProbeSamples()[0].channels.waveProbe1;
+      expect(shortWaveProbe).toBeCloseTo(0.5, 10);
+      expect(longWaveProbe).toBeCloseTo(0.5 * Math.sin(Math.PI / 4), 10);
+      expect(longWaveProbe).not.toBeCloseTo(shortWaveProbe, 3);
+    } finally {
+      longerWave.dispose();
+    }
+  });
 });

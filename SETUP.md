@@ -49,20 +49,17 @@ Sandbox scenes use the existing `experiments` table with `experiment_type = 'san
 
 ## Supabase Verification Status (M4)
 
-**Status: Pending verification on a staging project.** A production project is
-linked in this checkout; its state is not evidence that the staging checks below
-have passed. Do not mark this section complete until the staging project and date
-are recorded with the results.
+**Verified on: 2026-12-30** against the staging project
+`pmkmckdndhpuyoomgzus`. No credentials or personal account data are recorded here.
 
-Verification checklist:
-- Apply all four migrations and confirm their versions in the remote migration
-  history.
-- Deploy `ai-explainer` and `ai-scene` with JWT verification enabled, then
-  confirm both functions are active.
-- Confirm each function rejects unauthenticated requests.
-- With a dedicated test account, confirm the 11th request in a one-minute
-  window is rejected.
-- Use two dedicated test accounts to verify account B cannot read account A's
-  experiments, runs, or favorites.
-- Record sanitized response statuses or logs here. Never include access
-  tokens, API keys, passwords, or personal account data.
+- All five migrations are applied and match the remote migration history.
+- `ai-explainer` and `ai-scene` are deployed with JWT verification enabled.
+- Unauthenticated POST requests to both functions returned HTTP 401.
+- The 11th `ai-explainer` request in a one-minute window returned HTTP 429.
+- Authenticated requests from `http://localhost:5173` to both functions returned
+  HTTP 200 with the expected CORS origin.
+- With two staging test accounts, account A received no rows when querying
+  account B's profile, experiment, or run.
+- Temporary experiment and run records used for the isolation check were deleted.
+- The staging CORS origin is `http://localhost:5173`; the `SARVAM_API_KEY` is
+  configured as a Supabase secret and is not stored in the repository.

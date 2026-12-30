@@ -9,11 +9,24 @@ import type { PhysicsSnapshot } from '../../types';
 import { readNonNegativeNumber, readPositiveNumber } from './numericalSettings';
 
 const SPATIAL_INTERVALS = 40;
+/** Four fixed probes in metres; their spacing does not change with the configured wavelength. */
+export const WAVE_PROBE_POSITIONS = [0, 1, 2, 3] as const;
+
+export interface WaveProbeSample {
+  time: number;
+  channels: {
+    waveProbe0: number;
+    waveProbe1: number;
+    waveProbe2: number;
+    waveProbe3: number;
+  };
+}
 
 /** Computed wave output sampled over both time and a wavelength-long spatial grid. */
 export class WaveMotionScenario implements ExperimentScenario {
   private readonly inner: GenericPhysicsScenario;
   private readonly samples: WaveDisplacementSample[] = [];
+  private readonly probeSamples: WaveProbeSample[] = [];
   private readonly spatialGrid: number[];
   private readonly parameters: WaveMotionParameters;
   private completion?: M3ExperimentCompletion;
@@ -47,6 +60,7 @@ export class WaveMotionScenario implements ExperimentScenario {
 
   async initialize(): Promise<void> {
     this.samples.length = 0;
+    this.probeSamples.length = 0;
     this.completion = undefined;
     await this.inner.initialize();
     this.sampleAtTime(0);
@@ -58,6 +72,7 @@ export class WaveMotionScenario implements ExperimentScenario {
 
   reset(): void {
     this.samples.length = 0;
+    this.probeSamples.length = 0;
     this.completion = undefined;
     this.inner.reset();
     this.sampleAtTime(0);
@@ -88,12 +103,36 @@ export class WaveMotionScenario implements ExperimentScenario {
   getTrajectory() { return this.inner.getTrajectory(); }
   drainEvents() { return this.inner.drainEvents(); }
   getWaveSamples(): WaveDisplacementSample[] { return this.samples.map((sample) => ({ ...sample })); }
+  getWaveProbeSamples(): WaveProbeSample[] {
+    return this.probeSamples.map((sample) => ({
+      time: sample.time,
+      channels: { ...sample.channels },
+    }));
+  }
   getWaveParameters(): WaveMotionParameters { return { ...this.parameters }; }
   getNumericalCompletion(): M3ExperimentCompletion | undefined {
     return this.completion ? structuredClone(this.completion) : undefined;
   }
 
   private sampleAtTime(time: number): void {
+    const probeValues = WAVE_PROBE_POSITIONS.map((x) =>
+      this.parameters.amplitude * Math.sin(
+        this.parameters.waveNumber * x - this.parameters.angularFrequency * time,
+      ),
+    );
+    if (probeValues.some((value) => !Number.isFinite(value))) {
+      throw new Error(`wave_motion produced a non-finite probe value at t=${time}.`);
+    }
+    this.probeSamples.push({
+      time,
+      channels: {
+        waveProbe0: probeValues[0],
+        waveProbe1: probeValues[1],
+        waveProbe2: probeValues[2],
+        waveProbe3: probeValues[3],
+      },
+    });
+
     for (const x of this.spatialGrid) {
       const displacement = this.parameters.amplitude * Math.sin(
         this.parameters.waveNumber * x - this.parameters.angularFrequency * time,

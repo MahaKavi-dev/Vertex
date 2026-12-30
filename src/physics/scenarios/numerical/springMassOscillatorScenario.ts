@@ -45,10 +45,17 @@ export class SpringMassOscillatorScenario extends NumericalScenario {
 
   protected toKinematics(state: NumericalState): NumericalKinematics {
     const [position, velocity] = state;
+    const springEnergy = 0.5 * this.springConstant * position ** 2;
     return {
       position: { x: position, y: 1, z: 0 },
       velocity: { x: velocity, y: 0, z: 0 },
       acceleration: { x: -(this.springConstant / this.mass) * position, y: 0, z: 0 },
+      channels: {
+        displacement: position,
+        kineticEnergy: 0.5 * this.mass * velocity ** 2,
+        potentialEnergy: 0,
+        springEnergy,
+      },
     };
   }
 }

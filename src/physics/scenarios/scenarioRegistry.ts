@@ -12,6 +12,10 @@ import {
   M4_EXPERIMENT_IDS,
   type M4ExperimentId,
 } from './numerical';
+import {
+  createEnergyScenario,
+  type EnergyExperimentId,
+} from './energy';
 
 export type ScenarioBuilder = (configuration: unknown) => ExperimentScenario;
 
@@ -85,9 +89,6 @@ const scenarioIds = [
 ] as const;
 
 const genericScenarioIds: readonly string[] = [
-  'work_done',
-  'potential_to_kinetic',
-  'spring_potential',
   'elastic_collision',
   'inelastic_collision',
   'ball_vs_wall',
@@ -114,6 +115,15 @@ for (const experimentId of scenarioIds) {
           throw new Error(`Invalid ${experimentId} configuration: expected an object.`);
         }
         return createM4Scenario(experimentId as M4ExperimentId, configuration as Record<string, unknown>);
+      }
+      if (experimentId === 'work_done' || experimentId === 'potential_to_kinetic' || experimentId === 'spring_potential') {
+        if (configuration === null || typeof configuration !== 'object' || Array.isArray(configuration)) {
+          throw new Error(`Invalid ${experimentId} configuration: expected an object.`);
+        }
+        return createEnergyScenario(
+          experimentId as EnergyExperimentId,
+          configuration as Record<string, unknown>,
+        );
       }
       if (genericScenarioIds.includes(experimentId)) {
         if (configuration === null || typeof configuration !== 'object' || Array.isArray(configuration)) {

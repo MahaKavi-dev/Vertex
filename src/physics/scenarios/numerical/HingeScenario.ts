@@ -1,4 +1,5 @@
-import type { M3ExperimentCompletion, M3NumericalSample } from '../../../modules/physics/types/runtimeTelemetry';
+import type { M3ExperimentCompletion } from '../../../modules/physics/types/runtimeTelemetry';
+import type { M4NumericalSample } from '../../numerical/NumericalScenario';
 import { VertexPhysics } from '../../VertexPhysics';
 import type { ExperimentScenario } from '../ExperimentScenario';
 import type { PhysicsSnapshot } from '../../types';
@@ -33,7 +34,7 @@ interface HingeOptions {
 export class HingeScenario implements ExperimentScenario {
   readonly physics = new VertexPhysics();
   private readonly options: HingeOptions;
-  private readonly samples: M3NumericalSample[] = [];
+  private readonly samples: M4NumericalSample[] = [];
   private readonly fixedStep = FIXED_TIME_STEP;
   private accumulator = 0;
   private elapsed = 0;
@@ -165,12 +166,13 @@ export class HingeScenario implements ExperimentScenario {
   getState(): PhysicsSnapshot { return this.physics.getSnapshot(); }
   getTrajectory() { return this.physics.getAllTrajectorySamples(); }
   drainEvents() { return this.physics.drainEvents(); }
-  getNumericalSamples(): M3NumericalSample[] {
+  getNumericalSamples(): M4NumericalSample[] {
     return this.samples.map((sample) => ({
       ...sample,
       position: { ...sample.position },
       velocity: { ...sample.velocity },
       ...(sample.acceleration ? { acceleration: { ...sample.acceleration } } : {}),
+      ...(sample.channels ? { channels: { ...sample.channels } } : {}),
     }));
   }
   getNumericalCompletion(): M3ExperimentCompletion | undefined {
@@ -207,6 +209,11 @@ export class HingeScenario implements ExperimentScenario {
       acceleration: { ...state.acceleration },
       angle: quaternionZAngle(state.rotation),
       angularVelocity: state.angularVelocity.z,
+      channels: {
+        angle: quaternionZAngle(state.rotation),
+        angularVelocity: state.angularVelocity.z,
+        kineticEnergy: 0.5 * HINGE_BEAM_MOMENT_OF_INERTIA * state.angularVelocity.z ** 2,
+      },
     });
   }
 

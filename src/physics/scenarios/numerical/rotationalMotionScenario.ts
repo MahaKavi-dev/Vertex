@@ -40,12 +40,18 @@ export class RotationalMotionScenario extends NumericalScenario {
 
   protected toKinematics(state: NumericalState): NumericalKinematics {
     const [angle, angularVelocity] = state;
+    const kineticEnergy = 0.5 * this.inertia * angularVelocity ** 2;
     return {
       position: { x: 0, y: 1, z: 0 },
       velocity: { x: 0, y: 0, z: 0 },
       acceleration: { ...this.zeroVector },
       angle,
       angularVelocity,
+      channels: {
+        angle,
+        angularVelocity,
+        kineticEnergy,
+      },
     };
   }
 

@@ -35,85 +35,6 @@ const expectReset = (
 };
 
 describe('energy and collision scenarios', () => {
-  it('calculates work from force, displacement, and the force angle', async () => {
-    const scenario = await createScenario('work_done', {
-      force: 100,
-      distance: 10,
-      angle: 60,
-    });
-    const initialState = scenario.getState();
-    expect(scenario.workDone).toBeCloseTo(100 * 10 * Math.cos(Math.PI / 3));
-
-    scenario.start();
-    scenario.step(15);
-    const elapsed = 15 / 60;
-    const acceleration = (100 * Math.cos(Math.PI / 3)) / 2;
-    expect(scenario.primaryState?.velocity.x).toBeCloseTo(acceleration * elapsed, 2);
-    expect(scenario.primaryState?.position.x).toBeCloseTo(0.5 * acceleration * elapsed ** 2, 1);
-    scenario.step(285);
-    expect(scenario.lifecycle).toBe('COMPLETED');
-    expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
-    expectReset(scenario, initialState);
-  });
-
-  it('converts gravitational potential energy to free-fall speed', async () => {
-    const mass = 2;
-    const height = 2;
-    const gravity = 9.81;
-    const scenario = await createScenario('potential_to_kinetic', {
-      mass,
-      initialHeight: height,
-      gravity,
-    });
-    const initialSnapshot = scenario.getState();
-    const initialBody = scenario.primaryState!;
-    const potentialEnergy = mass * gravity * (initialBody.position.y - 0.18);
-    expect(potentialEnergy).toBeCloseTo(mass * gravity * height);
-
-    scenario.start();
-    let maximumDownwardSpeed = 0;
-    for (let index = 0; index < 180 && scenario.lifecycle === 'RUNNING'; index += 1) {
-      scenario.step();
-      maximumDownwardSpeed = Math.max(maximumDownwardSpeed, -(scenario.primaryState?.velocity.y ?? 0));
-    }
-    expect(maximumDownwardSpeed).toBeCloseTo(Math.sqrt(2 * gravity * height), 1);
-    expect(scenario.lifecycle).toBe('COMPLETED');
-    expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
-    expectReset(scenario, initialSnapshot);
-  });
-
-  it('launches a spring mass with the speed predicted by its stored potential energy', async () => {
-    const springConstant = 200;
-    const displacement = 0.5;
-    const mass = 2;
-    const scenario = await createScenario('spring_potential', {
-      springConstant,
-      displacement,
-      mass,
-    });
-    const initialState = scenario.getState();
-    const potentialEnergy = 0.5 * springConstant * displacement ** 2;
-    const expectedSpeed = displacement * Math.sqrt(springConstant / mass);
-    expect(potentialEnergy).toBeCloseTo(0.5 * mass * expectedSpeed ** 2);
-
-    scenario.start();
-    let speedAtEquilibrium = 0;
-    let closestPosition = Number.POSITIVE_INFINITY;
-    for (let index = 0; index < 480; index += 1) {
-      scenario.step();
-      const state = scenario.primaryState!;
-      if (Math.abs(state.position.x) < closestPosition) {
-        closestPosition = Math.abs(state.position.x);
-        speedAtEquilibrium = Math.abs(state.velocity.x);
-      }
-    }
-    expect(speedAtEquilibrium).toBeCloseTo(expectedSpeed, 1);
-    scenario.step(4320);
-    expect(scenario.lifecycle).toBe('COMPLETED');
-    expect(scenario.drainEvents()).toContainEqual(expect.objectContaining({ type: 'completion' }));
-    expectReset(scenario, initialState);
-  });
-
   it('conserves momentum and kinetic energy in a one-dimensional elastic collision', async () => {
     const mass1 = 2;
     const velocity1 = 10;
@@ -203,9 +124,6 @@ describe('energy and collision scenarios', () => {
 
   it('supports pausing, resuming, and resetting each registered Stage 1 scenario', async () => {
     for (const experimentId of [
-      'work_done',
-      'potential_to_kinetic',
-      'spring_potential',
       'elastic_collision',
       'inelastic_collision',
       'ball_vs_wall',

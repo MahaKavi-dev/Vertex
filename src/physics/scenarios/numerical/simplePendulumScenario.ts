@@ -50,6 +50,8 @@ export class SimplePendulumScenario extends NumericalScenario {
   protected toKinematics(state: NumericalState): NumericalKinematics {
     const [angle, angularVelocity] = state;
     const angularAcceleration = -(this.gravity / this.length) * Math.sin(angle);
+    const heightGain = this.length * (1 - Math.cos(angle));
+    const speedSquared = (this.length * angularVelocity) ** 2;
     return {
       position: {
         x: this.length * Math.sin(angle),
@@ -68,6 +70,13 @@ export class SimplePendulumScenario extends NumericalScenario {
       },
       angle,
       angularVelocity,
+      channels: {
+        angle,
+        angularVelocity,
+        displacement: this.length * Math.sin(angle),
+        kineticEnergy: 0.5 * this.getMass() * speedSquared,
+        potentialEnergy: this.getMass() * this.gravity * heightGain,
+      },
     };
   }
 }

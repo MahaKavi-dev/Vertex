@@ -90,6 +90,12 @@ export class DampedOscillationScenario extends NumericalScenario {
         y: 0,
         z: 0,
       },
+      channels: {
+        displacement: position,
+        kineticEnergy: 0.5 * this.mass * velocity ** 2,
+        potentialEnergy: 0,
+        springEnergy: 0.5 * this.springConstant * position ** 2,
+      },
     };
   }
 }
