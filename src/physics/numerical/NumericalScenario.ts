@@ -22,6 +22,11 @@ export interface NumericalKinematics {
   acceleration: Vector3;
   angle?: number;
   angularVelocity?: number;
+  channels?: Record<string, number>;
+}
+
+export interface M4NumericalSample extends M3NumericalSample {
+  channels?: Record<string, number>;
 }
 
 export interface NumericalScenarioOptions {
@@ -43,7 +48,7 @@ export abstract class NumericalScenario implements ExperimentScenario {
   private readonly rk4Substeps: number;
   private readonly bodyMass: number;
   private readonly endCondition: NumericalScenarioOptions['endCondition'];
-  private readonly samples: M3NumericalSample[] = [];
+  private readonly samples: M4NumericalSample[] = [];
   private readonly trajectorySamples: PhysicsTrajectorySample[] = [];
   private completion?: M3ExperimentCompletion;
   private initialized = false;
@@ -86,8 +91,10 @@ export abstract class NumericalScenario implements ExperimentScenario {
       mass: this.bodyMass,
     });
     this.initialized = true;
-    this.applyKinematics(this.toKinematics(this.state));
-    this.recordSample(this.toKinematics(this.state));
+    const initialKinematics = this.toKinematics(this.state);
+    this.assertFiniteKinematics(initialKinematics);
+    this.applyKinematics(initialKinematics);
+    this.recordSample(initialKinematics);
   }
 
   start(): void { this.physics.start(); }
@@ -103,8 +110,10 @@ export abstract class NumericalScenario implements ExperimentScenario {
     this.state = [...this.initialState];
     if (this.initialized) {
       this.physics.reset();
-      this.applyKinematics(this.toKinematics(this.state));
-      this.recordSample(this.toKinematics(this.state));
+      const initialKinematics = this.toKinematics(this.state);
+      this.assertFiniteKinematics(initialKinematics);
+      this.applyKinematics(initialKinematics);
+      this.recordSample(initialKinematics);
     }
   }
 
@@ -181,7 +190,7 @@ export abstract class NumericalScenario implements ExperimentScenario {
     }));
   }
   drainEvents() { return this.physics.drainEvents(); }
-  getNumericalSamples(): M3NumericalSample[] { return this.samples.map(copySample); }
+  getNumericalSamples(): M4NumericalSample[] { return this.samples.map(copySample); }
   getNumericalCompletion(): M3ExperimentCompletion | undefined {
     return this.completion ? structuredClone(this.completion) : undefined;
   }
@@ -216,6 +225,7 @@ export abstract class NumericalScenario implements ExperimentScenario {
       acceleration: { ...kinematics.acceleration },
       ...(kinematics.angle === undefined ? {} : { angle: kinematics.angle }),
       ...(kinematics.angularVelocity === undefined ? {} : { angularVelocity: kinematics.angularVelocity }),
+      ...(kinematics.channels === undefined ? {} : { channels: { ...kinematics.channels } }),
     });
     this.trajectorySamples.push({
       objectId: NUMERICAL_OBJECT_ID,
@@ -234,7 +244,7 @@ export abstract class NumericalScenario implements ExperimentScenario {
     });
   }
 
-  private toTelemetryState(kinematics: NumericalKinematics): M3NumericalSample {
+  private toTelemetryState(kinematics: NumericalKinematics): M4NumericalSample {
     return {
       objectId: NUMERICAL_OBJECT_ID,
       time: this.time,
@@ -243,6 +253,7 @@ export abstract class NumericalScenario implements ExperimentScenario {
       acceleration: { ...kinematics.acceleration },
       ...(kinematics.angle === undefined ? {} : { angle: kinematics.angle }),
       ...(kinematics.angularVelocity === undefined ? {} : { angularVelocity: kinematics.angularVelocity }),
+      ...(kinematics.channels === undefined ? {} : { channels: { ...kinematics.channels } }),
     };
   }
 
@@ -260,14 +271,18 @@ export abstract class NumericalScenario implements ExperimentScenario {
     if (![kinematics.angle, kinematics.angularVelocity].every((value) => value === undefined || Number.isFinite(value))) {
       throw new Error(`${this.experimentId} produced non-finite rotational telemetry at ${this.time}s.`);
     }
+    if (kinematics.channels && Object.values(kinematics.channels).some((value) => !Number.isFinite(value))) {
+      throw new Error(`${this.experimentId} produced a non-finite named channel at ${this.time}s.`);
+    }
   }
 }
 
-function copySample(sample: M3NumericalSample): M3NumericalSample {
+function copySample(sample: M4NumericalSample): M4NumericalSample {
   return {
     ...sample,
     position: { ...sample.position },
     velocity: { ...sample.velocity },
     ...(sample.acceleration ? { acceleration: { ...sample.acceleration } } : {}),
+    ...(sample.channels ? { channels: { ...sample.channels } } : {}),
   };
 }

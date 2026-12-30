@@ -11,6 +11,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { extractJsonObject } from "../_shared/sceneJson.ts";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -263,6 +264,7 @@ Rules:
         body: JSON.stringify({
           model: "sarvam-105b",
           max_tokens: OUTPUT_TOKEN_LIMIT,
+          response_format: { type: "json_object" },
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: promptText },
@@ -284,6 +286,7 @@ Rules:
       const response = await openai.chat.completions.create({
         model: "gpt-4o-mini",
         max_tokens: OUTPUT_TOKEN_LIMIT,
+        response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: promptText },
@@ -296,18 +299,17 @@ Rules:
     return jsonResponse({ error: "Failed to generate AI scene. Please try again later." }, 500, headers);
   }
 
-  // Clean possible markdown code fences from AI response
-  let cleanedJson = rawAiResponse.trim();
-  if (cleanedJson.startsWith("```")) {
-    cleanedJson = cleanedJson.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+  const jsonCandidate = extractJsonObject(rawAiResponse);
+  if (!jsonCandidate) {
+    console.error("AI output did not contain a JSON object.");
+    return jsonResponse({ error: "AI provider did not return a JSON scene." }, 502, headers);
   }
-
   let sceneData: unknown;
   try {
-    sceneData = JSON.parse(cleanedJson);
+    sceneData = JSON.parse(jsonCandidate);
   } catch {
-    console.error("Failed to parse AI output as JSON:", rawAiResponse);
-    return jsonResponse({ error: "AI output was not valid JSON." }, 502, headers);
+    console.error("Failed to parse AI output as JSON.");
+    return jsonResponse({ error: "AI provider returned malformed scene JSON." }, 502, headers);
   }
 
   if (!isValidSceneDocument(sceneData)) {

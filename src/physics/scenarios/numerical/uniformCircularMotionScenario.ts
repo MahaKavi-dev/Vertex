@@ -41,12 +41,18 @@ export class UniformCircularMotionScenario extends NumericalScenario {
 
   protected toKinematics(state: NumericalState): NumericalKinematics {
     const [x, y, vx, vy] = state;
+    const angle = Math.atan2(y, x);
     return {
       position: { x, y: DEFAULT_CENTRE_Y + y, z: 0 },
       velocity: { x: vx, y: vy, z: 0 },
       acceleration: { x: -(this.angularSpeed ** 2) * x, y: -(this.angularSpeed ** 2) * y, z: 0 },
-      angle: Math.atan2(y, x),
+      angle,
       angularVelocity: this.angularSpeed,
+      channels: {
+        angle,
+        angularVelocity: this.angularSpeed,
+        kineticEnergy: 0.5 * this.getMass() * (vx ** 2 + vy ** 2),
+      },
     };
   }
 }
