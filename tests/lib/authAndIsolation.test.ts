@@ -121,6 +121,7 @@ vi.mock('../../src/lib/supabase', () => {
   });
 
   return {
+    ensureSupabaseConfigured: vi.fn(),
     supabase: {
       auth: mockAuth,
       from: mockFrom,
