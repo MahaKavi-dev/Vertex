@@ -1,10 +1,12 @@
-import { supabase } from "./supabase";
+import { ensureSupabaseConfigured, supabase } from "./supabase";
 
 export async function signUp(
   email: string,
   password: string,
   displayName?: string
 ) {
+  ensureSupabaseConfigured();
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -21,6 +23,8 @@ export async function signUp(
 }
 
 export async function verifyEmailOtp(email: string, token: string) {
+  ensureSupabaseConfigured();
+
   const { data, error } = await supabase.auth.verifyOtp({
     email,
     token,
@@ -46,6 +50,8 @@ export async function verifyEmailOtp(email: string, token: string) {
 }
 
 export async function signIn(email: string, password: string) {
+  ensureSupabaseConfigured();
+
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
@@ -78,12 +84,16 @@ export async function signIn(email: string, password: string) {
 }
 
 export async function signOut() {
+  ensureSupabaseConfigured();
+
   const { error } = await supabase.auth.signOut();
 
   if (error) throw error;
 }
 
 export async function getCurrentUser() {
+  ensureSupabaseConfigured();
+
   const {
     data: { user },
     error,
@@ -95,6 +105,8 @@ export async function getCurrentUser() {
 }
 
 export async function signInWithGoogle() {
+  ensureSupabaseConfigured();
+
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {

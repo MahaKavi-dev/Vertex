@@ -45,12 +45,7 @@ export function Login() {
       navigate("/");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "";
-      if (msg.includes("supabase") || msg.includes("supabaseUrl")) {
-        // Fallback for local demo mode without configured Supabase instance
-        navigate("/");
-      } else {
-        setError(msg || "Failed to log in. Please check your credentials.");
-      }
+      setError(msg || "Failed to log in. Please check your credentials.");
     } finally {
       setLoading(false);
     }
